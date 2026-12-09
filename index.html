@@ -1,0 +1,2727 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STRIDE//LAB — GPX Performance Dashboard</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090D16',
+            card: '#111827',
+            cardHover: '#161F33',
+            borderDark: '#1F2937',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Custom scrollbar & leaflet dark refinements */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090D16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1F2937;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374151;
+    }
+    .leaflet-container {
+      background: #0B101B !important;
+      font-family: 'Inter', sans-serif;
+    }
+    .leaflet-control-attribution {
+      background: rgba(17, 24, 39, 0.85) !important;
+      color: #9CA3AF !important;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a {
+      color: #38BDF8 !important;
+    }
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.88);
+      backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-50 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Custom Confirmation Modal (No native alert/confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-[9998] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-card border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+          </svg>
+        </div>
+        <h3 id="confirmTitle" class="text-lg font-bold text-white">Konfirmasi Tindakan</h3>
+      </div>
+      <p id="confirmMessage" class="text-sm text-slate-300 leading-relaxed mb-6">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+      <div class="flex items-center justify-end gap-3">
+        <button id="confirmCancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Batal</button>
+        <button id="confirmProceedBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/20 transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/90">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-sky-500 p-[1px] shadow-lg shadow-emerald-500/20">
+          <div class="w-full h-full bg-obsidian rounded-[11px] flex items-center justify-center">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">STRIDE<span class="text-emerald-400">//</span>LAB</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">GPX ANALYTICS</span>
+          </div>
+          <p class="text-xs text-slate-400">Dashboard Performa Lari & Telemetry Lokal</p>
+        </div>
+      </div>
+
+      <!-- Actions Bar -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <!-- Primary Upload Button -->
+        <label for="gpxFileInput" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition active:scale-[0.98]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+          </svg>
+          <span>Upload GPX</span>
+        </label>
+        <input id="gpxFileInput" type="file" accept=".gpx,application/gpx+xml,text/xml" multiple class="hidden" />
+
+        <!-- Export JSON -->
+        <button id="exportJsonBtn" title="Backup semua data ke file JSON" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+          </svg>
+          <span class="hidden md:inline">Export Backup</span>
+        </button>
+
+        <!-- Import JSON -->
+        <label for="importJsonInput" title="Pulihkan backup JSON" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 8.25H7.5a2.25 2.25 0 00-2.25 2.25v9a2.25 2.25 0 002.25 2.25h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25H15M9 12l3 3m0 0l3-3m-3 3V2.25"/>
+          </svg>
+          <span class="hidden md:inline">Import</span>
+        </label>
+        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+
+        <!-- Clear All Data -->
+        <button id="resetDataBtn" title="Kosongkan semua data dashboard" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800 text-xs font-medium transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+          </svg>
+          <span class="hidden lg:inline">Clear Data</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Drag & Drop GPX Dropzone Banner -->
+    <section id="dropZone" class="group relative rounded-2xl border-2 border-dashed border-slate-700/90 hover:border-emerald-400/70 bg-card/70 hover:bg-card transition-all p-5 sm:p-6 cursor-pointer">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4 text-center sm:text-left">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">Tarik & Lepas File <span class="font-mono text-emerald-400">.GPX</span> di Sini (Multi-File)</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Mendukung Garmin, Amazfit/Zepp, Strava, Coros — otomatis tersimpan di browser & toleran terhadap XML GPX yang terpotong.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <span id="storageBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-slate-300">
+            <span id="storageDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="savedSessionCountText">0 Sesi Tersimpan</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLEAN EMPTY STATE (Shown when sessions.length === 0) -->
+    <section id="emptyStateSection" class="bg-card border border-slate-800 rounded-2xl p-8 sm:p-12 text-center space-y-6">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"/>
+        </svg>
+      </div>
+      <div class="max-w-xl mx-auto space-y-2">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Dashboard Siap Menganalisis Larimu</h2>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Belum ada data aktivitas yang dimuat. Unggah satu atau beberapa file <code class="text-emerald-400 font-mono">.gpx</code> dari jam tangan olahraga (Amazfit/Zepp, Garmin, Strava, Coros) untuk melihat peta rute, kalibrasi zona detak jantung, efisiensi aerobik, dan simulasi rencana latihan.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <label for="gpxFileInput" class="cursor-pointer inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+          </svg>
+          <span>Pilih File .GPX Sekarang</span>
+        </label>
+        <label for="importJsonInput" class="cursor-pointer inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm transition">
+          <span>Pulihkan Backup JSON</span>
+        </label>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto pt-4 text-left text-xs">
+        <div class="p-3.5 rounded-xl bg-obsidian/90 border border-slate-800">
+          <div class="font-bold text-emerald-400 mb-1">1. Kalibrasi Zona HR Presisi</div>
+          <p class="text-slate-400">Menghitung durasi aktual per zona (Z1–Z5) berbasis selisih waktu (<span class="font-mono">dt</span>) dengan standar Amazfit/Zepp atau metode Karvonen HRR.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-obsidian/90 border border-slate-800">
+          <div class="font-bold text-sky-400 mb-1">2. Analitik Fisiologis Lengkap</div>
+          <p class="text-slate-400">Moving Time, Grade Adjusted Pace (GAP), Stride Length, Efficiency Factor (EF), Aerobic Decoupling, dan skor beban latihan TRIMP.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-obsidian/90 border border-slate-800">
+          <div class="font-bold text-amber-400 mb-1">3. Simulasi & Rencana Latihan</div>
+          <p class="text-slate-400">Ketik perintah targetmu (misal 5K/10K) untuk menghasilkan prediksi waktu race, strategi split, dan jadwal latihan mingguan.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD DATA CONTAINER (Hidden until >= 1 GPX session is uploaded) -->
+    <div id="dashboardDataWrapper" class="hidden space-y-6">
+
+      <!-- SECTION 1: RINGKASAN KPI & FILTER LINTAS SESI -->
+      <section class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2">
+              <span>Ringkasan Kumulatif & Beban Latihan</span>
+              <span id="filterActiveLabel" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/25">Semua Waktu</span>
+            </h2>
+            <p class="text-xs text-slate-400">Akumulasi performa lintas sesi latihan yang tersimpan</p>
+          </div>
+
+          <!-- Date / Range Filter -->
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="dateFilterSelect" class="bg-card border border-slate-700 text-slate-100 text-xs sm:text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-400">
+              <option value="all">Semua Waktu (All-Time)</option>
+              <option value="7d">7 Hari Terakhir</option>
+              <option value="30d">30 Hari Terakhir</option>
+              <option value="90d">90 Hari Terakhir</option>
+              <option value="custom">Rentang Tanggal Kustom</option>
+            </select>
+            <div id="customDateInputs" class="hidden items-center gap-2">
+              <input type="date" id="startDateFilter" class="bg-card border border-slate-700 text-slate-100 text-xs rounded-xl px-2.5 py-2 focus:outline-none focus:border-emerald-400" />
+              <span class="text-slate-500 text-xs">s/d</span>
+              <input type="date" id="endDateFilter" class="bg-card border border-slate-700 text-slate-100 text-xs rounded-xl px-2.5 py-2 focus:outline-none focus:border-emerald-400" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+          <!-- Total Distance -->
+          <div class="bg-card border border-slate-800 rounded-2xl p-4 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
+              <span>Total Jarak</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            </div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-white tracking-tight" id="kpiTotalDistance">0.00</div>
+            <div class="text-xs text-emerald-400 font-medium mt-1">kilometer</div>
+          </div>
+
+          <!-- Total Moving Duration -->
+          <div class="bg-card border border-slate-800 rounded-2xl p-4 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
+              <span>Moving Time</span>
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            </div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-white tracking-tight" id="kpiTotalDuration">00:00</div>
+            <div class="text-xs text-sky-400 font-medium mt-1">durasi aktif bergerak</div>
+          </div>
+
+          <!-- Average Moving Pace -->
+          <div class="bg-card border border-slate-800 rounded-2xl p-4 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
+              <span>Moving Pace</span>
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            </div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-white tracking-tight" id="kpiAvgPace">--:--</div>
+            <div class="text-xs text-amber-400 font-medium mt-1">menit / km</div>
+          </div>
+
+          <!-- Average HR -->
+          <div class="bg-card border border-slate-800 rounded-2xl p-4 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
+              <span>Rata-rata HR</span>
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            </div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-white tracking-tight" id="kpiAvgHr">--</div>
+            <div class="text-xs text-rose-400 font-medium mt-1">bpm (time-weighted)</div>
+          </div>
+
+          <!-- Elevation Gain -->
+          <div class="bg-card border border-slate-800 rounded-2xl p-4 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
+              <span>Elevation Gain</span>
+              <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+            </div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-white tracking-tight" id="kpiElevGain">+0</div>
+            <div class="text-xs text-violet-400 font-medium mt-1">meter menanjak</div>
+          </div>
+
+          <!-- Cumulative TRIMP / Workload -->
+          <div class="bg-card border border-slate-800 rounded-2xl p-4 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
+              <span>Total TRIMP Load</span>
+              <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+            </div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-white tracking-tight" id="kpiTotalTrimp">0</div>
+            <div id="kpiWorkloadStatus" class="text-xs text-teal-400 font-medium mt-1">0 sesi terekam</div>
+          </div>
+        </div>
+
+        <!-- Cross-Session Progress Trend Chart -->
+        <div class="bg-card border border-slate-800 rounded-2xl p-4 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-white">Grafik Tren Progres Lintas Sesi</h3>
+              <p class="text-xs text-slate-400">Perbandingan Jarak (km), Moving Pace (min/km), dan Rata-rata HR (bpm) per sesi</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400"></span>Jarak (km)</span>
+              <span class="inline-flex items-center gap-1.5 text-sky-400 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>Moving Pace (min/km)</span>
+              <span class="inline-flex items-center gap-1.5 text-rose-400 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>Avg HR (bpm)</span>
+            </div>
+          </div>
+          <div class="relative w-full h-64 sm:h-72">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: RIWAYAT SESI & DETAIL ANALISIS PER SESI -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Sidebar: Session History List (4 cols on desktop) -->
+        <div class="lg:col-span-4 bg-card border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col max-h-[1180px]">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-bold text-white">Riwayat Aktivitas</h3>
+              <p class="text-xs text-slate-400">Klik sesi untuk analisis mendalam</p>
+            </div>
+            <span id="filteredListCount" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">0</span>
+          </div>
+
+          <!-- Search input -->
+          <div class="relative mb-3">
+            <input id="sessionSearchInput" type="text" placeholder="Cari nama lari, tanggal, perangkat..." class="w-full bg-obsidian border border-slate-800 focus:border-emerald-400 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none" />
+            <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+            </svg>
+          </div>
+
+          <!-- Scrollable List -->
+          <div id="sessionListContainer" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Right Detail Panel: Active Session Deep-Dive (8 cols on desktop) -->
+        <div class="lg:col-span-8 space-y-6" id="sessionDetailPanel">
+
+          <!-- Session Header Card -->
+          <div class="bg-card border border-slate-800 rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-slate-800">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span id="detailSportBadge" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">RUNNING</span>
+                  <span id="detailDeviceBadge" class="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">-</span>
+                  <span id="detailTruncatedBadge" class="hidden px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">Partial GPX Recovered</span>
+                </div>
+                <h2 id="detailTitle" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">-</h2>
+                <p id="detailDateTime" class="text-xs sm:text-sm text-slate-400 mt-1 font-mono">-</p>
+              </div>
+
+              <!-- Quick Telemetry Pills -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+                <div class="bg-obsidian/90 border border-slate-800 rounded-xl px-3 py-2">
+                  <div class="text-[11px] text-slate-400">Jarak</div>
+                  <div id="detailDistance" class="font-mono text-base font-bold text-emerald-400">0.00 km</div>
+                </div>
+                <div class="bg-obsidian/90 border border-slate-800 rounded-xl px-3 py-2">
+                  <div class="text-[11px] text-slate-400">Moving / Elapsed</div>
+                  <div id="detailDuration" class="font-mono text-sm sm:text-base font-bold text-white">00:00</div>
+                </div>
+                <div class="bg-obsidian/90 border border-slate-800 rounded-xl px-3 py-2">
+                  <div class="text-[11px] text-slate-400">Moving Pace</div>
+                  <div id="detailAvgPace" class="font-mono text-base font-bold text-sky-400">--:-- /km</div>
+                </div>
+                <div class="bg-obsidian/90 border border-slate-800 rounded-xl px-3 py-2">
+                  <div class="text-[11px] text-slate-400">Avg / Max HR</div>
+                  <div id="detailHrSummary" class="font-mono text-base font-bold text-rose-400">--</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Deep Physiological & Biomechanical Telemetry Grid (8 metrics) -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 text-xs">
+              <div class="flex items-center justify-between bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400" title="Grade Adjusted Pace: estimasi pace setara jalan datar">GAP (Flat Pace)</span>
+                <span id="detailGapPace" class="font-mono font-semibold text-sky-300">--:-- /km</span>
+              </div>
+              <div class="flex items-center justify-between bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400">Best Pace</span>
+                <span id="detailBestPace" class="font-mono font-semibold text-slate-100">--:-- /km</span>
+              </div>
+              <div class="flex items-center justify-between bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400" title="Langkah total 2 kaki per menit">Cadence (2-kaki)</span>
+                <span id="detailCadence" class="font-mono font-semibold text-amber-300">-- spm</span>
+              </div>
+              <div class="flex items-center justify-between bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400" title="Panjang langkah rata-rata">Stride Length</span>
+                <span id="detailStrideLength" class="font-mono font-semibold text-slate-100">-- m</span>
+              </div>
+              <div class="flex items-center justify-between bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400" title="Efficiency Factor = Normalized Graded Speed (m/min) / Avg HR">Efficiency (EF)</span>
+                <span id="detailEfficiencyFactor" class="font-mono font-semibold text-emerald-300">--</span>
+              </div>
+              <div class="flex items-center justify-between bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400" title="Pergeseran rasio EF antara paruh pertama dan paruh kedua">Aerobic Drift</span>
+                <span id="detailDecoupling" class="font-mono font-semibold text-slate-100">--%</span>
+              </div>
+              <div class="flex items-center justify-between bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400" title="Training Impulse: skor beban kardiovaskular sesi">TRIMP Load</span>
+                <span id="detailTrimp" class="font-mono font-semibold text-violet-300">-- pts</span>
+              </div>
+              <div class="flex items-center justify-between bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800/80">
+                <span class="text-slate-400">Elev Gain / Loss</span>
+                <span id="detailElevation" class="font-mono font-semibold text-slate-100">+0m / -0m</span>
+              </div>
+            </div>
+
+            <!-- Best Rolling Efforts Banner -->
+            <div id="bestEffortsStrip" class="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-slate-400 font-medium">Segmen Tercepat (Rolling):</span>
+              <div id="bestEffortsPills" class="flex flex-wrap items-center gap-2 font-mono"></div>
+            </div>
+          </div>
+
+          <!-- Interactive Route Map + Calibrated HR Zones & Insights -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <!-- Leaflet Map (6 cols) -->
+            <div class="xl:col-span-6 bg-card border border-slate-800 rounded-2xl p-4 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-white">Peta Rute GPS</h3>
+                  <p class="text-xs text-slate-400">Warna rute mengikuti zona HR terkalibrasi</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-medium">
+                  <span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Start</span>
+                  <span class="inline-flex items-center gap-1 text-rose-400"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Finish</span>
+                </div>
+              </div>
+              <div id="routeMap" class="w-full h-72 sm:h-80 rounded-xl overflow-hidden border border-slate-800 z-10"></div>
+            </div>
+
+            <!-- Calibrated HR Zones & Settings (6 cols) -->
+            <div class="xl:col-span-6 bg-card border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-white">Zona Detak Jantung (Terkalibrasi)</h3>
+                    <p id="hrZoneMethodLabel" class="text-[11px] text-slate-400">Metode: % Max HR (Standar Amazfit/Zepp) • Berbasis durasi (<span class="font-mono">dt</span>)</p>
+                  </div>
+                  <button id="toggleHrSettingsBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-sky-400 transition">
+                    Kalibrasi HR
+                  </button>
+                </div>
+
+                <!-- Collapsible HR Calibration Panel -->
+                <div id="hrSettingsPanel" class="hidden mb-3 p-3 rounded-xl bg-obsidian border border-slate-800 space-y-2.5 text-xs">
+                  <div class="grid grid-cols-3 gap-2">
+                    <div>
+                      <label class="block text-[10px] text-slate-400 mb-1">Usia (thn)</label>
+                      <input id="hrAgeInput" type="number" min="14" max="85" value="28" class="w-full bg-card border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white focus:outline-none focus:border-emerald-400" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-slate-400 mb-1">Max HR (bpm)</label>
+                      <input id="hrMaxInput" type="number" min="140" max="225" value="192" class="w-full bg-card border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white focus:outline-none focus:border-emerald-400" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-slate-400 mb-1">Resting HR</label>
+                      <input id="hrRestInput" type="number" min="35" max="110" value="60" class="w-full bg-card border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white focus:outline-none focus:border-emerald-400" />
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <select id="hrMethodSelect" class="bg-card border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-400">
+                      <option value="max_hr">% Max HR (Amazfit / Garmin Default)</option>
+                      <option value="karvonen">Karvonen (% HRR / Heart Rate Reserve)</option>
+                    </select>
+                    <button id="applyHrSettingsBtn" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+                      Terapkan Zona
+                    </button>
+                  </div>
+                </div>
+
+                <!-- HR Zones Progress Bars -->
+                <div id="hrZonesContainer" class="space-y-2.5 mt-2">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+
+              <!-- Automated Coach Insights -->
+              <div class="pt-3 border-t border-slate-800">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Analisa & Evaluasi Fisiologis</h4>
+                </div>
+                <div id="sessionInsightsContainer" class="space-y-2 text-xs text-slate-300 leading-relaxed max-h-48 overflow-y-auto pr-1">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Session Telemetry Charts (Pace, HR, Cadence, Elevation) -->
+          <div class="bg-card border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white">Profil Telemetri Sesi</h3>
+                <p class="text-xs text-slate-400">Kurva performa sepanjang jarak tempuh (km)</p>
+              </div>
+              <!-- Metric Toggle Buttons -->
+              <div class="flex flex-wrap items-center gap-1.5 bg-obsidian p-1 rounded-xl border border-slate-800">
+                <button data-chart-mode="pace_hr" class="telemetry-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white transition">Pace & HR</button>
+                <button data-chart-mode="hr_cad" class="telemetry-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">HR & Cadence</button>
+                <button data-chart-mode="elev" class="telemetry-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Elevasi</button>
+              </div>
+            </div>
+
+            <div class="relative w-full h-64 sm:h-72">
+              <canvas id="sessionTelemetryChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Splits Table -->
+          <div class="bg-card border border-slate-800 rounded-2xl p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white">Tabel Split Segmen</h3>
+                <p id="splitSubtitle" class="text-xs text-slate-400">Pemecahan performa per 500 m (untuk jarak &lt; 2 km) atau per 1 km</p>
+              </div>
+              <span id="splitIntervalBadge" class="self-start sm:self-auto px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 font-mono text-xs text-sky-400">Interval: 500 m</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                    <th class="py-3 px-3 font-semibold">Segmen</th>
+                    <th class="py-3 px-3 font-semibold">Jarak</th>
+                    <th class="py-3 px-3 font-semibold">Waktu</th>
+                    <th class="py-3 px-3 font-semibold">Avg Pace</th>
+                    <th class="py-3 px-3 font-semibold">Visual Pace</th>
+                    <th class="py-3 px-3 font-semibold">Avg HR</th>
+                    <th class="py-3 px-3 font-semibold">Cadence</th>
+                    <th class="py-3 px-3 font-semibold text-right">Elevasi</th>
+                  </tr>
+                </thead>
+                <tbody id="splitsTableBody" class="divide-y divide-slate-800/70 font-mono text-xs sm:text-sm">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION 3: SIMULASI PERFORMA & GENERATOR RENCANA LATIHAN (Always Accessible) -->
+    <section id="coachPlannerSection" class="bg-card border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-400 border border-sky-500/25">AI COACH & SIMULATOR</span>
+            <span id="plannerBaselineBadge" class="text-xs font-mono text-slate-400">Baseline: Belum ada GPX (Gunakan input manual/upload GPX)</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-1">Simulasi Race & Generator Rencana Latihan</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Ketik perintah target latihanmu atau atur parameter simulasi untuk memproyeksikan strategi pace, detak jantung, dan jadwal latihan mingguan.</p>
+        </div>
+
+        <button id="copyPlanBtn" class="self-start lg:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/>
+          </svg>
+          <span>Salin Rencana Latihan</span>
+        </button>
+      </div>
+
+      <!-- Command Prompt Bar + Quick Preset Chips -->
+      <div class="space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <input id="coachCommandInput" type="text" placeholder='Contoh: "Buatkan plan 4 minggu untuk lari 10K pace 6:00" atau "Simulasi 5K sub-28 menit"' class="w-full bg-obsidian border border-slate-700 focus:border-emerald-400 rounded-xl pl-4 pr-4 py-3 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none" />
+          </div>
+          <button id="runCoachCommandBtn" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition shrink-0">
+            Jalankan Simulasi & Plan
+          </button>
+        </div>
+
+        <!-- Quick Command Chips -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-500">Perintah Cepat:</span>
+          <button type="button" data-cmd="Simulasi race 5K berdasarkan performa data GPX terakhir" class="quick-cmd-chip px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition">Simulasi 5K dari GPX</button>
+          <button type="button" data-cmd="Buatkan plan 4 minggu menuju 10K target pace 6:15" class="quick-cmd-chip px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition">Plan 4 Minggu 10K (6:15/km)</button>
+          <button type="button" data-cmd="Buatkan plan 6 minggu untuk Half Marathon 21.1K aerobik aman" class="quick-cmd-chip px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition">Plan 6 Minggu Half Marathon</button>
+          <button type="button" data-cmd="Buatkan program 3 minggu meningkatkan VO2 max dan kecepatan 5K" class="quick-cmd-chip px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition">Boost Speed & VO2 Max (3 Mgg)</button>
+        </div>
+      </div>
+
+      <!-- Interactive Simulation Parameters -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-obsidian/80 p-4 rounded-xl border border-slate-800/90 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Target Jarak (km)</label>
+          <input id="simTargetDist" type="number" step="0.1" min="1" max="100" value="5.0" class="w-full bg-card border border-slate-700 rounded-lg px-3 py-2 font-mono text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Target Pace (menit:detik)</label>
+          <input id="simTargetPace" type="text" value="6:30" placeholder="6:30" class="w-full bg-card border border-slate-700 rounded-lg px-3 py-2 font-mono text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Durasi Program (Minggu)</label>
+          <select id="simWeeks" class="w-full bg-card border border-slate-700 rounded-lg px-3 py-2 font-mono text-white focus:outline-none focus:border-emerald-400">
+            <option value="2">2 Minggu</option>
+            <option value="3">3 Minggu</option>
+            <option value="4" selected>4 Minggu</option>
+            <option value="6">6 Minggu</option>
+            <option value="8">8 Minggu</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Frekuensi Lari / Minggu</label>
+          <select id="simFreqPerWeek" class="w-full bg-card border border-slate-700 rounded-lg px-3 py-2 font-mono text-white focus:outline-none focus:border-emerald-400">
+            <option value="3">3x / minggu</option>
+            <option value="4" selected>4x / minggu</option>
+            <option value="5">5x / minggu</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Simulation Output Grid: Race Prediction + Weekly Training Schedule -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Race Simulation Card (5 cols) -->
+        <div class="lg:col-span-5 bg-obsidian border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Hasil Simulasi Race & Strategi Pacing</h3>
+            <span id="simDifficultyBadge" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">Realistis</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 font-mono">
+            <div class="p-3 rounded-xl bg-card border border-slate-800">
+              <div class="text-[11px] font-sans text-slate-400">Estimasi Waktu Finish</div>
+              <div id="simFinishTime" class="text-xl font-bold text-emerald-400 mt-0.5">32:30</div>
+            </div>
+            <div class="p-3 rounded-xl bg-card border border-slate-800">
+              <div class="text-[11px] font-sans text-slate-400">Proyeksi Avg HR</div>
+              <div id="simProjectedHr" class="text-xl font-bold text-rose-400 mt-0.5">158 bpm</div>
+            </div>
+          </div>
+
+          <div id="simStrategyCommentary" class="text-xs text-slate-300 leading-relaxed bg-card/80 p-3.5 rounded-xl border border-slate-800/80">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Simulated KM Split Strategy -->
+          <div>
+            <h4 class="text-xs font-bold text-slate-300 mb-2">Strategi Negative Split (Simulasi per Segmen)</h4>
+            <div id="simSplitsList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1 font-mono text-xs">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Generated Training Plan Schedule (7 cols) -->
+        <div class="lg:col-span-7 bg-obsidian border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 id="planOutputTitle" class="text-sm font-bold text-white">Program Latihan Terstruktur (4 Minggu)</h3>
+              <p id="planOutputSubtitle" class="text-xs text-slate-400">Zona HR dan target pace disesuaikan otomatis dengan kalibrasi profil Anda</p>
+            </div>
+            <div id="planWeekTabs" class="flex flex-wrap gap-1">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div id="planScheduleContainer" class="space-y-2.5 flex-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-5 px-4 sm:px-8 text-center text-xs text-slate-500">
+    STRIDE//LAB GPX Performance Dashboard • Semua data diproses dan disimpan secara lokal di browser Anda (<code class="text-slate-400">localStorage</code>).
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * STRIDE//LAB - GPX PERFORMANCE DASHBOARD (v2 - Clean Default & Deep Analytics)
+     * 1. Clean Empty Default State (starts empty until user uploads GPX / JSON)
+     * 2. Calibrated HR Zones (Time-weighted delta-t integration, % Max HR Amazfit/Zepp
+     *    standard or Karvonen HRR, editable Age / Max HR / Resting HR)
+     * 3. Deep Telemetry: Moving Time vs Elapsed, GAP (Grade Adjusted Pace),
+     *    Normalized 2-Leg Cadence & Stride Length, Efficiency Factor (EF),
+     *    Aerobic Decoupling, Best Rolling Efforts (400m/1km/5km), TRIMP Load
+     * 4. Interactive Coach Command & Race Simulation Engine
+     * ============================================================================
+     */
+
+    const STORAGE_KEY = 'stride_lab_gpx_sessions_v2';
+    const HR_PREFS_KEY = 'stride_lab_hr_prefs_v2';
+
+    // Global State
+    let sessions = [];
+    let selectedSessionId = null;
+    let activeChartMode = 'pace_hr';
+    let trendChartInstance = null;
+    let telemetryChartInstance = null;
+    let leafletMap = null;
+    let routeLayerGroup = null;
+    let selectedPlanWeek = 1;
+    let latestGeneratedPlan = null;
+
+    // Default HR Calibration Settings (Amazfit/Zepp standard % Max HR, Age 28 -> Max HR 192)
+    let hrPrefs = {
+      age: 28,
+      maxHr: 192,
+      restHr: 60,
+      method: 'max_hr' // 'max_hr' or 'karvonen'
+    };
+
+    // ----------------------------------------------------------------------------
+    // UTILITY FUNCTIONS
+    // ----------------------------------------------------------------------------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900/95 border-emerald-500/60 text-emerald-300',
+        error: 'bg-slate-900/95 border-rose-500/60 text-rose-300',
+        warning: 'bg-slate-900/95 border-amber-500/60 text-amber-300',
+        info: 'bg-slate-900/95 border-sky-500/60 text-sky-300'
+      };
+      const icons = { success: '✓', error: '✕', warning: '!', info: 'i' };
+
+      toast.className = `pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <span class="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">${icons[type] || 'i'}</span>
+        <span class="leading-snug text-slate-100">${message}</span>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const proceedBtn = document.getElementById('confirmProceedBtn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        proceedBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      proceedBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function formatDuration(totalSeconds) {
+      if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return '00:00';
+      const sec = Math.round(totalSeconds);
+      const hrs = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      const remSec = sec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      if (hrs > 0) return `${hrs}:${pad(mins)}:${pad(remSec)}`;
+      return `${pad(mins)}:${pad(remSec)}`;
+    }
+
+    function formatPace(minPerKm) {
+      if (!Number.isFinite(minPerKm) || minPerKm <= 0 || minPerKm > 30) return '--:--';
+      const totalSec = Math.round(minPerKm * 60);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${mins}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function parsePaceStringToDecimal(paceStr) {
+      if (!paceStr) return 6.5;
+      const clean = String(paceStr).trim().replace('/km', '');
+      if (clean.includes(':')) {
+        const [m, s] = clean.split(':').map((n) => parseFloat(n));
+        if (Number.isFinite(m) && Number.isFinite(s)) return m + s / 60;
+      }
+      const num = parseFloat(clean);
+      return Number.isFinite(num) && num > 2 && num < 20 ? num : 6.5;
+    }
+
+    function formatDateIndo(isoString) {
+      try {
+        const d = new Date(isoString);
+        if (isNaN(d.getTime())) return isoString;
+        const datePart = d.toLocaleDateString('id-ID', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        });
+        const timePart = d.toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+        return `${datePart} • ${timePart} WIB`;
+      } catch {
+        return isoString;
+      }
+    }
+
+    function formatShortDate(isoString) {
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+    }
+
+    // ----------------------------------------------------------------------------
+    // CALIBRATED HEART RATE ZONES ENGINE (Fixes inflated Z4/Z5 readings)
+    // ----------------------------------------------------------------------------
+    function getZoneDefinitions() {
+      const maxHr = Math.max(140, Math.min(225, Number(hrPrefs.maxHr) || 192));
+      const restHr = Math.max(35, Math.min(110, Number(hrPrefs.restHr) || 60));
+      const hrr = Math.max(60, maxHr - restHr);
+
+      const calcBpm = (pct) => {
+        if (hrPrefs.method === 'karvonen') {
+          return Math.round(restHr + hrr * pct);
+        }
+        return Math.round(maxHr * pct);
+      };
+
+      // Standard 5-zone model aligned with Amazfit/Zepp & Garmin:
+      // Z1: 50-60%, Z2: 60-70%, Z3: 70-80%, Z4: 80-90%, Z5: 90-100%
+      return [
+        { zone: 'Z1', name: 'Warm Up / Relaxed', minPct: 0.0, maxPct: 0.60, minBpm: calcBpm(0.50), maxBpm: calcBpm(0.60), color: 'bg-slate-400', hex: '#94A3B8', text: 'text-slate-300' },
+        { zone: 'Z2', name: 'Aerobic Base / Fat Burn', minPct: 0.60, maxPct: 0.70, minBpm: calcBpm(0.60), maxBpm: calcBpm(0.70), color: 'bg-sky-400', hex: '#38BDF8', text: 'text-sky-400' },
+        { zone: 'Z3', name: 'Aerobic Tempo', minPct: 0.70, maxPct: 0.80, minBpm: calcBpm(0.70), maxBpm: calcBpm(0.80), color: 'bg-emerald-400', hex: '#34D399', text: 'text-emerald-400' },
+        { zone: 'Z4', name: 'Lactate Threshold', minPct: 0.80, maxPct: 0.90, minBpm: calcBpm(0.80), maxBpm: calcBpm(0.90), color: 'bg-amber-400', hex: '#FBBF24', text: 'text-amber-400' },
+        { zone: 'Z5', name: 'VO2 Max / Anaerobic', minPct: 0.90, maxPct: 1.50, minBpm: calcBpm(0.90), maxBpm: maxHr, color: 'bg-rose-500', hex: '#F43F5E', text: 'text-rose-400' }
+      ];
+    }
+
+    function classifyHrToZone(hrBpm, zoneDefs) {
+      if (!Number.isFinite(hrBpm) || hrBpm <= 30) return null;
+      for (let i = 0; i < zoneDefs.length; i++) {
+        if (hrBpm < zoneDefs[i].maxBpm || i === zoneDefs.length - 1) {
+          return zoneDefs[i];
+        }
+      }
+      return zoneDefs[0];
+    }
+
+    // Time-weighted HR Zone calculation using actual delta-t (seconds) between trackpoints
+    function computeTimeWeightedHrZones(points) {
+      const zoneDefs = getZoneDefinitions();
+      const buckets = zoneDefs.map((z) => ({ ...z, seconds: 0 }));
+      let totalHrSeconds = 0;
+
+      for (let i = 0; i < points.length; i++) {
+        const pt = points[i];
+        if (!Number.isFinite(pt.hr) || pt.hr <= 30) continue;
+
+        let dt = 1;
+        if (i < points.length - 1) {
+          dt = Math.max(1, Math.min(15, points[i + 1].t - pt.t));
+        } else if (i > 0) {
+          dt = Math.max(1, Math.min(15, pt.t - points[i - 1].t));
+        }
+
+        const matched = classifyHrToZone(pt.hr, zoneDefs);
+        if (matched) {
+          const targetBucket = buckets.find((b) => b.zone === matched.zone);
+          if (targetBucket) {
+            targetBucket.seconds += dt;
+            totalHrSeconds += dt;
+          }
+        }
+      }
+
+      return buckets.map((b) => ({
+        ...b,
+        seconds: Math.round(b.seconds),
+        percent: totalHrSeconds > 0 ? Math.round((b.seconds / totalHrSeconds) * 100) : 0
+      }));
+    }
+
+    // ----------------------------------------------------------------------------
+    // TOLERANT GPX XML PARSER (Supports truncated/unclosed GPX XML files)
+    // ----------------------------------------------------------------------------
+    function parseGpxText(xmlText, fileName = 'Uploaded Activity.gpx') {
+      let cleaned = xmlText.trim();
+      let isTruncated = false;
+
+      if (!cleaned.includes('</gpx>')) {
+        isTruncated = true;
+        const lastClosingTrkpt = cleaned.lastIndexOf('</trkpt>');
+        if (lastClosingTrkpt !== -1) {
+          cleaned = cleaned.slice(0, lastClosingTrkpt + 8);
+        } else {
+          const lastGt = cleaned.lastIndexOf('>');
+          if (lastGt !== -1) cleaned = cleaned.slice(0, lastGt + 1);
+        }
+
+        if (cleaned.includes('<trkseg') && !cleaned.includes('</trkseg>')) {
+          cleaned += '\n</trkseg>';
+        }
+        if (cleaned.includes('<trk') && !cleaned.includes('</trk>')) {
+          cleaned += '\n</trk>';
+        }
+        cleaned += '\n</gpx>';
+      }
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(cleaned, 'text/xml');
+
+      let activityName = fileName.replace(/\.gpx$/i, '');
+      const trkNameEl = doc.querySelector('trk > name') || doc.querySelector('metadata > name');
+      if (trkNameEl && trkNameEl.textContent.trim()) {
+        activityName = trkNameEl.textContent.trim();
+      }
+
+      const gpxEl = doc.querySelector('gpx');
+      const deviceName = (gpxEl && gpxEl.getAttribute('creator')) || 'GPS Watch';
+
+      const sportEl = doc.querySelector('trk > type');
+      const sportType = (sportEl && sportEl.textContent.trim()) || 'Running';
+
+      const trkpts = Array.from(doc.getElementsByTagName('trkpt'));
+      if (trkpts.length === 0) {
+        const regexPoints = parseTrkptsViaRegex(xmlText);
+        if (regexPoints.length >= 2) {
+          return buildSessionMetrics({
+            id: `gpx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            name: activityName,
+            device: deviceName,
+            sport: sportType,
+            startTime: regexPoints[0].time || new Date().toISOString(),
+            isTruncated: true,
+            points: regexPoints,
+            rawPointCount: regexPoints.length
+          });
+        }
+        throw new Error(`Tidak ditemukan titik koordinat (<trkpt>) yang valid dalam file "${fileName}".`);
+      }
+
+      const rawPoints = [];
+      let cumulativeDist = 0;
+      let startTimestamp = null;
+
+      trkpts.forEach((pt, idx) => {
+        const lat = parseFloat(pt.getAttribute('lat'));
+        const lon = parseFloat(pt.getAttribute('lon'));
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+
+        const eleEl = pt.getElementsByTagName('ele')[0];
+        const timeEl = pt.getElementsByTagName('time')[0];
+
+        const allDescendants = pt.getElementsByTagName('*');
+        let hr = null;
+        let cad = null;
+        let speed = null;
+
+        for (let i = 0; i < allDescendants.length; i++) {
+          const el = allDescendants[i];
+          const local = (el.localName || el.nodeName || '').toLowerCase();
+          const val = parseFloat(el.textContent);
+          if (!Number.isFinite(val)) continue;
+
+          if ((local === 'hr' || local.endsWith(':hr') || local === 'heartrate') && hr === null) {
+            hr = Math.round(val);
+          } else if ((local === 'cad' || local.endsWith(':cad') || local === 'cadence') && cad === null) {
+            cad = Math.round(val);
+          } else if ((local === 'speed' || local.endsWith(':speed')) && speed === null) {
+            speed = val;
+          }
+        }
+
+        const ele = eleEl ? parseFloat(eleEl.textContent) : null;
+        const timeStr = timeEl ? timeEl.textContent.trim() : null;
+        const ts = timeStr ? Date.parse(timeStr) : NaN;
+
+        if (idx === 0 && Number.isFinite(ts)) {
+          startTimestamp = ts;
+        }
+
+        let elapsedSec = idx;
+        if (Number.isFinite(ts) && Number.isFinite(startTimestamp)) {
+          elapsedSec = Math.max(0, Math.round((ts - startTimestamp) / 1000));
+        }
+
+        if (rawPoints.length > 0) {
+          const prev = rawPoints[rawPoints.length - 1];
+          const d = haversineMeters(prev.lat, prev.lon, lat, lon);
+          cumulativeDist += d;
+
+          if (speed === null) {
+            const dt = Math.max(1, elapsedSec - prev.t);
+            speed = d / dt;
+          }
+        }
+
+        const safeSpeed = Number.isFinite(speed) ? speed : 0;
+        const paceMinKm = safeSpeed > 0.4 ? (1000 / safeSpeed) / 60 : null;
+
+        rawPoints.push({
+          t: elapsedSec,
+          time: timeStr || new Date().toISOString(),
+          lat: Number(lat.toFixed(6)),
+          lon: Number(lon.toFixed(6)),
+          ele: Number.isFinite(ele) ? Number(ele.toFixed(2)) : null,
+          hr,
+          cad,
+          speed: Number(safeSpeed.toFixed(2)),
+          pace: paceMinKm && paceMinKm <= 25 ? Number(paceMinKm.toFixed(2)) : null,
+          dist: Number(cumulativeDist.toFixed(2))
+        });
+      });
+
+      if (rawPoints.length < 2) {
+        throw new Error(`File "${fileName}" memiliki kurang dari 2 titik GPS yang valid.`);
+      }
+
+      const sampledPoints = downsamplePoints(rawPoints, 600);
+
+      return buildSessionMetrics({
+        id: `gpx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: activityName,
+        device: deviceName,
+        sport: sportType,
+        startTime: rawPoints[0].time,
+        isTruncated,
+        points: sampledPoints,
+        rawPointCount: rawPoints.length
+      });
+    }
+
+    function parseTrkptsViaRegex(xmlText) {
+      const blocks = xmlText.match(/<trkpt[\s\S]*?<\/trkpt>/gi) || [];
+      const pts = [];
+      let dist = 0;
+      let startTs = null;
+
+      blocks.forEach((blk, idx) => {
+        const latM = blk.match(/lat=["']([-0-9.]+)["']/i);
+        const lonM = blk.match(/lon=["']([-0-9.]+)["']/i);
+        if (!latM || !lonM) return;
+
+        const lat = parseFloat(latM[1]);
+        const lon = parseFloat(lonM[1]);
+        const eleM = blk.match(/<ele>([-0-9.]+)<\/ele>/i);
+        const timeM = blk.match(/<time>([^<]+)<\/time>/i);
+        const hrM = blk.match(/<[^:>]*:?hr>(\d+)<\/[^:>]*:?hr>/i);
+        const cadM = blk.match(/<[^:>]*:?cad>(\d+)<\/[^:>]*:?cad>/i);
+        const spdM = blk.match(/<[^:>]*:?speed>([-0-9.]+)<\/[^:>]*:?speed>/i);
+
+        const timeStr = timeM ? timeM[1].trim() : new Date().toISOString();
+        const ts = Date.parse(timeStr);
+        if (idx === 0 && Number.isFinite(ts)) startTs = ts;
+        const t = Number.isFinite(ts) && Number.isFinite(startTs) ? Math.round((ts - startTs) / 1000) : idx;
+
+        if (pts.length > 0) {
+          dist += haversineMeters(pts[pts.length - 1].lat, pts[pts.length - 1].lon, lat, lon);
+        }
+
+        const speed = spdM ? parseFloat(spdM[1]) : 0;
+        const pace = speed > 0.4 ? (1000 / speed) / 60 : null;
+
+        pts.push({
+          t,
+          time: timeStr,
+          lat,
+          lon,
+          ele: eleM ? parseFloat(eleM[1]) : null,
+          hr: hrM ? parseInt(hrM[1], 10) : null,
+          cad: cadM ? parseInt(cadM[1], 10) : null,
+          speed,
+          pace: pace && pace <= 25 ? Number(pace.toFixed(2)) : null,
+          dist: Number(dist.toFixed(2))
+        });
+      });
+
+      return pts;
+    }
+
+    function downsamplePoints(points, maxCount) {
+      if (points.length <= maxCount) return points;
+      const step = (points.length - 1) / (maxCount - 1);
+      const result = [];
+      for (let i = 0; i < maxCount; i++) {
+        result.push(points[Math.round(i * step)]);
+      }
+      return result;
+    }
+
+    // ----------------------------------------------------------------------------
+    // DEEP PHYSIOLOGICAL & BIOMECHANICAL METRICS ENGINE
+    // ----------------------------------------------------------------------------
+    function buildSessionMetrics({ id, name, device, sport, startTime, isTruncated = false, points, rawPointCount }) {
+      const firstPt = points[0];
+      const lastPt = points[points.length - 1];
+
+      const totalDistanceMeters = lastPt.dist || 0;
+      const totalDistanceKm = totalDistanceMeters / 1000;
+      const elapsedSec = Math.max(1, lastPt.t - firstPt.t);
+
+      // 1. Moving Time vs Stopped Time (speed < 0.55 m/s counts as pause/stop)
+      let movingSec = 0;
+      let weightedHrSum = 0;
+      let weightedHrSec = 0;
+
+      for (let i = 0; i < points.length; i++) {
+        const pt = points[i];
+        const dt = i < points.length - 1
+          ? Math.max(1, Math.min(15, points[i + 1].t - pt.t))
+          : (i > 0 ? Math.max(1, Math.min(15, pt.t - points[i - 1].t)) : 1);
+
+        if ((pt.speed || 0) >= 0.55) {
+          movingSec += dt;
+        }
+        if (Number.isFinite(pt.hr) && pt.hr > 30) {
+          weightedHrSum += pt.hr * dt;
+          weightedHrSec += dt;
+        }
+      }
+      movingSec = Math.max(1, Math.min(elapsedSec, movingSec || elapsedSec));
+
+      // Moving Pace & Elapsed Pace
+      const movingPace = totalDistanceKm > 0.02 ? (movingSec / 60) / totalDistanceKm : 0;
+      const elapsedPace = totalDistanceKm > 0.02 ? (elapsedSec / 60) / totalDistanceKm : 0;
+
+      // Best Pace (smoothed)
+      const validPaces = points.map((p) => p.pace).filter((v) => Number.isFinite(v) && v >= 2.5 && v <= 18);
+      const bestPace = validPaces.length > 0 ? Math.min(...validPaces) : movingPace;
+
+      // Time-Weighted Average HR & Max HR
+      const validHrs = points.map((p) => p.hr).filter((v) => Number.isFinite(v) && v > 30);
+      const avgHr = weightedHrSec > 0 ? Math.round(weightedHrSum / weightedHrSec) : null;
+      const maxHr = validHrs.length > 0 ? Math.max(...validHrs) : null;
+
+      // 2. Cadence Normalization (Amazfit/Garmin GPX often logs single-leg RPM ~75-95; double to full spm ~150-190)
+      const validCads = points.map((p) => p.cad).filter((v) => Number.isFinite(v) && v > 20);
+      let rawAvgCad = validCads.length > 0 ? validCads.reduce((a, b) => a + b, 0) / validCads.length : null;
+      let normalizedCad = null;
+      if (rawAvgCad !== null) {
+        normalizedCad = rawAvgCad < 115 ? Math.round(rawAvgCad * 2) : Math.round(rawAvgCad);
+      }
+
+      // 3. Stride Length (meters) = Avg Moving Speed (m/s) / (Normalized Cadence / 60)
+      const avgMovingSpeedMs = totalDistanceMeters / movingSec;
+      const strideLength = normalizedCad && normalizedCad > 0
+        ? Number((avgMovingSpeedMs / (normalizedCad / 60)).toFixed(2))
+        : null;
+
+      // 4. Elevation Gain & Loss
+      let elevGain = 0;
+      let elevLoss = 0;
+      let prevEle = null;
+      points.forEach((p) => {
+        if (Number.isFinite(p.ele)) {
+          if (prevEle !== null) {
+            const diff = p.ele - prevEle;
+            if (diff > 0.6) {
+              elevGain += diff;
+              prevEle = p.ele;
+            } else if (diff < -0.6) {
+              elevLoss += Math.abs(diff);
+              prevEle = p.ele;
+            }
+          } else {
+            prevEle = p.ele;
+          }
+        }
+      });
+      const validEles = points.map((p) => p.ele).filter((v) => Number.isFinite(v));
+      if (validEles.length >= 2 && elevGain === 0) {
+        const net = validEles[validEles.length - 1] - validEles[0];
+        if (net > 0) elevGain = net;
+      }
+
+      // 5. Grade Adjusted Pace (GAP) using Minetti metabolic cost approximation
+      // Uphill adds ~3.3s/km per +1% average grade; downhill subtracts ~1.6s/km per -1% grade
+      const netElevDiff = validEles.length >= 2 ? (validEles[validEles.length - 1] - validEles[0]) : (elevGain - elevLoss);
+      const avgGradePct = totalDistanceMeters > 50 ? (netElevDiff / totalDistanceMeters) * 100 : 0;
+      const gapAdjustmentMin = avgGradePct >= 0
+        ? (avgGradePct * 3.3) / 60
+        : (avgGradePct * 1.6) / 60;
+      const gapPace = Math.max(2.5, movingPace - gapAdjustmentMin);
+
+      // 6. Efficiency Factor (EF = Normalized Graded Speed in m/min / Avg HR)
+      const ngsMetersPerMin = gapPace > 0 ? 1000 / gapPace : avgMovingSpeedMs * 60;
+      const efficiencyFactor = avgHr && avgHr > 40 ? Number((ngsMetersPerMin / avgHr).toFixed(2)) : null;
+
+      // 7. Aerobic Decoupling (1st Half EF vs 2nd Half EF)
+      let aerobicDecoupling = null;
+      if (points.length >= 12 && avgHr) {
+        const midIdx = Math.floor(points.length / 2);
+        const h1Dist = points[midIdx].dist - points[0].dist;
+        const h1Time = Math.max(1, points[midIdx].t - points[0].t);
+        const h2Dist = points[points.length - 1].dist - points[midIdx].dist;
+        const h2Time = Math.max(1, points[points.length - 1].t - points[midIdx].t);
+
+        const h1Hrs = points.slice(0, midIdx + 1).map((p) => p.hr).filter((v) => Number.isFinite(v));
+        const h2Hrs = points.slice(midIdx).map((p) => p.hr).filter((v) => Number.isFinite(v));
+
+        if (h1Hrs.length >= 3 && h2Hrs.length >= 3 && h1Dist > 30 && h2Dist > 30) {
+          const avgHr1 = h1Hrs.reduce((a, b) => a + b, 0) / h1Hrs.length;
+          const avgHr2 = h2Hrs.reduce((a, b) => a + b, 0) / h2Hrs.length;
+          const ef1 = ((h1Dist / h1Time) * 60) / avgHr1;
+          const ef2 = ((h2Dist / h2Time) * 60) / avgHr2;
+          if (ef1 > 0) {
+            aerobicDecoupling = Number((((ef1 - ef2) / ef1) * 100).toFixed(1));
+          }
+        }
+      }
+
+      // 8. Banister TRIMP Score (Training Impulse)
+      const maxHrVal = Number(hrPrefs.maxHr) || 192;
+      const restHrVal = Number(hrPrefs.restHr) || 60;
+      const hrReserveRatio = avgHr ? Math.max(0.1, Math.min(1.0, (avgHr - restHrVal) / Math.max(50, maxHrVal - restHrVal))) : 0.65;
+      const durationMin = movingSec / 60;
+      const trimpScore = Math.round(durationMin * hrReserveRatio * 0.64 * Math.exp(1.92 * hrReserveRatio));
+
+      // 9. Best Rolling Efforts (400m, 1km, 3km, 5km)
+      const bestEfforts = computeBestRollingEfforts(points);
+
+      // 10. Splits (500m if < 2km, else 1000m)
+      const splitStepMeters = totalDistanceKm < 2.0 ? 500 : 1000;
+      const splits = computeSplits(points, splitStepMeters);
+
+      return {
+        id,
+        name,
+        device,
+        sport,
+        startTime,
+        isTruncated,
+        trackpointCount: rawPointCount || points.length,
+        distanceKm: Number(totalDistanceKm.toFixed(2)),
+        durationSec: elapsedSec,
+        movingSec,
+        avgPace: Number(movingPace.toFixed(2)),
+        elapsedPace: Number(elapsedPace.toFixed(2)),
+        gapPace: Number(gapPace.toFixed(2)),
+        bestPace: Number(bestPace.toFixed(2)),
+        avgHr,
+        maxHr,
+        avgCad: normalizedCad,
+        rawAvgCad: rawAvgCad ? Math.round(rawAvgCad) : null,
+        strideLength,
+        efficiencyFactor,
+        aerobicDecoupling,
+        trimpScore,
+        elevGain: Math.round(elevGain),
+        elevLoss: Math.round(elevLoss),
+        splitStepMeters,
+        splits,
+        bestEfforts,
+        points
+      };
+    }
+
+    function computeBestRollingEfforts(points) {
+      const targets = [
+        { label: 'Best 400m', meters: 400 },
+        { label: 'Best 1 km', meters: 1000 },
+        { label: 'Best 3 km', meters: 3000 },
+        { label: 'Best 5 km', meters: 5000 }
+      ];
+      const totalDist = points[points.length - 1]?.dist || 0;
+      const found = [];
+
+      targets.forEach((tgt) => {
+        if (totalDist < tgt.meters) return;
+        let bestSec = Infinity;
+        let j = 0;
+        for (let i = 0; i < points.length; i++) {
+          while (j < points.length && points[j].dist - points[i].dist < tgt.meters) {
+            j++;
+          }
+          if (j < points.length) {
+            const dDist = points[j].dist - points[i].dist;
+            const dTime = points[j].t - points[i].t;
+            if (dDist > 0 && dTime > 0) {
+              const scaledSec = dTime * (tgt.meters / dDist);
+              if (scaledSec < bestSec) bestSec = scaledSec;
+            }
+          }
+        }
+        if (Number.isFinite(bestSec) && bestSec > 10) {
+          const paceMinKm = (bestSec / 60) / (tgt.meters / 1000);
+          found.push({
+            label: tgt.label,
+            timeStr: formatDuration(bestSec),
+            paceStr: formatPace(paceMinKm)
+          });
+        }
+      });
+
+      return found;
+    }
+
+    function computeSplits(points, stepMeters) {
+      if (points.length < 2) return [];
+      const splits = [];
+      let targetDist = stepMeters;
+      let segStartIdx = 0;
+
+      for (let i = 1; i < points.length; i++) {
+        const isLast = i === points.length - 1;
+        if (points[i].dist >= targetDist || isLast) {
+          const startPt = points[segStartIdx];
+          const endPt = points[i];
+          const segDistM = Math.max(1, endPt.dist - startPt.dist);
+          const segTimeSec = Math.max(1, endPt.t - startPt.t);
+
+          if (segDistM >= 25) {
+            const segSlice = points.slice(segStartIdx, i + 1);
+            const hrs = segSlice.map((p) => p.hr).filter((v) => Number.isFinite(v));
+            const cads = segSlice.map((p) => p.cad).filter((v) => Number.isFinite(v) && v > 20);
+            const eles = segSlice.map((p) => p.ele).filter((v) => Number.isFinite(v));
+
+            const paceMinKm = (segTimeSec / 60) / (segDistM / 1000);
+            const avgHr = hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : null;
+            let avgCad = cads.length ? Math.round(cads.reduce((a, b) => a + b, 0) / cads.length) : null;
+            if (avgCad && avgCad < 115) avgCad = avgCad * 2;
+            const elevDiff = eles.length >= 2 ? Math.round(eles[eles.length - 1] - eles[0]) : 0;
+
+            splits.push({
+              index: splits.length + 1,
+              distanceKm: Number((segDistM / 1000).toFixed(2)),
+              durationSec: segTimeSec,
+              pace: Number(paceMinKm.toFixed(2)),
+              avgHr,
+              avgCad,
+              elevDiff
+            });
+          }
+
+          segStartIdx = i;
+          targetDist += stepMeters;
+        }
+      }
+      return splits;
+    }
+
+    function generateSessionInsights(session, computedZones) {
+      const insights = [];
+
+      // 1. Calibrated HR Zone Distribution
+      const dominantZone = [...computedZones].sort((a, b) => b.percent - a.percent)[0];
+      if (dominantZone && dominantZone.percent > 0) {
+        insights.push(
+          `<strong>Zona Dominan (${dominantZone.zone} · ${dominantZone.name}):</strong> Sebanyak <strong>${dominantZone.percent}%</strong> (${formatDuration(dominantZone.seconds)}) sesi berada pada rentang ${dominantZone.minBpm}–${dominantZone.maxBpm} bpm. Ini menunjukkan intensitas latihan terukur sesuai kalibrasi Max HR ${hrPrefs.maxHr} bpm.`
+        );
+      }
+
+      // 2. Aerobic Decoupling / Drift
+      if (session.aerobicDecoupling !== null) {
+        if (session.aerobicDecoupling <= 5.0) {
+          insights.push(
+            `<strong>Aerobic Coupling Solid (${session.aerobicDecoupling}%):</strong> Rasio kecepatan terhadap detak jantung sangat stabil (< 5%) antara paruh awal dan paruh akhir. Fondasi daya tahan aerobik pada jarak ini sudah matang.`
+          );
+        } else {
+          insights.push(
+            `<strong>Aerobic Decoupling (+${session.aerobicDecoupling}%):</strong> Terjadi pergeseran rasio Pace/HR di paruh kedua sesi (dipengaruhi tanjakan +${session.elevGain} m atau suhu). Menjaga hidrasi dan kontrol pace awal akan menekan drift ini.`
+          );
+        }
+      }
+
+      // 3. Biomechanics (Cadence & Stride Length)
+      if (session.avgCad && session.strideLength) {
+        const cadNote = session.avgCad >= 170
+          ? 'Cadence sangat optimal (≥170 spm), meminimalkan benturan vertikal pada lutut.'
+          : 'Meningkatkan cadence secara bertahap +4–6 spm dapat membantu efisiensi langkah tanpa memperlebar stride berlebihan.';
+        insights.push(
+          `<strong>Biomekanika Langkah (${session.avgCad} spm · ${session.strideLength} m/langkah):</strong> ${cadNote}`
+        );
+      }
+
+      // 4. Moving vs Stopped Time
+      const stoppedSec = Math.max(0, session.durationSec - session.movingSec);
+      if (stoppedSec >= 10) {
+        insights.push(
+          `<strong>Waktu Jeda Terdeteksi (${formatDuration(stoppedSec)}):</strong> Moving pace Anda sebenarnya <strong>${formatPace(session.avgPace)} /km</strong> (lebih cepat dari elapsed pace ${formatPace(session.elapsedPace)} /km karena jeda persimpangan/lampu lalu lintas).`
+        );
+      }
+
+      return insights;
+    }
+
+    // ----------------------------------------------------------------------------
+    // STORAGE MANAGEMENT (Clean empty state by default)
+    // ----------------------------------------------------------------------------
+    function loadPreferencesAndSessions() {
+      try {
+        const savedPrefs = localStorage.getItem(HR_PREFS_KEY);
+        if (savedPrefs) {
+          const parsedPrefs = JSON.parse(savedPrefs);
+          hrPrefs = { ...hrPrefs, ...parsedPrefs };
+        }
+      } catch (e) {
+        console.warn('Prefs load error:', e);
+      }
+
+      // Sync HR inputs with loaded preferences
+      document.getElementById('hrAgeInput').value = hrPrefs.age;
+      document.getElementById('hrMaxInput').value = hrPrefs.maxHr;
+      document.getElementById('hrRestInput').value = hrPrefs.restHr;
+      document.getElementById('hrMethodSelect').value = hrPrefs.method;
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            sessions = parsed;
+            sortSessionsDesc();
+            selectedSessionId = sessions[0]?.id || null;
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Gagal membaca localStorage:', err);
+      }
+
+      // Start completely clean with 0 sessions
+      sessions = [];
+      selectedSessionId = null;
+    }
+
+    function saveSessionsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      } catch (err) {
+        showToast('Penyimpanan browser penuh. Silakan export backup JSON.', 'warning');
+      }
+      updateStorageBadge();
+    }
+
+    function saveHrPrefsToStorage() {
+      try {
+        localStorage.setItem(HR_PREFS_KEY, JSON.stringify(hrPrefs));
+      } catch (e) {}
+    }
+
+    function sortSessionsDesc() {
+      sessions.sort((a, b) => new Date(b.startTime) - new Date(a.startTime));
+    }
+
+    function updateStorageBadge() {
+      const textEl = document.getElementById('savedSessionCountText');
+      const dotEl = document.getElementById('storageDot');
+      if (textEl) textEl.textContent = `${sessions.length} Sesi Tersimpan`;
+      if (dotEl) {
+        if (sessions.length > 0) {
+          dotEl.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        } else {
+          dotEl.className = 'w-2 h-2 rounded-full bg-slate-500';
+        }
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // FILTERING & KPI AGGREGATION
+    // ----------------------------------------------------------------------------
+    function getFilteredSessions() {
+      const filterType = document.getElementById('dateFilterSelect').value;
+      const searchQuery = document.getElementById('sessionSearchInput').value.trim().toLowerCase();
+      const now = Date.now();
+
+      return sessions.filter((s) => {
+        const sTime = new Date(s.startTime).getTime();
+
+        if (filterType === '7d' && now - sTime > 7 * 86400000) return false;
+        if (filterType === '30d' && now - sTime > 30 * 86400000) return false;
+        if (filterType === '90d' && now - sTime > 90 * 86400000) return false;
+        if (filterType === 'custom') {
+          const startVal = document.getElementById('startDateFilter').value;
+          const endVal = document.getElementById('endDateFilter').value;
+          if (startVal && sTime < new Date(startVal + 'T00:00:00').getTime()) return false;
+          if (endVal && sTime > new Date(endVal + 'T23:59:59').getTime()) return false;
+        }
+
+        if (searchQuery) {
+          const hay = `${s.name} ${s.device} ${formatDateIndo(s.startTime)}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    function renderOverviewKPIs(filtered) {
+      const totalDist = filtered.reduce((acc, s) => acc + (s.distanceKm || 0), 0);
+      const totalMovingSec = filtered.reduce((acc, s) => acc + (s.movingSec || s.durationSec || 0), 0);
+      const totalElev = filtered.reduce((acc, s) => acc + (s.elevGain || 0), 0);
+      const totalTrimp = filtered.reduce((acc, s) => acc + (s.trimpScore || 0), 0);
+
+      const weightedPace = totalDist > 0 ? (totalMovingSec / 60) / totalDist : 0;
+
+      const hrSessions = filtered.filter((s) => Number.isFinite(s.avgHr));
+      const avgHr = hrSessions.length > 0
+        ? Math.round(hrSessions.reduce((acc, s) => acc + s.avgHr, 0) / hrSessions.length)
+        : null;
+
+      document.getElementById('kpiTotalDistance').textContent = totalDist.toFixed(2);
+      document.getElementById('kpiTotalDuration').textContent = formatDuration(totalMovingSec);
+      document.getElementById('kpiAvgPace').textContent = formatPace(weightedPace);
+      document.getElementById('kpiAvgHr').textContent = avgHr !== null ? avgHr : '--';
+      document.getElementById('kpiElevGain').textContent = `+${totalElev}`;
+      document.getElementById('kpiTotalTrimp').textContent = totalTrimp;
+      document.getElementById('kpiWorkloadStatus').textContent = `${filtered.length} sesi terekam`;
+    }
+
+    // ----------------------------------------------------------------------------
+    // CHARTS RENDERING (Chart.js)
+    // ----------------------------------------------------------------------------
+    function renderTrendChart(filtered) {
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      if (trendChartInstance) trendChartInstance.destroy();
+
+      const chrono = [...filtered].reverse();
+      const labels = chrono.map((s) => `${formatShortDate(s.startTime)} (${s.name.slice(0, 14)})`);
+      const distances = chrono.map((s) => s.distanceKm);
+      const paces = chrono.map((s) => s.avgPace || null);
+      const hrs = chrono.map((s) => s.avgHr || null);
+
+      trendChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Jarak (km)',
+              data: distances,
+              backgroundColor: 'rgba(52, 211, 153, 0.35)',
+              borderColor: '#34D399',
+              borderWidth: 1.5,
+              borderRadius: 6,
+              yAxisID: 'yDist',
+              order: 3
+            },
+            {
+              label: 'Moving Pace (min/km)',
+              data: paces,
+              type: 'line',
+              borderColor: '#38BDF8',
+              backgroundColor: '#38BDF8',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              tension: 0.3,
+              yAxisID: 'yPace',
+              order: 1
+            },
+            {
+              label: 'Avg HR (bpm)',
+              data: hrs,
+              type: 'line',
+              borderColor: '#FB7185',
+              backgroundColor: '#FB7185',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              tension: 0.3,
+              yAxisID: 'yHr',
+              order: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              borderColor: '#334155',
+              borderWidth: 1,
+              titleColor: '#F8FAFC',
+              bodyColor: '#CBD5E1',
+              padding: 10,
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed.y;
+                  if (val === null) return `${ctx.dataset.label}: -`;
+                  if (ctx.dataset.yAxisID === 'yPace') return `Moving Pace: ${formatPace(val)} /km`;
+                  if (ctx.dataset.yAxisID === 'yDist') return `Jarak: ${val.toFixed(2)} km`;
+                  return `Avg HR: ${val} bpm`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94A3B8', font: { size: 11 } },
+              grid: { color: 'rgba(30, 41, 59, 0.5)' }
+            },
+            yDist: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              title: { display: true, text: 'Jarak (km)', color: '#34D399', font: { size: 11 } },
+              ticks: { color: '#34D399', font: { size: 11 } },
+              grid: { color: 'rgba(30, 41, 59, 0.6)' }
+            },
+            yPace: {
+              type: 'linear',
+              position: 'right',
+              reverse: true,
+              title: { display: true, text: 'Pace (min/km)', color: '#38BDF8', font: { size: 11 } },
+              ticks: { color: '#38BDF8', font: { size: 11 }, callback: (v) => formatPace(v) },
+              grid: { drawOnChartArea: false }
+            },
+            yHr: {
+              type: 'linear',
+              position: 'right',
+              display: false,
+              suggestedMin: 100,
+              suggestedMax: 195
+            }
+          }
+        }
+      });
+    }
+
+    function renderSessionTelemetryChart(session) {
+      const ctx = document.getElementById('sessionTelemetryChart').getContext('2d');
+      if (telemetryChartInstance) telemetryChartInstance.destroy();
+
+      const pts = session.points;
+      const labels = pts.map((p) => `${(p.dist / 1000).toFixed(2)} km`);
+      const paceData = pts.map((p) => p.pace);
+      const hrData = pts.map((p) => p.hr);
+      const cadData = pts.map((p) => (p.cad && p.cad < 115 ? p.cad * 2 : p.cad));
+      const eleData = pts.map((p) => p.ele);
+
+      let datasets = [];
+      let scales = {
+        x: {
+          ticks: { color: '#94A3B8', maxTicksLimit: 10, font: { size: 11 } },
+          grid: { color: 'rgba(30, 41, 59, 0.5)' }
+        }
+      };
+
+      if (activeChartMode === 'pace_hr') {
+        datasets = [
+          {
+            label: 'Pace (min/km)',
+            data: paceData,
+            borderColor: '#38BDF8',
+            backgroundColor: 'rgba(56, 189, 248, 0.12)',
+            fill: true,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.35,
+            yAxisID: 'yLeft'
+          },
+          {
+            label: 'Heart Rate (bpm)',
+            data: hrData,
+            borderColor: '#FB7185',
+            backgroundColor: 'rgba(251, 113, 133, 0.1)',
+            borderWidth: 2.2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.35,
+            yAxisID: 'yRight'
+          }
+        ];
+        scales.yLeft = {
+          type: 'linear',
+          position: 'left',
+          reverse: true,
+          title: { display: true, text: 'Pace (min/km)', color: '#38BDF8', font: { size: 11 } },
+          ticks: { color: '#38BDF8', callback: (v) => formatPace(v) },
+          grid: { color: 'rgba(30, 41, 59, 0.6)' }
+        };
+        scales.yRight = {
+          type: 'linear',
+          position: 'right',
+          title: { display: true, text: 'Heart Rate (bpm)', color: '#FB7185', font: { size: 11 } },
+          ticks: { color: '#FB7185' },
+          grid: { drawOnChartArea: false }
+        };
+      } else if (activeChartMode === 'hr_cad') {
+        datasets = [
+          {
+            label: 'Heart Rate (bpm)',
+            data: hrData,
+            borderColor: '#FB7185',
+            backgroundColor: 'rgba(251, 113, 133, 0.12)',
+            fill: true,
+            borderWidth: 2.2,
+            pointRadius: 0,
+            tension: 0.35,
+            yAxisID: 'yLeft'
+          },
+          {
+            label: 'Cadence (spm)',
+            data: cadData,
+            borderColor: '#FBBF24',
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.3,
+            yAxisID: 'yRight'
+          }
+        ];
+        scales.yLeft = {
+          type: 'linear',
+          position: 'left',
+          title: { display: true, text: 'Heart Rate (bpm)', color: '#FB7185', font: { size: 11 } },
+          ticks: { color: '#FB7185' },
+          grid: { color: 'rgba(30, 41, 59, 0.6)' }
+        };
+        scales.yRight = {
+          type: 'linear',
+          position: 'right',
+          title: { display: true, text: 'Cadence (spm)', color: '#FBBF24', font: { size: 11 } },
+          ticks: { color: '#FBBF24' },
+          grid: { drawOnChartArea: false }
+        };
+      } else {
+        datasets = [
+          {
+            label: 'Elevasi (m)',
+            data: eleData,
+            borderColor: '#A78BFA',
+            backgroundColor: 'rgba(167, 139, 250, 0.2)',
+            fill: true,
+            borderWidth: 2.2,
+            pointRadius: 0,
+            tension: 0.35,
+            yAxisID: 'yLeft'
+          }
+        ];
+        scales.yLeft = {
+          type: 'linear',
+          position: 'left',
+          title: { display: true, text: 'Elevasi (mdpl)', color: '#A78BFA', font: { size: 11 } },
+          ticks: { color: '#A78BFA' },
+          grid: { color: 'rgba(30, 41, 59, 0.6)' }
+        };
+      }
+
+      telemetryChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#CBD5E1', font: { size: 11 } } },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              borderColor: '#334155',
+              borderWidth: 1,
+              titleColor: '#F8FAFC',
+              bodyColor: '#CBD5E1',
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed.y;
+                  if (val === null) return `${ctx.dataset.label}: -`;
+                  if (ctx.dataset.label.includes('Pace')) return `Pace: ${formatPace(val)} /km`;
+                  if (ctx.dataset.label.includes('Heart')) return `HR: ${val} bpm`;
+                  if (ctx.dataset.label.includes('Cadence')) return `Cadence: ${val} spm`;
+                  return `Elevasi: ${val.toFixed(1)} m`;
+                }
+              }
+            }
+          },
+          scales
+        }
+      });
+    }
+
+    // ----------------------------------------------------------------------------
+    // LEAFLET ROUTE MAP RENDERING (Colored by Calibrated HR Zones)
+    // ----------------------------------------------------------------------------
+    function initLeafletMap() {
+      if (leafletMap) return;
+      leafletMap = L.map('routeMap', { zoomControl: true, attributionControl: true }).setView([-7.758, 110.427], 14);
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(leafletMap);
+
+      routeLayerGroup = L.layerGroup().addTo(leafletMap);
+    }
+
+    function renderRouteMap(session) {
+      initLeafletMap();
+      routeLayerGroup.clearLayers();
+
+      const pts = session.points.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+      if (pts.length === 0) return;
+
+      const latLngs = pts.map((p) => [p.lat, p.lon]);
+      const zoneDefs = getZoneDefinitions();
+
+      for (let i = 1; i < pts.length; i++) {
+        const p1 = pts[i - 1];
+        const p2 = pts[i];
+        const matchedZone = classifyHrToZone(p2.hr, zoneDefs);
+        const segColor = matchedZone ? matchedZone.hex : '#34D399';
+
+        const segLine = L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], {
+          color: segColor,
+          weight: 4.5,
+          opacity: 0.92,
+          lineCap: 'round'
+        });
+
+        segLine.bindTooltip(
+          `<div style="font-family:monospace;font-size:11px;">
+            <b>Jarak:</b> ${(p2.dist / 1000).toFixed(2)} km<br/>
+            <b>Pace:</b> ${formatPace(p2.pace)} /km<br/>
+            <b>HR:</b> ${p2.hr ?? '-'} bpm (${matchedZone ? matchedZone.zone : '-'})<br/>
+            <b>Ele:</b> ${p2.ele ?? '-'} m
+          </div>`,
+          { sticky: true }
+        );
+
+        segLine.addTo(routeLayerGroup);
+      }
+
+      const startIcon = L.divIcon({
+        className: 'custom-start-marker',
+        html: `<div style="width:14px;height:14px;border-radius:9999px;background:#10B981;border:2.5px solid #090D16;box-shadow:0 0 10px #10B981;"></div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7]
+      });
+      L.marker(latLngs[0], { icon: startIcon })
+        .bindPopup(`<b>START</b><br/>${formatDateIndo(session.startTime)}`)
+        .addTo(routeLayerGroup);
+
+      const endIcon = L.divIcon({
+        className: 'custom-end-marker',
+        html: `<div style="width:14px;height:14px;border-radius:9999px;background:#F43F5E;border:2.5px solid #090D16;box-shadow:0 0 10px #F43F5E;"></div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7]
+      });
+      L.marker(latLngs[latLngs.length - 1], { icon: endIcon })
+        .bindPopup(`<b>FINISH</b><br/>Total Jarak: ${session.distanceKm.toFixed(2)} km`)
+        .addTo(routeLayerGroup);
+
+      const bounds = L.latLngBounds(latLngs);
+      leafletMap.fitBounds(bounds, { padding: [28, 28] });
+      setTimeout(() => leafletMap.invalidateSize(), 120);
+    }
+
+    // ----------------------------------------------------------------------------
+    // SESSION LIST & DETAIL PANEL RENDERING
+    // ----------------------------------------------------------------------------
+    function renderSessionList(filtered) {
+      const container = document.getElementById('sessionListContainer');
+      document.getElementById('filteredListCount').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 border border-dashed border-slate-800 rounded-xl">
+            <p class="text-sm font-medium text-slate-300">Tidak ada sesi ditemukan</p>
+            <p class="text-xs text-slate-500 mt-1">Ubah filter tanggal atau kata kunci pencarian.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (!filtered.some((s) => s.id === selectedSessionId)) {
+        selectedSessionId = filtered[0].id;
+      }
+
+      container.innerHTML = filtered.map((s) => {
+        const isSelected = s.id === selectedSessionId;
+        return `
+          <div data-session-id="${s.id}" class="session-card group relative rounded-xl p-3.5 border transition cursor-pointer ${
+            isSelected
+              ? 'bg-slate-800/90 border-emerald-500/70 shadow-lg shadow-emerald-950/30'
+              : 'bg-obsidian/80 border-slate-800/90 hover:border-slate-700 hover:bg-slate-900/90'
+          }">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${s.sport}</span>
+                  <span class="text-[11px] text-slate-400 font-mono truncate">${formatShortDate(s.startTime)}</span>
+                </div>
+                <h4 class="text-sm font-bold text-white truncate mt-1 group-hover:text-emerald-300 transition">${s.name}</h4>
+              </div>
+
+              <button data-delete-id="${s.id}" title="Hapus sesi ini" class="delete-session-btn p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-800/80 font-mono text-xs">
+              <div>
+                <span class="block text-[10px] text-slate-500 font-sans">Jarak</span>
+                <span class="font-bold text-emerald-400">${s.distanceKm.toFixed(2)} km</span>
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-500 font-sans">Moving Pace</span>
+                <span class="font-bold text-sky-400">${formatPace(s.avgPace)}</span>
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-500 font-sans">Avg HR</span>
+                <span class="font-bold text-rose-400">${s.avgHr ? s.avgHr + ' bpm' : '-'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.session-card').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.delete-session-btn')) return;
+          selectedSessionId = card.getAttribute('data-session-id');
+          refreshDashboard();
+        });
+      });
+
+      container.querySelectorAll('.delete-session-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const delId = btn.getAttribute('data-delete-id');
+          const target = sessions.find((item) => item.id === delId);
+          if (!target) return;
+
+          openConfirmModal(
+            'Hapus Aktivitas',
+            `Hapus sesi "${target.name}" dari riwayat browser Anda?`,
+            () => {
+              sessions = sessions.filter((item) => item.id !== delId);
+              selectedSessionId = sessions[0]?.id || null;
+              saveSessionsToStorage();
+              refreshDashboard();
+              showToast(`Sesi "${target.name}" berhasil dihapus.`, 'success');
+            }
+          );
+        });
+      });
+    }
+
+    function renderSessionDetail(session) {
+      if (!session) return;
+
+      document.getElementById('detailSportBadge').textContent = session.sport || 'RUNNING';
+      document.getElementById('detailDeviceBadge').textContent = session.device || 'GPS Watch';
+      const truncBadge = document.getElementById('detailTruncatedBadge');
+      if (session.isTruncated) truncBadge.classList.remove('hidden');
+      else truncBadge.classList.add('hidden');
+
+      document.getElementById('detailTitle').textContent = session.name;
+      document.getElementById('detailDateTime').textContent = formatDateIndo(session.startTime);
+
+      document.getElementById('detailDistance').textContent = `${session.distanceKm.toFixed(2)} km`;
+      const movStr = formatDuration(session.movingSec || session.durationSec);
+      const elapStr = formatDuration(session.durationSec);
+      document.getElementById('detailDuration').textContent = movStr === elapStr ? movStr : `${movStr} / ${elapStr}`;
+      document.getElementById('detailAvgPace').textContent = `${formatPace(session.avgPace)} /km`;
+      document.getElementById('detailHrSummary').textContent = session.avgHr
+        ? `${session.avgHr} / ${session.maxHr ?? '-'} bpm`
+        : '--';
+
+      // Deep telemetry values
+      document.getElementById('detailGapPace').textContent = `${formatPace(session.gapPace || session.avgPace)} /km`;
+      document.getElementById('detailBestPace').textContent = `${formatPace(session.bestPace)} /km`;
+      document.getElementById('detailCadence').textContent = session.avgCad
+        ? `${session.avgCad} spm${session.rawAvgCad && session.rawAvgCad < 115 ? ` (${session.rawAvgCad}x2)` : ''}`
+        : '--';
+      document.getElementById('detailStrideLength').textContent = session.strideLength ? `${session.strideLength} m` : '--';
+      document.getElementById('detailEfficiencyFactor').textContent = session.efficiencyFactor ? `${session.efficiencyFactor}` : '--';
+      document.getElementById('detailDecoupling').textContent = session.aerobicDecoupling !== null
+        ? `${session.aerobicDecoupling > 0 ? '+' : ''}${session.aerobicDecoupling}%`
+        : '--';
+      document.getElementById('detailTrimp').textContent = session.trimpScore ? `${session.trimpScore} pts` : '--';
+      document.getElementById('detailElevation').textContent = `+${session.elevGain}m / -${session.elevLoss}m`;
+
+      // Best Rolling Efforts
+      const effortsPills = document.getElementById('bestEffortsPills');
+      if (session.bestEfforts && session.bestEfforts.length > 0) {
+        effortsPills.innerHTML = session.bestEfforts.map((ef) => `
+          <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">
+            <span class="text-slate-400">${ef.label}:</span> <strong class="text-emerald-400">${ef.timeStr}</strong> <span class="text-sky-400">(${ef.paceStr}/km)</span>
+          </span>
+        `).join('');
+      } else {
+        effortsPills.innerHTML = `<span class="text-slate-500">Jarak < 400m</span>`;
+      }
+
+      // Calibrated HR Zones
+      const methodTitle = hrPrefs.method === 'karvonen'
+        ? `Karvonen HRR (Max ${hrPrefs.maxHr}, Rest ${hrPrefs.restHr} bpm)`
+        : `% Max HR Standar Amazfit/Zepp (Max ${hrPrefs.maxHr} bpm)`;
+      document.getElementById('hrZoneMethodLabel').textContent = `${methodTitle} • Durasi aktual (dt)`;
+
+      const computedZones = computeTimeWeightedHrZones(session.points);
+      const hrContainer = document.getElementById('hrZonesContainer');
+      hrContainer.innerHTML = computedZones.map((z) => `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold ${z.text}">
+              ${z.zone} · <span class="text-slate-200 font-normal">${z.name}</span>
+              <span class="text-slate-400 font-mono text-[11px]">[${z.minBpm}–${z.maxBpm} bpm]</span>
+            </span>
+            <span class="font-mono font-bold text-slate-200">${formatDuration(z.seconds)} <span class="text-slate-400 font-normal">(${z.percent}%)</span></span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div class="h-full ${z.color} rounded-full transition-all duration-500" style="width: ${z.percent}%"></div>
+          </div>
+        </div>
+      `).join('');
+
+      // Insights
+      const insights = generateSessionInsights(session, computedZones);
+      document.getElementById('sessionInsightsContainer').innerHTML = insights
+        .map((txt) => `<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800/90">${txt}</div>`)
+        .join('');
+
+      // Splits Table
+      const intervalLabel = session.splitStepMeters === 500 ? '500 m' : '1.0 km';
+      document.getElementById('splitIntervalBadge').textContent = `Interval: ${intervalLabel}`;
+
+      const tbody = document.getElementById('splitsTableBody');
+      if (!session.splits || session.splits.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-500 text-xs">Data segmen tidak mencukupi</td></tr>`;
+      } else {
+        const fastestPace = Math.min(...session.splits.map((sp) => sp.pace));
+        const slowestPace = Math.max(...session.splits.map((sp) => sp.pace));
+
+        tbody.innerHTML = session.splits.map((sp) => {
+          const ratio = slowestPace > fastestPace
+            ? 100 - ((sp.pace - fastestPace) / (slowestPace - fastestPace)) * 45
+            : 85;
+          const elevPrefix = sp.elevDiff > 0 ? `+${sp.elevDiff}` : `${sp.elevDiff}`;
+          const elevColor = sp.elevDiff > 0 ? 'text-amber-400' : sp.elevDiff < 0 ? 'text-emerald-400' : 'text-slate-400';
+
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-3 px-3 font-bold text-white">#${sp.index}</td>
+              <td class="py-3 px-3 text-slate-300">${sp.distanceKm.toFixed(2)} km</td>
+              <td class="py-3 px-3 text-slate-300">${formatDuration(sp.durationSec)}</td>
+              <td class="py-3 px-3 font-bold text-sky-400">${formatPace(sp.pace)} /km</td>
+              <td class="py-3 px-3 w-32">
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full" style="width: ${Math.max(25, Math.round(ratio))}%"></div>
+                </div>
+              </td>
+              <td class="py-3 px-3 text-rose-400">${sp.avgHr ? sp.avgHr + ' bpm' : '-'}</td>
+              <td class="py-3 px-3 text-amber-300">${sp.avgCad ? sp.avgCad + ' spm' : '-'}</td>
+              <td class="py-3 px-3 text-right ${elevColor}">${elevPrefix} m</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderRouteMap(session);
+      renderSessionTelemetryChart(session);
+    }
+
+    // ----------------------------------------------------------------------------
+    // SIMULATION & TRAINING PLAN GENERATOR ENGINE
+    // ----------------------------------------------------------------------------
+    function parseCoachNaturalCommand(commandText) {
+      const cmd = commandText.toLowerCase();
+      let targetDist = parseFloat(document.getElementById('simTargetDist').value) || 5.0;
+      let targetPace = parsePaceStringToDecimal(document.getElementById('simTargetPace').value);
+      let weeks = parseInt(document.getElementById('simWeeks').value, 10) || 4;
+      let freq = parseInt(document.getElementById('simFreqPerWeek').value, 10) || 4;
+      let focus = 'balanced';
+
+      // Extract distance (e.g., 5k, 10k, 21k, half marathon, marathon, 15 km)
+      if (cmd.includes('half marathon') || cmd.includes('21k') || cmd.includes('21.1')) {
+        targetDist = 21.1;
+      } else if (cmd.includes('full marathon') || cmd.includes('42k') || cmd.includes('42.2')) {
+        targetDist = 42.2;
+      } else {
+        const distMatch = cmd.match(/(\d+(?:[.,]\d+)?)\s*(?:k|km)\b/);
+        if (distMatch) {
+          targetDist = parseFloat(distMatch[1].replace(',', '.'));
+        }
+      }
+
+      // Extract weeks (e.g., "4 minggu", "6 mgg", "8 weeks")
+      const weekMatch = cmd.match(/(\d+)\s*(?:minggu|mgg|week|weeks)/);
+      if (weekMatch) {
+        const w = parseInt(weekMatch[1], 10);
+        if (w >= 1 && w <= 16) weeks = w;
+      }
+
+      // Extract frequency (e.g., "3x", "4 kali")
+      const freqMatch = cmd.match(/(\d)\s*(?:x|kali)\s*(?:seminggu|per\s*minggu|\/minggu)?/);
+      if (freqMatch) {
+        const f = parseInt(freqMatch[1], 10);
+        if (f >= 2 && f <= 6) freq = f;
+      }
+
+      // Extract target pace (e.g., "pace 6:00", "pace 5.30")
+      const paceMatch = cmd.match(/pace\s*(\d{1,2}[:.]\d{2})/);
+      if (paceMatch) {
+        targetPace = parsePaceStringToDecimal(paceMatch[1].replace('.', ':'));
+      } else {
+        // Extract target finish time (e.g., "sub-25", "sub 28 menit", "waktu 55 menit")
+        const subMinMatch = cmd.match(/(?:sub[-\s]*|target\s*|waktu\s*)(\d{2,3})\s*(?:menit|mnt)?/);
+        if (subMinMatch && targetDist > 0) {
+          const totalMins = parseFloat(subMinMatch[1]);
+          if (totalMins >= 10 && totalMins <= 360) {
+            targetPace = totalMins / targetDist;
+          }
+        } else if (sessions.length > 0) {
+          // Calibrate automatically from user's uploaded GPX data using Riegel formula
+          const ref = sessions[0];
+          const refTimeMin = (ref.movingSec || ref.durationSec) / 60;
+          const refDist = Math.max(0.5, ref.distanceKm);
+          const predictedTimeMin = refTimeMin * Math.pow(targetDist / refDist, 1.06);
+          targetPace = predictedTimeMin / targetDist;
+        }
+      }
+
+      if (cmd.includes('vo2') || cmd.includes('speed') || cmd.includes('kecepatan') || cmd.includes('interval')) {
+        focus = 'speed';
+      } else if (cmd.includes('aerobik') || cmd.includes('zona 2') || cmd.includes('zone 2') || cmd.includes('aman') || cmd.includes('endurance')) {
+        focus = 'aerobic';
+      }
+
+      // Update UI inputs to reflect parsed command
+      document.getElementById('simTargetDist').value = targetDist.toFixed(1);
+      document.getElementById('simTargetPace').value = formatPace(targetPace);
+      const weekSelect = document.getElementById('simWeeks');
+      if ([2, 3, 4, 6, 8].includes(weeks)) weekSelect.value = String(weeks);
+      const freqSelect = document.getElementById('simFreqPerWeek');
+      if ([3, 4, 5].includes(freq)) freqSelect.value = String(freq);
+
+      runSimulationAndGeneratePlan(focus);
+    }
+
+    function runSimulationAndGeneratePlan(focus = 'balanced') {
+      const targetDist = Math.max(1, parseFloat(document.getElementById('simTargetDist').value) || 5.0);
+      const targetPace = parsePaceStringToDecimal(document.getElementById('simTargetPace').value);
+      const totalWeeks = parseInt(document.getElementById('simWeeks').value, 10) || 4;
+      const freqPerWeek = parseInt(document.getElementById('simFreqPerWeek').value, 10) || 4;
+
+      const latestSession = sessions[0] || null;
+      const zoneDefs = getZoneDefinitions();
+
+      // Update baseline badge
+      const baselineBadge = document.getElementById('plannerBaselineBadge');
+      if (latestSession) {
+        baselineBadge.textContent = `Baseline GPX: ${latestSession.name} (${latestSession.distanceKm} km @ ${formatPace(latestSession.avgPace)}/km, Avg HR ${latestSession.avgHr || '-'} bpm)`;
+        baselineBadge.className = 'text-xs font-mono text-emerald-400';
+      } else {
+        baselineBadge.textContent = 'Baseline: Mode Manual (Upload GPX agar kalibrasi makin akurat)';
+        baselineBadge.className = 'text-xs font-mono text-slate-400';
+      }
+
+      // 1. Race Simulation Output
+      const estTotalSec = targetDist * targetPace * 60;
+      document.getElementById('simFinishTime').textContent = formatDuration(estTotalSec);
+
+      // Estimate projected race HR based on user's GPX Efficiency Factor or Max HR %
+      let projectedRaceHr = Math.round(hrPrefs.maxHr * 0.84);
+      let difficultyLabel = 'Target Optimal';
+      let difficultyClass = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25';
+
+      if (latestSession && latestSession.avgHr && latestSession.avgPace) {
+        const paceRatio = latestSession.avgPace / targetPace; // >1 means target pace is faster than current GPX pace
+        projectedRaceHr = Math.round(latestSession.avgHr * Math.pow(paceRatio, 0.55));
+        projectedRaceHr = Math.max(zoneDefs[1].minBpm, Math.min(hrPrefs.maxHr - 2, projectedRaceHr));
+
+        if (paceRatio > 1.15) {
+          difficultyLabel = 'Agresif / Tinggi';
+          difficultyClass = 'bg-rose-500/15 text-rose-400 border-rose-500/25';
+        } else if (paceRatio > 1.04) {
+          difficultyLabel = 'Menantang (Progressive)';
+          difficultyClass = 'bg-amber-500/15 text-amber-400 border-amber-500/25';
+        } else {
+          difficultyLabel = 'Terkendali / Realistis';
+          difficultyClass = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25';
+        }
+      }
+
+      const diffBadge = document.getElementById('simDifficultyBadge');
+      diffBadge.textContent = difficultyLabel;
+      diffBadge.className = `px-2 py-0.5 rounded text-[11px] font-semibold border ${difficultyClass}`;
+      document.getElementById('simProjectedHr').textContent = `${projectedRaceHr} bpm`;
+
+      // Strategy Commentary
+      const z2 = zoneDefs[1];
+      const z3 = zoneDefs[2];
+      const z4 = zoneDefs[3];
+      document.getElementById('simStrategyCommentary').innerHTML = `
+        Untuk menyelesaikan <strong>${targetDist.toFixed(1)} km</strong> dalam waktu <strong>${formatDuration(estTotalSec)}</strong> (rata-rata <strong>${formatPace(targetPace)} /km</strong>), disarankan strategi <em>Negative Split</em>: mulai 10–15 detik/km lebih santai di 30% jarak awal agar detak jantung stabil di <strong>${z3.minBpm}–${z3.maxBpm} bpm (Z3)</strong>, lalu tingkatkan ritme bertahap memasuki Zona 4 (<strong>${z4.minBpm}–${z4.maxBpm} bpm</strong>) di sepertiga akhir.
+      `;
+
+      // Generate Negative Split Pacing Table
+      const splitCount = Math.min(25, Math.max(2, Math.ceil(targetDist)));
+      const splitsHtml = [];
+      for (let i = 1; i <= splitCount; i++) {
+        const progress = i / splitCount;
+        // Start +2.5% slower, finish -2.5% faster
+        const factor = 1.025 - 0.05 * progress;
+        const segPace = targetPace * factor;
+        const segKm = i === splitCount && targetDist % 1 !== 0 ? (targetDist % 1) : 1.0;
+        const segHr = Math.round(projectedRaceHr - 8 + progress * 12);
+
+        splitsHtml.push(`
+          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-card border border-slate-800/80">
+            <span class="text-slate-300">KM ${i} <span class="text-slate-500">(${segKm.toFixed(1)}k)</span></span>
+            <span class="text-sky-400 font-bold">${formatPace(segPace)} /km</span>
+            <span class="text-rose-400">~${segHr} bpm</span>
+          </div>
+        `);
+      }
+      document.getElementById('simSplitsList').innerHTML = splitsHtml.join('');
+
+      // 2. Generate Multi-Week Structured Training Plan
+      const easyPaceMin = targetPace + 0.85;
+      const easyPaceMax = targetPace + 1.35;
+      const tempoPace = targetPace + 0.15;
+      const intervalPace = Math.max(3.2, targetPace - 0.35);
+
+      const weeksData = [];
+      for (let w = 1; w <= totalWeeks; w++) {
+        const isTaper = w === totalWeeks && totalWeeks >= 3;
+        const volumeScale = isTaper ? 0.72 : (0.85 + (w / totalWeeks) * 0.25);
+
+        const baseEasyKm = Math.max(3.0, Number((targetDist * 0.55 * volumeScale).toFixed(1)));
+        const baseTempoKm = Math.max(3.5, Number((targetDist * 0.65 * volumeScale).toFixed(1)));
+        const baseLongKm = Math.max(4.5, Number((targetDist * 1.15 * volumeScale).toFixed(1)));
+
+        const workouts = [
+          {
+            day: 'Hari 1 · Easy Aerobic Run',
+            badge: 'Z2 BASE',
+            badgeColor: 'bg-sky-500/15 text-sky-400 border-sky-500/25',
+            distance: `${baseEasyKm} km`,
+            pace: `${formatPace(easyPaceMin)} – ${formatPace(easyPaceMax)} /km`,
+            hrTarget: `${z2.minBpm}–${z2.maxBpm} bpm`,
+            desc: 'Lari santai percakapan nyaman (conversational pace) untuk memperkuat kapiler aerobik tanpa kelelahan.'
+          },
+          {
+            day: focus === 'aerobic' ? 'Hari 2 · Steady Aerobic Cruise' : 'Hari 2 · Speed Interval / Fartlek',
+            badge: focus === 'aerobic' ? 'Z3 STEADY' : 'Z4–Z5 SPEED',
+            badgeColor: 'bg-amber-500/15 text-amber-400 border-amber-500/25',
+            distance: `${Math.max(3.0, Number((baseEasyKm * 0.9).toFixed(1)))} km total`,
+            pace: focus === 'aerobic' ? `${formatPace(targetPace + 0.35)} /km` : `${formatPace(intervalPace)} /km (rep)`,
+            hrTarget: focus === 'aerobic' ? `${z3.minBpm}–${z3.maxBpm} bpm` : `${z4.minBpm}–${z4.maxBpm} bpm`,
+            desc: focus === 'aerobic'
+              ? '10 mnt pemanasan + lari ritme konstan di Zona 3 + 5 mnt pendinginan.'
+              : `10 mnt warm-up + ${isTaper ? '4x400m' : '6x400m'} cepat (jeda jalan/jog 90 dtk) + 10 mnt cool-down.`
+          },
+          {
+            day: isTaper ? 'Hari 3 · Shakeout & Strides' : 'Hari 3 · Lactate Threshold / Tempo',
+            badge: isTaper ? 'TAPER' : 'Z3–Z4 TEMPO',
+            badgeColor: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25',
+            distance: `${baseTempoKm} km`,
+            pace: isTaper ? `${formatPace(easyPaceMin)} /km` : `${formatPace(tempoPace)} /km`,
+            hrTarget: isTaper ? `${z2.minBpm}–${z2.maxBpm} bpm` : `${z3.maxBpm - 4}–${z4.maxBpm - 4} bpm`,
+            desc: isTaper
+              ? 'Lari ringan menjaga kesegaran otot menjelang hari target + 4x80m strides ringan.'
+              : '1 km pemanasan + blok utama pace tempo terkendali + 1 km pendinginan.'
+          }
+        ];
+
+        if (freqPerWeek >= 4) {
+          workouts.push({
+            day: isTaper ? 'Hari 4 · Race Simulation / Target Day' : 'Hari 4 · Long Endurance Run',
+            badge: isTaper ? 'RACE DAY' : 'Z2–Z3 LONG',
+            badgeColor: 'bg-violet-500/15 text-violet-400 border-violet-500/25',
+            distance: isTaper ? `${targetDist.toFixed(1)} km` : `${baseLongKm} km`,
+            pace: isTaper ? `${formatPace(targetPace)} /km` : `${formatPace(easyPaceMin + 0.15)} /km`,
+            hrTarget: isTaper ? `${z3.minBpm}–${z4.maxBpm} bpm` : `${z2.minBpm}–${z3.minBpm + 6} bpm`,
+            desc: isTaper
+              ? 'Eksekusi target jarak dengan strategi Negative Split. Pastikan pemanasan dinamis 10 menit sebelum start.'
+              : 'Lari jarak jauh berdurasi stabil untuk melatih efisiensi metabolisme lemak dan ketahanan mental.'
+          });
+        }
+
+        if (freqPerWeek >= 5) {
+          workouts.push({
+            day: 'Hari 5 · Recovery Jog + Mobility',
+            badge: 'Z1–Z2 RECOVERY',
+            badgeColor: 'bg-slate-700/60 text-slate-300 border-slate-600',
+            distance: '3.0 km',
+            pace: `${formatPace(easyPaceMax + 0.3)} /km`,
+            hrTarget: `< ${z2.maxBpm - 5} bpm`,
+            desc: 'Pemulihan aktif sangat ringan + peregangan dinamis pinggul & betis.'
+          });
+        }
+
+        weeksData.push({
+          week: w,
+          label: isTaper ? `Minggu ${w} (Taper/Peak)` : `Minggu ${w}`,
+          workouts
+        });
+      }
+
+      latestGeneratedPlan = {
+        targetDist,
+        targetPace,
+        totalWeeks,
+        freqPerWeek,
+        weeksData
+      };
+
+      if (selectedPlanWeek > totalWeeks) selectedPlanWeek = 1;
+      renderGeneratedPlanView();
+    }
+
+    function renderGeneratedPlanView() {
+      if (!latestGeneratedPlan) return;
+      const { targetDist, targetPace, totalWeeks, weeksData } = latestGeneratedPlan;
+
+      document.getElementById('planOutputTitle').textContent = `Program Latihan ${totalWeeks} Minggu — Target ${targetDist.toFixed(1)}K @ ${formatPace(targetPace)}/km`;
+
+      // Render week selector tabs
+      const tabsContainer = document.getElementById('planWeekTabs');
+      tabsContainer.innerHTML = weeksData.map((wk) => {
+        const active = wk.week === selectedPlanWeek;
+        return `
+          <button data-plan-week="${wk.week}" class="plan-week-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+            active ? 'bg-emerald-500 text-slate-950' : 'bg-card text-slate-300 hover:bg-slate-800 border border-slate-800'
+          }">Mgg ${wk.week}</button>
+        `;
+      }).join('');
+
+      tabsContainer.querySelectorAll('.plan-week-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedPlanWeek = parseInt(btn.getAttribute('data-plan-week'), 10);
+          renderGeneratedPlanView();
+        });
+      });
+
+      const activeWeekObj = weeksData.find((w) => w.week === selectedPlanWeek) || weeksData[0];
+      const scheduleContainer = document.getElementById('planScheduleContainer');
+
+      scheduleContainer.innerHTML = activeWeekObj.workouts.map((item) => `
+        <div class="p-3.5 rounded-xl bg-card border border-slate-800/90 hover:border-slate-700 transition space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${item.badgeColor}">${item.badge}</span>
+              <span class="text-xs sm:text-sm font-bold text-white">${item.day}</span>
+            </div>
+            <div class="flex items-center gap-2 font-mono text-xs">
+              <span class="text-emerald-400 font-bold">${item.distance}</span>
+              <span class="text-slate-600">|</span>
+              <span class="text-sky-400">${item.pace}</span>
+              <span class="text-slate-600">|</span>
+              <span class="text-rose-400">${item.hrTarget}</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">${item.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    // ----------------------------------------------------------------------------
+    // MASTER DASHBOARD REFRESH
+    // ----------------------------------------------------------------------------
+    function refreshDashboard() {
+      const emptySection = document.getElementById('emptyStateSection');
+      const dataWrapper = document.getElementById('dashboardDataWrapper');
+
+      if (sessions.length === 0) {
+        emptySection.classList.remove('hidden');
+        dataWrapper.classList.add('hidden');
+        runSimulationAndGeneratePlan();
+        return;
+      }
+
+      emptySection.classList.add('hidden');
+      dataWrapper.classList.remove('hidden');
+
+      const filtered = getFilteredSessions();
+      renderOverviewKPIs(filtered);
+      renderTrendChart(filtered);
+      renderSessionList(filtered);
+
+      const currentSession = filtered.find((s) => s.id === selectedSessionId) || filtered[0] || sessions[0];
+      if (currentSession) {
+        selectedSessionId = currentSession.id;
+        renderSessionDetail(currentSession);
+      }
+
+      runSimulationAndGeneratePlan();
+    }
+
+    // ----------------------------------------------------------------------------
+    // FILE UPLOAD & EVENT HANDLERS
+    // ----------------------------------------------------------------------------
+    async function handleGpxFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+
+      let addedCount = 0;
+      let duplicateCount = 0;
+      const errorMessages = [];
+
+      for (const file of Array.from(fileList)) {
+        try {
+          const text = await file.text();
+          const parsedSession = parseGpxText(text, file.name);
+
+          const existsIdx = sessions.findIndex(
+            (s) => s.startTime === parsedSession.startTime && Math.abs(s.distanceKm - parsedSession.distanceKm) < 0.03
+          );
+
+          if (existsIdx !== -1) {
+            if (parsedSession.trackpointCount >= sessions[existsIdx].trackpointCount) {
+              parsedSession.id = sessions[existsIdx].id;
+              sessions[existsIdx] = parsedSession;
+              selectedSessionId = parsedSession.id;
+              addedCount++;
+            } else {
+              duplicateCount++;
+            }
+          } else {
+            sessions.unshift(parsedSession);
+            selectedSessionId = parsedSession.id;
+            addedCount++;
+          }
+        } catch (err) {
+          errorMessages.push(err.message || `Gagal memproses ${file.name}`);
+        }
+      }
+
+      if (addedCount > 0) {
+        sortSessionsDesc();
+        saveSessionsToStorage();
+        refreshDashboard();
+        showToast(`${addedCount} file GPX berhasil dianalisis & disimpan ke dashboard!`, 'success');
+      }
+
+      if (duplicateCount > 0) {
+        showToast(`${duplicateCount} file dilewati karena aktivitas identik sudah tersimpan.`, 'info');
+      }
+
+      if (errorMessages.length > 0) {
+        errorMessages.forEach((msg) => showToast(msg, 'error'));
+      }
+    }
+
+    function setupEventListeners() {
+      const fileInput = document.getElementById('gpxFileInput');
+      fileInput.addEventListener('change', (e) => {
+        handleGpxFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      // Drag & Drop Zone
+      const dropZone = document.getElementById('dropZone');
+      dropZone.addEventListener('click', () => fileInput.click());
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('border-emerald-400', 'bg-emerald-500/10');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('border-emerald-400', 'bg-emerald-500/10');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) handleGpxFiles(files);
+      });
+
+      // HR Calibration Controls
+      document.getElementById('toggleHrSettingsBtn').addEventListener('click', () => {
+        document.getElementById('hrSettingsPanel').classList.toggle('hidden');
+      });
+
+      // Auto-suggest Max HR when Age changes (Tanaka formula: 208 - 0.7 * age)
+      document.getElementById('hrAgeInput').addEventListener('change', (e) => {
+        const age = parseInt(e.target.value, 10);
+        if (Number.isFinite(age) && age >= 14 && age <= 85) {
+          const tanakaMax = Math.round(208 - 0.7 * age);
+          document.getElementById('hrMaxInput').value = tanakaMax;
+        }
+      });
+
+      document.getElementById('applyHrSettingsBtn').addEventListener('click', () => {
+        const age = parseInt(document.getElementById('hrAgeInput').value, 10) || 28;
+        const maxHr = parseInt(document.getElementById('hrMaxInput').value, 10) || 192;
+        const restHr = parseInt(document.getElementById('hrRestInput').value, 10) || 60;
+        const method = document.getElementById('hrMethodSelect').value;
+
+        hrPrefs = { age, maxHr, restHr, method };
+        saveHrPrefsToStorage();
+        refreshDashboard();
+        showToast(`Zona Detak Jantung dikalibrasi (Max HR: ${maxHr} bpm, Metode: ${method === 'karvonen' ? 'Karvonen HRR' : '% Max HR'}).`, 'success');
+      });
+
+      // Date Filter
+      const dateSelect = document.getElementById('dateFilterSelect');
+      const customDates = document.getElementById('customDateInputs');
+      const filterLabel = document.getElementById('filterActiveLabel');
+      const labelMap = {
+        all: 'Semua Waktu',
+        '7d': '7 Hari Terakhir',
+        '30d': '30 Hari Terakhir',
+        '90d': '90 Hari Terakhir',
+        custom: 'Rentang Kustom'
+      };
+
+      dateSelect.addEventListener('change', () => {
+        const val = dateSelect.value;
+        filterLabel.textContent = labelMap[val] || 'Semua Waktu';
+        if (val === 'custom') {
+          customDates.classList.remove('hidden');
+          customDates.classList.add('flex');
+        } else {
+          customDates.classList.add('hidden');
+          customDates.classList.remove('flex');
+        }
+        refreshDashboard();
+      });
+
+      document.getElementById('startDateFilter').addEventListener('change', refreshDashboard);
+      document.getElementById('endDateFilter').addEventListener('change', refreshDashboard);
+      document.getElementById('sessionSearchInput').addEventListener('input', refreshDashboard);
+
+      // Telemetry Chart Tabs
+      document.querySelectorAll('.telemetry-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.telemetry-tab-btn').forEach((b) => {
+            b.classList.remove('bg-slate-800', 'text-white');
+            b.classList.add('text-slate-400');
+          });
+          btn.classList.add('bg-slate-800', 'text-white');
+          btn.classList.remove('text-slate-400');
+
+          activeChartMode = btn.getAttribute('data-chart-mode');
+          const current = sessions.find((s) => s.id === selectedSessionId);
+          if (current) renderSessionTelemetryChart(current);
+        });
+      });
+
+      // Coach Command & Simulation Listeners
+      document.getElementById('runCoachCommandBtn').addEventListener('click', () => {
+        const cmdText = document.getElementById('coachCommandInput').value.trim();
+        if (cmdText) {
+          parseCoachNaturalCommand(cmdText);
+          showToast('Simulasi dan rencana latihan diperbarui sesuai perintah!', 'success');
+        } else {
+          runSimulationAndGeneratePlan();
+          showToast('Simulasi diperbarui berdasarkan parameter saat ini.', 'info');
+        }
+      });
+
+      document.getElementById('coachCommandInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById('runCoachCommandBtn').click();
+        }
+      });
+
+      document.querySelectorAll('.quick-cmd-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const cmd = chip.getAttribute('data-cmd');
+          document.getElementById('coachCommandInput').value = cmd;
+          parseCoachNaturalCommand(cmd);
+          showToast('Perintah cepat dijalankan!', 'success');
+        });
+      });
+
+      ['simTargetDist', 'simTargetPace', 'simWeeks', 'simFreqPerWeek'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', () => runSimulationAndGeneratePlan());
+      });
+
+      // Copy Training Plan to Clipboard
+      document.getElementById('copyPlanBtn').addEventListener('click', () => {
+        if (!latestGeneratedPlan) return;
+        const { targetDist, targetPace, totalWeeks, weeksData } = latestGeneratedPlan;
+        let textOut = `STRIDE//LAB — RENCANA LATIHAN ${totalWeeks} MINGGU (Target ${targetDist.toFixed(1)}K @ ${formatPace(targetPace)}/km)\n\n`;
+        weeksData.forEach((wk) => {
+          textOut += `=== ${wk.label} ===\n`;
+          wk.workouts.forEach((wo) => {
+            textOut += `- ${wo.day} [${wo.badge}]: ${wo.distance} | Pace ${wo.pace} | HR ${wo.hrTarget}\n  ${wo.desc}\n`;
+          });
+          textOut += '\n';
+        });
+
+        const ta = document.createElement('textarea');
+        ta.value = textOut;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Rencana latihan lengkap berhasil disalin ke clipboard!', 'success');
+        } catch {
+          showToast('Gagal menyalin rencana latihan.', 'error');
+        }
+        document.body.removeChild(ta);
+      });
+
+      // Export JSON Backup
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        if (sessions.length === 0) {
+          showToast('Belum ada data sesi untuk di-export.', 'warning');
+          return;
+        }
+        const dataStr = JSON.stringify(sessions, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stridelab_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON berhasil diunduh.', 'success');
+      });
+
+      // Import JSON Backup
+      document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const imported = JSON.parse(text);
+          if (!Array.isArray(imported) || imported.length === 0 || !imported[0].points) {
+            throw new Error('Format file backup JSON tidak valid.');
+          }
+          sessions = imported;
+          sortSessionsDesc();
+          selectedSessionId = sessions[0].id;
+          saveSessionsToStorage();
+          refreshDashboard();
+          showToast(`${sessions.length} sesi berhasil dipulihkan dari backup JSON!`, 'success');
+        } catch (err) {
+          showToast(err.message || 'Gagal membaca file JSON.', 'error');
+        }
+        e.target.value = '';
+      });
+
+      // Clear All Data to Clean Empty State
+      document.getElementById('resetDataBtn').addEventListener('click', () => {
+        if (sessions.length === 0) {
+          showToast('Dashboard sudah dalam keadaan kosong.', 'info');
+          return;
+        }
+        openConfirmModal(
+          'Kosongkan Semua Data',
+          'Hapus seluruh riwayat aktivitas dari browser dan kembalikan dashboard ke tampilan kosong awal?',
+          () => {
+            sessions = [];
+            selectedSessionId = null;
+            saveSessionsToStorage();
+            refreshDashboard();
+            showToast('Semua data berhasil dibersihkan.', 'info');
+          }
+        );
+      });
+    }
+
+    // ----------------------------------------------------------------------------
+    // INITIALIZATION
+    // ----------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreferencesAndSessions();
+      updateStorageBadge();
+      setupEventListeners();
+      refreshDashboard();
+    });
+  </script>
+</body>
+</html>
