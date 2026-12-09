@@ -903,7 +903,13 @@
           <div id="gpxBuilderMap" class="w-full h-72 sm:h-80 rounded-xl overflow-hidden border border-slate-700 z-10"></div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-obsidian/90 px-3 py-2 rounded-xl border border-slate-800">
-            <span class="text-slate-300">Klik pada peta untuk menambah titik rute (<span id="builderPointCount" class="font-mono font-bold text-emerald-400">0 titik</span>)</span>
+            <div class="flex items-center gap-2">
+              <span class="text-slate-300">Klik peta untuk menambah titik (<span id="builderPointCount" class="font-mono font-bold text-emerald-400">0 titik</span>)</span>
+              <div class="flex items-center gap-1 bg-card p-0.5 rounded-lg border border-slate-700 text-[10px]">
+                <button type="button" data-builder-basemap="street" class="builder-basemap-btn px-2 py-0.5 rounded font-bold bg-garmin text-slate-950 transition">Street</button>
+                <button type="button" data-builder-basemap="sat" class="builder-basemap-btn px-2 py-0.5 rounded font-semibold text-slate-400 hover:text-white transition">Satelit</button>
+              </div>
+            </div>
             <div class="flex items-center gap-1.5">
               <button type="button" id="builderSnapRoadBtn" class="px-2.5 py-1 rounded-lg bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-700/70 font-semibold transition" title="Ratakan jalur mengikuti jalan raya otomatis">Snap ke Jalan</button>
               <button type="button" id="builderLoopBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Tutup Loop</button>
@@ -1018,6 +1024,7 @@
     let hoverSyncMarker = null;
     const locationCache = {};
     let builderMap = null;
+    let builderBaseLayer = null;
     let builderLayerGroup = null;
     let builderWaypoints = [];
     let selectedPlanWeek = 1;
@@ -1271,15 +1278,26 @@
       let nextLayer;
       if (mode === 'dark') {
         // Esri Dark Gray Canvas (bebas API Key & bebas blokir iFrame)
-        nextLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-          attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap contributors',
-          maxZoom: 18
-        });
+        nextLayer = L.layerGroup([
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap contributors',
+            maxZoom: 18
+          }),
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 18
+          })
+        ]);
       } else if (mode === 'sat') {
-        nextLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-          attribution: '&copy; Esri World Imagery',
-          maxZoom: 19
-        });
+        // Esri World Imagery + Hybrid Reference Labels (nama jalan & lokasi terlihat di mode Satelit)
+        nextLayer = L.layerGroup([
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; Esri World Imagery &amp; Boundaries',
+            maxZoom: 19
+          }),
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19
+          })
+        ]);
       } else {
         // Esri World Street Map: detail nama jalan & lokasi lengkap tanpa API Key maupun blokir 403 iFrame
         nextLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
@@ -2992,10 +3010,7 @@ ${trkptLines.join('\n')}
         : [-7.7637, 110.4259];
 
       builderMap = L.map('gpxBuilderMap', { zoomControl: true }).setView(defaultCenter, 15);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-        attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap contributors',
-        maxZoom: 19
-      }).addTo(builderMap);
+      builderBaseLayer = applyBasemapLayer(builderMap, 'street', null);
       L.control.scale({ imperial: false, metric: true }).addTo(builderMap);
 
       builderLayerGroup = L.layerGroup().addTo(builderMap);
@@ -3367,6 +3382,22 @@ ${trkptLines.join('\n')}
       });
 
       document.getElementById('builderSnapRoadBtn').addEventListener('click', snapBuilderWaypointsToRoad);
+
+      document.querySelectorAll('.builder-basemap-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.builder-basemap-btn').forEach((b) => {
+            b.classList.remove('bg-garmin', 'text-slate-950', 'font-bold');
+            b.classList.add('text-slate-400', 'font-semibold');
+          });
+          btn.classList.add('bg-garmin', 'text-slate-950', 'font-bold');
+          btn.classList.remove('text-slate-400', 'font-semibold');
+
+          const mode = btn.getAttribute('data-builder-basemap');
+          if (builderMap) {
+            builderBaseLayer = applyBasemapLayer(builderMap, mode, builderBaseLayer);
+          }
+        });
+      });
 
       document.getElementById('builderLoopBtn').addEventListener('click', () => {
         if (builderWaypoints.length < 2) {
