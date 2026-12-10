@@ -376,9 +376,13 @@
         <div class="lg:col-span-8 rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-5">
           <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
                 <span id="detailSportBadge" class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-bold uppercase">RUN</span>
                 <span id="detailDateText" class="text-xs text-slate-400">10 Des 2026</span>
+                <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px]">
+                  <span class="text-slate-400">👟</span>
+                  <select id="detailShoeSelect" aria-label="Sepatu Aktivitas" class="bg-transparent text-emerald-300 font-semibold focus:outline-none cursor-pointer"></select>
+                </div>
               </div>
               <h3 id="detailTitleText" class="text-lg sm:text-xl font-extrabold text-white mt-1">Tempo Run Ring Road Utara</h3>
             </div>
@@ -795,6 +799,86 @@
     </div>
   </div>
 
+  <!-- Shoe Add / Edit Modal -->
+  <div id="shoeModalBackdrop" class="hidden fixed inset-0 z-[9999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 id="shoeModalTitle" class="text-sm font-extrabold text-white">Tambah / Edit Sepatu Lari</h3>
+          <p class="text-[11px] text-slate-400">Pilih merk, tipe sepatu, dan batas jarak tempuh</p>
+        </div>
+        <button id="closeShoeModalBtn" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="shoeModalForm" class="p-5 space-y-3 text-xs">
+        <input type="hidden" id="shoeEditIdInput" value="" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Merk Sepatu</label>
+            <select id="shoeBrandInput" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500">
+              <option value="Nike">Nike</option>
+              <option value="ASICS">ASICS</option>
+              <option value="Hoka">Hoka</option>
+              <option value="Saucony">Saucony</option>
+              <option value="Adidas">Adidas</option>
+              <option value="New Balance">New Balance</option>
+              <option value="Brooks">Brooks</option>
+              <option value="On">On Running</option>
+              <option value="Puma">Puma</option>
+              <option value="Ortuseight">Ortuseight</option>
+              <option value="910 Nineten">910 Nineten</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Jenis / Kategori Sepatu</label>
+            <select id="shoeCategoryInput" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500">
+              <option value="Daily Trainer">Daily Trainer</option>
+              <option value="Speed / Tempo">Speed / Tempo</option>
+              <option value="Carbon Race Day">Carbon Race Day</option>
+              <option value="Recovery / Max Cushion">Recovery / Max Cushion</option>
+              <option value="Trail / Off-Road">Trail / Off-Road</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Model / Nama Sepatu</label>
+          <input id="shoeModelInput" type="text" required placeholder="Contoh: Pegasus 41, Novablast 4, Alphafly 3" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Jarak Awal Sebelumnya (km)</label>
+            <input id="shoeBaseKmInput" type="number" step="0.1" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Batas Maksimal (km)</label>
+            <input id="shoeMaxKmInput" type="number" step="10" min="100" value="650" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-400">
+          Total jarak tempuh sepatu akan dihitung otomatis: <strong class="text-emerald-300">Jarak Awal + Total Aktivitas yang menggunakan sepatu ini</strong>.
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelShoeModalBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold cursor-pointer">
+            Simpan Sepatu
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     (function () {
       "use strict";
@@ -1037,6 +1121,7 @@
             id: "sess-1",
             title: "Tempo Run Ring Road Utara",
             sport: "RUN",
+            shoeId: "shoe-1",
             date: "10 Des 2026",
             distanceKm: 10.4,
             durationSec: 2787,
@@ -1081,6 +1166,7 @@
             id: "sess-2",
             title: "Aerobic Base Run Kaliurang",
             sport: "RUN",
+            shoeId: "shoe-2",
             date: "08 Des 2026",
             distanceKm: 14.2,
             durationSec: 4473,
@@ -1119,6 +1205,7 @@
             id: "sess-3",
             title: "Track Intervals 6x1000m Mandala",
             sport: "RUN",
+            shoeId: "shoe-1",
             date: "05 Des 2026",
             distanceKm: 9.0,
             durationSec: 2340,
@@ -1155,39 +1242,22 @@
 
       function buildDefaultShoes() {
         return [
-          { id: "shoe-1", name: "Nike Alphafly 3", currentKm: 245, maxKm: 500 },
-          { id: "shoe-2", name: "ASICS Superblast 2", currentKm: 512, maxKm: 750 }
+          { id: "shoe-1", brand: "Nike", model: "Alphafly 3", category: "Carbon Race Day", name: "Nike Alphafly 3", baseKm: 225.6, currentKm: 245, maxKm: 500 },
+          { id: "shoe-2", brand: "ASICS", model: "Superblast 2", category: "Daily Trainer", name: "ASICS Superblast 2", baseKm: 497.8, currentKm: 512, maxKm: 750 }
         ];
       }
 
-      function buildDefaultWeeklyPlan() {
-        return [
-          { day: "Sen / Mon", type: "Rest & Mobility", detail: "Peregangan pinggul & betis 15m", nutrition: "Protein 1.6g/kg", done: true },
-          { day: "Sel / Tue", type: "Lari 1: Easy Base", detail: "4.5 km @ 7:45/km", nutrition: "Pre: 70g karbo • 400ml air", done: true },
-          { day: "Rab / Wed", type: "Cross-Train / Core", detail: "Jalan cepat 25m + Core", nutrition: "Hidrasi elektrolit seimbang", done: false },
-          { day: "Kam / Thu", type: "Lari 2: Speed / Tempo", detail: "5.0 km (4x600m @ 7:05/km)", nutrition: "Post: 22g protein + pisang", done: false },
-          { day: "Jum / Fri", type: "Full Rest", detail: "Pemulihan penuh & tidur 8 jam", nutrition: "Karbo kompleks & zat besi", done: false },
-          { day: "Sab / Sat", type: "Lari 3: Long Run", detail: "6.5 km @ 7:55/km", nutrition: "Pre: 90g karbo + 500ml air", done: false },
-          { day: "Min / Sun", type: "Active Recovery", detail: "Jalan santai 25m / foam roll", nutrition: "Antioksidan & sayur", done: false }
-        ];
-      }
-
-      let appState = {
+      const appState = {
         currentUser: null,
         sessions: buildDefaultSessions(),
         activeSessionId: "sess-1",
         shoes: buildDefaultShoes(),
-        weeklyPlan: buildDefaultWeeklyPlan(),
-        planMeta: {
-          goal: "10K Sub-1:15",
-          freq: 3,
-          totalWeeks: 8,
-          currentWeek: 1
-        },
+        planMeta: { goal: "10K Sub-1:15", freq: 3, totalWeeks: 8, currentWeek: 1 },
+        weeklyPlan: [],
         chatMessages: [
           {
             role: "coach",
-            text: "Halo Atlet! Untuk target 10K Sub-1:15 (rata-rata pace 7:30/km) dalam 8 minggu dengan frekuensi 3x lari/minggu, kita membagi sesi menjadi: (1) Easy Base Run, (2) Interval/Tempo Pace, dan (3) Progressive Long Run. Klik tombol 'Plan 8 Mgg 10K Sub-1:15 (3x/mgg)' atau ubah minggu di bawah untuk melihat rincian tiap minggunya!"
+            text: "Halo! Saya AI Coach & Sports Nutritionist STRIDE//PLAN PRO. Siap menyusun program latihan lari (misal: 10K Sub-1:15 dalam 8 minggu) dan strategi nutrisi harian Anda."
           }
         ]
       };
@@ -1197,21 +1267,21 @@
       let mainRouteLayerGroup = null;
       let mainUserLocationLayer = null;
       let mainCurrentBasemap = "dark";
-      let mainHeatmapMode = "default"; // "default" | "pace" | "hr" | "elevation"
+      let mainHeatmapMode = "default";
 
       let studioMap = null;
       let studioTileLayer = null;
       let studioLayerGroup = null;
       let studioUserLocationLayer = null;
-      let studioPoints = [];
       let studioCurrentBasemap = "dark";
+      let studioPoints = [];
 
       let fitnessChartInstance = null;
       let telemetryChartInstance = null;
       let authFormMode = "login";
 
       // =========================================================================
-      // 2. CORE UTILITIES, STORAGE & CROSS-DEVICE AUTH SYNC
+      // 2. CORE UTILITIES, STORAGE & AUTHENTICATION
       // =========================================================================
       function showToast(message, type = "info") {
         const container = document.getElementById("toastContainer");
@@ -1219,10 +1289,10 @@
         const colors = {
           success: "bg-emerald-950/95 border-emerald-500/60 text-emerald-200",
           error: "bg-rose-950/95 border-rose-500/60 text-rose-200",
-          info: "bg-slate-900/95 border-cyan-500/60 text-slate-100"
+          info: "bg-slate-900/95 border-cyan-500/50 text-slate-100"
         };
         const toast = document.createElement("div");
-        toast.className = `px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-semibold backdrop-blur-md transition-all ${colors[type] || colors.info}`;
         toast.textContent = message;
         container.appendChild(toast);
         setTimeout(() => {
@@ -1264,23 +1334,25 @@
       }
 
       function persistCurrentState() {
-        const payload = {
+        const snapshot = {
           sessions: appState.sessions,
           activeSessionId: appState.activeSessionId,
           shoes: appState.shoes,
-          weeklyPlan: appState.weeklyPlan,
           planMeta: appState.planMeta,
-          chatMessages: appState.chatMessages.slice(-20)
+          weeklyPlan: appState.weeklyPlan
         };
         try {
           if (appState.currentUser && appState.currentUser.email) {
-            const email = appState.currentUser.email;
             const users = loadUsersStore();
-            users[email] = { profile: appState.currentUser, data: payload };
+            const email = appState.currentUser.email;
+            users[email] = {
+              profile: appState.currentUser,
+              data: snapshot
+            };
             saveUsersStore(users);
             localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, email);
           } else {
-            localStorage.setItem(STORAGE_GUEST_DATA_KEY, JSON.stringify(payload));
+            localStorage.setItem(STORAGE_GUEST_DATA_KEY, JSON.stringify(snapshot));
           }
         } catch (e) {}
       }
@@ -1292,30 +1364,45 @@
 
           const activeEmail = localStorage.getItem(STORAGE_ACTIVE_EMAIL_KEY);
           const users = loadUsersStore();
-          let saved = null;
+          let loadedData = null;
 
           if (activeEmail && users[activeEmail]) {
             appState.currentUser = users[activeEmail].profile;
-            saved = users[activeEmail].data;
+            loadedData = users[activeEmail].data;
           } else {
-            const rawGuest = localStorage.getItem(STORAGE_GUEST_DATA_KEY);
-            if (rawGuest) saved = JSON.parse(rawGuest);
+            const guestRaw = localStorage.getItem(STORAGE_GUEST_DATA_KEY);
+            if (guestRaw) loadedData = JSON.parse(guestRaw);
           }
 
-          if (saved) {
-            if (Array.isArray(saved.sessions) && saved.sessions.length) appState.sessions = saved.sessions;
-            if (saved.activeSessionId) appState.activeSessionId = saved.activeSessionId;
-            if (Array.isArray(saved.shoes) && saved.shoes.length) appState.shoes = saved.shoes;
-            if (Array.isArray(saved.weeklyPlan) && saved.weeklyPlan.length) appState.weeklyPlan = saved.weeklyPlan;
-            if (saved.planMeta) appState.planMeta = { ...appState.planMeta, ...saved.planMeta };
-            if (Array.isArray(saved.chatMessages) && saved.chatMessages.length) appState.chatMessages = saved.chatMessages;
+          if (loadedData) {
+            if (Array.isArray(loadedData.sessions) && loadedData.sessions.length > 0) {
+              appState.sessions = loadedData.sessions;
+            }
+            if (loadedData.activeSessionId) {
+              appState.activeSessionId = loadedData.activeSessionId;
+            }
+            if (Array.isArray(loadedData.shoes) && loadedData.shoes.length > 0) {
+              appState.shoes = loadedData.shoes;
+            }
+            if (loadedData.planMeta) {
+              appState.planMeta = loadedData.planMeta;
+            }
+            if (Array.isArray(loadedData.weeklyPlan) && loadedData.weeklyPlan.length > 0) {
+              appState.weeklyPlan = loadedData.weeklyPlan;
+            }
           }
-        } catch (e) {}
+
+          if (!appState.weeklyPlan || appState.weeklyPlan.length === 0) {
+            const meta = appState.planMeta || { goal: "10K Sub-1:15", freq: 3, totalWeeks: 8, currentWeek: 1 };
+            appState.weeklyPlan = buildAdaptiveScheduleForGoal(meta.goal, meta.freq, meta.currentWeek, 64);
+          }
+        } catch (e) {
+          appState.weeklyPlan = buildAdaptiveScheduleForGoal("10K Sub-1:15", 3, 1, 64);
+        }
       }
 
       function updateAuthUI() {
-        const user = appState.currentUser;
-        const headerLabel = document.getElementById("headerAuthBtnLabel");
+        const btnLabel = document.getElementById("headerAuthBtnLabel");
         const statusDot = document.getElementById("authStatusDot");
         const avatarBadge = document.getElementById("athleteAvatarBadge");
         const displayName = document.getElementById("athleteDisplayName");
@@ -1325,37 +1412,33 @@
         const loggedOutView = document.getElementById("loggedOutAuthView");
         const loggedInView = document.getElementById("loggedInProfileView");
 
-        if (user) {
-          const initials = (user.name || "AT")
-            .split(" ")
-            .map((p) => p[0])
-            .join("")
-            .toUpperCase()
-            .slice(0, 2);
-          if (headerLabel) headerLabel.textContent = user.name;
-          if (statusDot) statusDot.className = "w-2 h-2 rounded-full bg-emerald-950 animate-ping";
-          if (avatarBadge) avatarBadge.textContent = initials || "AT";
-          if (displayName) displayName.textContent = user.name;
+        if (appState.currentUser) {
+          const u = appState.currentUser;
+          const initials = (u.name || "AT").slice(0, 2).toUpperCase();
+          if (btnLabel) btnLabel.textContent = u.name;
+          if (statusDot) statusDot.className = "w-2 h-2 rounded-full bg-emerald-950 animate-pulse";
+          if (avatarBadge) avatarBadge.textContent = initials;
+          if (displayName) displayName.textContent = u.name;
           if (syncBadge) {
             syncBadge.textContent = t("syncedBadge");
             syncBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
           }
           if (metaSummary) {
-            metaSummary.textContent = `${user.email} • ${currentLang === "en" ? "Weight" : "Berat"}: ${user.weight || 64} kg • Target: ${user.goal || "10K Sub-1:15"}`;
+            metaSummary.textContent = `${u.email} • ${t("weightLabel")}: ${u.weight || 64} kg • ${t("raceGoalLabel")}: ${u.goal || "10K Sub-1:15"}`;
           }
+
           if (loggedOutView) loggedOutView.classList.add("hidden");
           if (loggedInView) loggedInView.classList.remove("hidden");
-
           const pName = document.getElementById("profileModalName");
           const pEmail = document.getElementById("profileModalEmail");
           const pWeight = document.getElementById("profileWeightInput");
           const pGoal = document.getElementById("profileGoalInput");
-          if (pName) pName.textContent = user.name;
-          if (pEmail) pEmail.textContent = user.email;
-          if (pWeight) pWeight.value = user.weight || 64;
-          if (pGoal) pGoal.value = user.goal || "10K Sub-1:15";
+          if (pName) pName.textContent = u.name;
+          if (pEmail) pEmail.textContent = u.email;
+          if (pWeight) pWeight.value = u.weight || 64;
+          if (pGoal) pGoal.value = u.goal || "10K Sub-1:15";
         } else {
-          if (headerLabel) headerLabel.textContent = t("loginBtnDefault");
+          if (btnLabel) btnLabel.textContent = t("loginBtnDefault");
           if (statusDot) statusDot.className = "w-2 h-2 rounded-full bg-slate-950";
           if (avatarBadge) avatarBadge.textContent = "AT";
           if (displayName) displayName.textContent = t("localModeTitle");
@@ -1364,19 +1447,70 @@
             syncBadge.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30";
           }
           if (metaSummary) metaSummary.textContent = t("localModeSummary");
+
           if (loggedOutView) loggedOutView.classList.remove("hidden");
           if (loggedInView) loggedInView.classList.add("hidden");
         }
       }
 
       function openAuthModal() {
-        updateAuthUI();
         const modal = document.getElementById("authModalBackdrop");
+        updateAuthUI();
         if (modal) modal.classList.remove("hidden");
       }
 
       function closeAuthModal() {
         const modal = document.getElementById("authModalBackdrop");
+        if (modal) modal.classList.add("hidden");
+      }
+
+      function getShoeDisplayName(shoe) {
+        if (!shoe) return "Tanpa Sepatu";
+        if (shoe.brand && shoe.model) return `${shoe.brand} ${shoe.model}`;
+        return shoe.name || "Running Shoe";
+      }
+
+      function computeAccurateShoeKm(shoe) {
+        const base = sanitizeNumber(shoe.baseKm !== undefined ? shoe.baseKm : shoe.currentKm, 0);
+        const loggedFromActivities = appState.sessions
+          .filter((s) => s.shoeId === shoe.id)
+          .reduce((sum, s) => sum + sanitizeNumber(s.distanceKm, 0), 0);
+        return Number((base + loggedFromActivities).toFixed(1));
+      }
+
+      function openShoeModal(shoeToEdit = null) {
+        const modal = document.getElementById("shoeModalBackdrop");
+        const titleEl = document.getElementById("shoeModalTitle");
+        const idInput = document.getElementById("shoeEditIdInput");
+        const brandInput = document.getElementById("shoeBrandInput");
+        const catInput = document.getElementById("shoeCategoryInput");
+        const modelInput = document.getElementById("shoeModelInput");
+        const baseKmInput = document.getElementById("shoeBaseKmInput");
+        const maxKmInput = document.getElementById("shoeMaxKmInput");
+
+        if (!modal) return;
+        if (shoeToEdit) {
+          if (titleEl) titleEl.textContent = currentLang === "en" ? "Edit Running Shoe" : "Edit Sepatu Lari";
+          if (idInput) idInput.value = shoeToEdit.id;
+          if (brandInput) brandInput.value = shoeToEdit.brand || "Nike";
+          if (catInput) catInput.value = shoeToEdit.category || "Daily Trainer";
+          if (modelInput) modelInput.value = shoeToEdit.model || shoeToEdit.name || "";
+          if (baseKmInput) baseKmInput.value = shoeToEdit.baseKm !== undefined ? shoeToEdit.baseKm : shoeToEdit.currentKm || 0;
+          if (maxKmInput) maxKmInput.value = shoeToEdit.maxKm || 650;
+        } else {
+          if (titleEl) titleEl.textContent = currentLang === "en" ? "Add New Running Shoe" : "Tambah Sepatu Lari Baru";
+          if (idInput) idInput.value = "";
+          if (brandInput) brandInput.value = "Nike";
+          if (catInput) catInput.value = "Daily Trainer";
+          if (modelInput) modelInput.value = "";
+          if (baseKmInput) baseKmInput.value = "0";
+          if (maxKmInput) maxKmInput.value = "650";
+        }
+        modal.classList.remove("hidden");
+      }
+
+      function closeShoeModal() {
+        const modal = document.getElementById("shoeModalBackdrop");
         if (modal) modal.classList.add("hidden");
       }
 
@@ -1575,20 +1709,71 @@
         const container = document.getElementById("shoeListContainer");
         if (!container) return;
         container.innerHTML = "";
+        if (appState.shoes.length === 0) {
+          container.innerHTML = `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 text-center">${currentLang === "en" ? "No shoes yet. Click + Add." : "Belum ada sepatu. Klik + Tambah."}</div>`;
+          return;
+        }
         appState.shoes.forEach((shoe) => {
-          const pct = Math.min(100, Math.round((shoe.currentKm / shoe.maxKm) * 100));
+          const totalKm = computeAccurateShoeKm(shoe);
+          const pct = Math.min(100, Math.round((totalKm / (shoe.maxKm || 650)) * 100));
           const barColor = pct >= 85 ? "bg-rose-500" : pct >= 65 ? "bg-amber-400" : "bg-emerald-400";
+          const displayName = getShoeDisplayName(shoe);
+          const categoryLabel = shoe.category || "Daily Trainer";
+          const usedCount = appState.sessions.filter((s) => s.shoeId === shoe.id).length;
+
           const div = document.createElement("div");
-          div.className = "p-2.5 rounded-xl bg-slate-950 border border-slate-800";
+          div.className = "p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5";
           div.innerHTML = `
-            <div class="flex justify-between font-semibold text-slate-200">
-              <span>${shoe.name}</span>
-              <span class="font-mono text-slate-400">${shoe.currentKm} / ${shoe.maxKm} km</span>
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-100 truncate">${displayName}</div>
+                <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[10px] font-semibold">${categoryLabel}</span>
+                  <span class="text-[10px] text-slate-400">${usedCount} ${currentLang === "en" ? "runs" : "sesi"}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="font-mono text-[11px] text-slate-300 mr-1">${totalKm} / ${shoe.maxKm} km</span>
+                <button type="button" class="edit-shoe-btn px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[10px] font-bold cursor-pointer">Edit</button>
+                <button type="button" class="delete-shoe-btn px-2 py-0.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-bold cursor-pointer">Hapus</button>
+              </div>
             </div>
-            <div class="w-full h-1.5 rounded-full bg-slate-800 mt-1.5 overflow-hidden">
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
               <div class="${barColor} h-full" style="width: ${pct}%"></div>
             </div>
           `;
+
+          const editBtn = div.querySelector(".edit-shoe-btn");
+          if (editBtn) {
+            editBtn.addEventListener("click", () => openShoeModal(shoe));
+          }
+
+          const delBtn = div.querySelector(".delete-shoe-btn");
+          if (delBtn) {
+            delBtn.addEventListener("click", () => {
+              if (delBtn.dataset.confirm !== "1") {
+                delBtn.dataset.confirm = "1";
+                delBtn.textContent = currentLang === "en" ? "Sure?" : "Yakin?";
+                setTimeout(() => {
+                  if (delBtn) {
+                    delBtn.dataset.confirm = "0";
+                    delBtn.textContent = currentLang === "en" ? "Delete" : "Hapus";
+                  }
+                }, 2500);
+                return;
+              }
+              appState.shoes = appState.shoes.filter((s) => s.id !== shoe.id);
+              appState.sessions.forEach((sess) => {
+                if (sess.shoeId === shoe.id) sess.shoeId = "";
+              });
+              persistCurrentState();
+              renderShoesList();
+              renderSessionsList();
+              renderActiveSessionDetail();
+              showToast(`${displayName} dihapus dari rotasi sepatu.`, "info");
+            });
+          }
+
           container.appendChild(div);
         });
       }
@@ -1603,33 +1788,78 @@
         if (!container) return;
         container.innerHTML = "";
 
+        if (appState.sessions.length === 0) {
+          container.innerHTML = `<div class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 text-center">${currentLang === "en" ? "No activities yet. Import a GPX/TCX file." : "Belum ada aktivitas. Silakan import file GPX/TCX."}</div>`;
+          return;
+        }
+
         appState.sessions.forEach((sess) => {
           const isActive = sess.id === appState.activeSessionId;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = `w-full text-left p-3.5 rounded-xl border transition cursor-pointer ${
+          const assignedShoe = appState.shoes.find((sh) => sh.id === sess.shoeId);
+          const card = document.createElement("div");
+          card.className = `w-full text-left p-3.5 rounded-xl border transition cursor-pointer ${
             isActive
               ? "bg-emerald-500/15 border-emerald-500/50 shadow-md"
               : "bg-slate-950/90 border-slate-800 hover:border-slate-700"
           }`;
-          btn.innerHTML = `
-            <div class="flex items-center justify-between text-[11px] mb-1">
-              <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">${sess.sport}</span>
-              <span class="text-slate-400">${sess.date}</span>
+          card.innerHTML = `
+            <div class="flex items-center justify-between text-[11px] mb-1 gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">${sess.sport}</span>
+                <span class="text-slate-400">${sess.date}</span>
+              </div>
+              <button type="button" class="delete-sess-btn px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-bold cursor-pointer">
+                ${currentLang === "en" ? "Delete" : "Hapus"}
+              </button>
             </div>
             <div class="font-bold text-sm text-white truncate">${sess.title}</div>
-            <div class="flex items-center gap-3 mt-1.5 text-xs font-mono text-slate-300">
-              <span>${sess.distanceKm.toFixed(1)} km</span>
-              <span class="text-emerald-400">${sess.pace}</span>
-              <span class="text-rose-400">${sess.avgHr} bpm</span>
+            <div class="flex items-center justify-between gap-2 mt-1.5 text-xs font-mono text-slate-300">
+              <div class="flex items-center gap-2.5">
+                <span>${sess.distanceKm.toFixed(1)} km</span>
+                <span class="text-emerald-400">${sess.pace}</span>
+                <span class="text-rose-400">${sess.avgHr} bpm</span>
+              </div>
+            </div>
+            <div class="mt-1.5 text-[10px] text-cyan-300/90 truncate">
+              👟 ${assignedShoe ? `${getShoeDisplayName(assignedShoe)} (${assignedShoe.category || "Daily Trainer"})` : (currentLang === "en" ? "No shoe selected" : "Belum pilih sepatu")}
             </div>
           `;
-          btn.addEventListener("click", () => {
+
+          card.addEventListener("click", (e) => {
+            if (e.target.closest(".delete-sess-btn")) return;
             appState.activeSessionId = sess.id;
             renderSessionsList();
             renderActiveSessionDetail();
           });
-          container.appendChild(btn);
+
+          const delSessBtn = card.querySelector(".delete-sess-btn");
+          if (delSessBtn) {
+            delSessBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              if (delSessBtn.dataset.confirm !== "1") {
+                delSessBtn.dataset.confirm = "1";
+                delSessBtn.textContent = currentLang === "en" ? "Sure?" : "Yakin?";
+                setTimeout(() => {
+                  if (delSessBtn) {
+                    delSessBtn.dataset.confirm = "0";
+                    delSessBtn.textContent = currentLang === "en" ? "Delete" : "Hapus";
+                  }
+                }, 2500);
+                return;
+              }
+              appState.sessions = appState.sessions.filter((s) => s.id !== sess.id);
+              if (appState.activeSessionId === sess.id) {
+                appState.activeSessionId = appState.sessions[0]?.id || "";
+              }
+              persistCurrentState();
+              renderShoesList();
+              renderSessionsList();
+              renderActiveSessionDetail();
+              showToast(`Aktivitas "${sess.title}" berhasil dihapus.`, "info");
+            });
+          }
+
+          container.appendChild(card);
         });
       }
 
@@ -1689,6 +1919,20 @@
         setElText("detailHrText", `${session.avgHr} bpm`);
         setElText("detailElevText", `+${session.elevationGain} m`);
         setElText("detailCoordsCount", `${(session.coords || []).length} GPS pts`);
+
+        // Populate Per-Activity Shoe Selector
+        const detailShoeSel = document.getElementById("detailShoeSelect");
+        if (detailShoeSel) {
+          detailShoeSel.innerHTML = `<option value="" class="bg-slate-900 text-slate-300">${currentLang === "en" ? "-- Select Shoe --" : "-- Pilih Sepatu --"}</option>`;
+          appState.shoes.forEach((sh) => {
+            const opt = document.createElement("option");
+            opt.value = sh.id;
+            opt.className = "bg-slate-900 text-white";
+            opt.textContent = `${getShoeDisplayName(sh)} [${sh.category || "Daily Trainer"}]`;
+            if (session.shoeId === sh.id) opt.selected = true;
+            detailShoeSel.appendChild(opt);
+          });
+        }
 
         // Update Heatmap Badge & Legend UI
         const modeBadge = document.getElementById("activeHeatmapBadge");
@@ -2463,6 +2707,7 @@ ${trkptsXml}    </trkseg>
                 id: "sess-" + Date.now(),
                 title: activityTitle,
                 sport: "RUN",
+                shoeId: appState.shoes[0]?.id || "",
                 date: hasValidTimestamps
                   ? new Date(startMs).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
                   : "Baru Diimpor",
@@ -2473,13 +2718,14 @@ ${trkptsXml}    </trkseg>
                 elevationGain: Math.round(elevationGain),
                 calories: Math.round(totalKm * 65),
                 coords,
-                hrZones: appState.sessions[0].hrZones,
-                splits: splits.length > 0 ? splits : appState.sessions[0].splits
+                hrZones: appState.sessions[0]?.hrZones || buildDefaultSessions()[0].hrZones,
+                splits: splits.length > 0 ? splits : (appState.sessions[0]?.splits || buildDefaultSessions()[0].splits)
               };
 
               appState.sessions.unshift(newSess);
               appState.activeSessionId = newSess.id;
               persistCurrentState();
+              renderShoesList();
               renderSessionsList();
               renderActiveSessionDetail();
               applyCoachPlanToWeeklySchedule();
@@ -2681,45 +2927,44 @@ ${trkptsXml}    </trkseg>
             localStorage.removeItem(STORAGE_ACTIVE_EMAIL_KEY);
             updateAuthUI();
             closeAuthModal();
-            showToast(currentLang === "en" ? "Signed out." : "Anda telah keluar dari akun.", "info");
+            showToast(currentLang === "en" ? "Signed out from account." : "Anda telah keluar dari akun.", "info");
           });
         }
 
-        // Quick Sync Now
+        // Quick Sync & JSON Backup Export/Import
         const quickSyncBtn = document.getElementById("quickSyncNowBtn");
         if (quickSyncBtn) {
           quickSyncBtn.addEventListener("click", () => {
             persistCurrentState();
-            showToast(
-              appState.currentUser
-                ? `${appState.currentUser.name} synced!`
-                : (currentLang === "en" ? "Saved locally. Sign in for cross-device sync." : "Data tersimpan lokal. Login untuk sinkronisasi lintas perangkat."),
-              "success"
-            );
+            showToast(currentLang === "en" ? "All athlete data synced!" : "Seluruh data atlet berhasil disinkronkan!", "success");
           });
         }
 
-        // Cross-device JSON Export & Import
         const exportJsonBtn = document.getElementById("exportAccountJsonBtn");
         if (exportJsonBtn) {
           exportJsonBtn.addEventListener("click", () => {
-            const exportPayload = {
+            const payload = {
+              app: "STRIDE//PLAN PRO",
+              exportedAt: new Date().toISOString(),
               profile: appState.currentUser,
-              sessions: appState.sessions,
-              shoes: appState.shoes,
-              weeklyPlan: appState.weeklyPlan,
-              exportedAt: new Date().toISOString()
+              data: {
+                sessions: appState.sessions,
+                activeSessionId: appState.activeSessionId,
+                shoes: appState.shoes,
+                planMeta: appState.planMeta,
+                weeklyPlan: appState.weeklyPlan
+              }
             };
-            const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = "STRIDE_PLAN_PRO_AthleteSync.json";
+            a.download = `STRIDE_PLAN_BACKUP_${Date.now()}.json`;
             document.body.appendChild(a);
             a.click();
             a.remove();
             URL.revokeObjectURL(url);
-            showToast(currentLang === "en" ? "Sync .JSON downloaded!" : "Paket sinkronisasi .JSON berhasil diunduh!", "success");
+            showToast(currentLang === "en" ? "Backup .JSON downloaded!" : "File backup .JSON berhasil diunduh!", "success");
           });
         }
 
@@ -2729,41 +2974,111 @@ ${trkptsXml}    </trkseg>
             const file = e.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (ev) => {
+            reader.onload = function (ev) {
               try {
                 const parsed = JSON.parse(String(ev.target?.result || "{}"));
-                if (Array.isArray(parsed.sessions)) appState.sessions = parsed.sessions;
-                if (Array.isArray(parsed.shoes)) appState.shoes = parsed.shoes;
-                if (Array.isArray(parsed.weeklyPlan)) appState.weeklyPlan = parsed.weeklyPlan;
-                if (parsed.profile) appState.currentUser = parsed.profile;
+                const d = parsed.data || parsed;
+                if (Array.isArray(d.sessions) && d.sessions.length) appState.sessions = d.sessions;
+                if (d.activeSessionId) appState.activeSessionId = d.activeSessionId;
+                if (Array.isArray(d.shoes)) appState.shoes = d.shoes;
+                if (d.planMeta) appState.planMeta = d.planMeta;
+                if (Array.isArray(d.weeklyPlan)) appState.weeklyPlan = d.weeklyPlan;
                 persistCurrentState();
-                updateAuthUI();
                 renderAll();
                 closeAuthModal();
-                showToast(currentLang === "en" ? "Account data restored!" : "Data akun berhasil dipulihkan dari file backup!", "success");
+                showToast(currentLang === "en" ? "Data restored from .JSON!" : "Data berhasil dipulihkan dari file .JSON!", "success");
               } catch (err) {
-                showToast(currentLang === "en" ? "Invalid JSON backup file." : "Format file JSON backup tidak valid.", "error");
+                showToast(currentLang === "en" ? "Invalid backup JSON file." : "Format file backup JSON tidak valid.", "error");
               }
             };
             reader.readAsText(file);
           });
         }
 
-        // Add Shoe Button
+        // Add / Edit Shoe Modal & Per-Activity Shoe Selector
         const addShoeBtn = document.getElementById("addShoeBtn");
-        if (addShoeBtn) {
-          addShoeBtn.addEventListener("click", () => {
-            const models = ["Hoka Mach 6", "Saucony Endorphin Speed 4", "Adidas Adizero Boston 12", "New Balance Rebel v4"];
-            const pick = models[appState.shoes.length % models.length];
-            appState.shoes.push({
-              id: "shoe-" + Date.now(),
-              name: pick,
-              currentKm: 0,
-              maxKm: 650
-            });
+        const closeShoeBtn = document.getElementById("closeShoeModalBtn");
+        const cancelShoeBtn = document.getElementById("cancelShoeModalBtn");
+        const shoeBackdrop = document.getElementById("shoeModalBackdrop");
+        const shoeForm = document.getElementById("shoeModalForm");
+        const detailShoeSel = document.getElementById("detailShoeSelect");
+
+        if (addShoeBtn) addShoeBtn.addEventListener("click", () => openShoeModal(null));
+        if (closeShoeBtn) closeShoeBtn.addEventListener("click", closeShoeModal);
+        if (cancelShoeBtn) cancelShoeBtn.addEventListener("click", closeShoeModal);
+        if (shoeBackdrop) {
+          shoeBackdrop.addEventListener("click", (e) => {
+            if (e.target === shoeBackdrop) closeShoeModal();
+          });
+        }
+
+        if (shoeForm) {
+          shoeForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const editId = document.getElementById("shoeEditIdInput")?.value || "";
+            const brand = document.getElementById("shoeBrandInput")?.value || "Nike";
+            const category = document.getElementById("shoeCategoryInput")?.value || "Daily Trainer";
+            const model = (document.getElementById("shoeModelInput")?.value || "").trim();
+            const baseKm = Math.max(0, sanitizeNumber(document.getElementById("shoeBaseKmInput")?.value, 0));
+            const maxKm = Math.max(100, sanitizeNumber(document.getElementById("shoeMaxKmInput")?.value, 650));
+
+            if (!model) {
+              showToast("Masukkan nama model sepatu.", "error");
+              return;
+            }
+
+            if (editId) {
+              const idx = appState.shoes.findIndex((s) => s.id === editId);
+              if (idx !== -1) {
+                appState.shoes[idx] = {
+                  ...appState.shoes[idx],
+                  brand,
+                  model,
+                  category,
+                  name: `${brand} ${model}`,
+                  baseKm,
+                  maxKm
+                };
+              }
+              showToast(`Sepatu "${brand} ${model}" berhasil diperbarui!`, "success");
+            } else {
+              const newShoe = {
+                id: "shoe-" + Date.now(),
+                brand,
+                model,
+                category,
+                name: `${brand} ${model}`,
+                baseKm,
+                currentKm: baseKm,
+                maxKm
+              };
+              appState.shoes.push(newShoe);
+              showToast(`Sepatu "${brand} ${model}" ditambahkan!`, "success");
+            }
+
             persistCurrentState();
             renderShoesList();
-            showToast(`${pick} added to rotation!`, "success");
+            renderSessionsList();
+            renderActiveSessionDetail();
+            closeShoeModal();
+          });
+        }
+
+        if (detailShoeSel) {
+          detailShoeSel.addEventListener("change", () => {
+            const activeSess = appState.sessions.find((s) => s.id === appState.activeSessionId);
+            if (!activeSess) return;
+            activeSess.shoeId = detailShoeSel.value;
+            persistCurrentState();
+            renderShoesList();
+            renderSessionsList();
+            const chosen = appState.shoes.find((sh) => sh.id === activeSess.shoeId);
+            showToast(
+              chosen
+                ? `Sepatu "${getShoeDisplayName(chosen)}" dipilih untuk sesi ini (+${activeSess.distanceKm.toFixed(1)} km tercatat otomatis).`
+                : "Sepatu dilepas dari aktivitas ini.",
+              "success"
+            );
           });
         }
 
