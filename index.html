@@ -783,11 +783,31 @@
 
             <div>
               <label data-i18n="tgChatIdLabel" class="block text-slate-300 font-semibold mb-1">Telegram Chat ID / Channel ID</label>
+              <div class="flex gap-1.5">
+                <input
+                  id="tgChatIdInput"
+                  type="text"
+                  placeholder="Contoh: 987654321"
+                  class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-sky-500"
+                />
+                <button
+                  type="button"
+                  id="tgAutoDetectChatIdBtn"
+                  title="Ambil Chat ID otomatis dari pesan /start terakhir ke bot"
+                  class="px-2.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold whitespace-nowrap cursor-pointer"
+                >
+                  Deteksi ID
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-slate-400 font-semibold mb-1">Custom API Endpoint / Proxy (Opsional jika ISP blokir Telegram)</label>
               <input
-                id="tgChatIdInput"
+                id="tgCustomEndpointInput"
                 type="text"
-                placeholder="Contoh: 987654321 atau @channel_lari"
-                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-sky-500"
+                placeholder="https://api.telegram.org (default)"
+                class="w-full px-3.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 font-mono text-[11px] focus:outline-none focus:border-sky-500"
               />
             </div>
 
@@ -809,7 +829,8 @@
           <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-400 space-y-1">
             <div class="font-bold text-slate-200">Cara Mendapatkan Token &amp; Chat ID:</div>
             <p>1. Buka <span class="text-sky-400 font-mono">@BotFather</span> di Telegram lalu ketik <span class="font-mono text-slate-200">/newbot</span> untuk memperoleh Token.</p>
-            <p>2. Kirim pesan pertama ke bot Anda, lalu cek <span class="text-sky-400 font-mono">@userinfobot</span> untuk menyalin Chat ID Anda.</p>
+            <p>2. Buka bot Anda di Telegram dan kirim pesan <span class="font-mono text-emerald-300">/start</span>, lalu klik tombol <strong class="text-emerald-300">Deteksi ID</strong> di atas.</p>
+            <p class="text-amber-300/90">Catatan ISP Indonesia: Jika koneksi langsung ke api.telegram.org diblokir operator, aktifkan DNS 1.1.1.1 / VPN atau gunakan tombol <strong>Buka App Telegram</strong>.</p>
           </div>
         </div>
 
@@ -837,7 +858,10 @@
 
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
             <span id="tgLastSentStatus" class="text-[11px] text-slate-400">Belum ada pesan terkirim pada sesi ini.</span>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="tgShareDirectBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-500/40 text-xs font-semibold text-sky-300 cursor-pointer">
+                Buka App Telegram
+              </button>
               <button type="button" id="tgCopyTextBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
                 Salin Teks
               </button>
@@ -1609,7 +1633,7 @@
         shoes: buildDefaultShoes(),
         planMeta: { goal: "10K Sub-1:15", freq: 3, totalWeeks: 8, currentWeek: 1 },
         weeklyPlan: [],
-        telegram: { botToken: "", chatId: "", autoSendOnImport: false },
+        telegram: { botToken: "", chatId: "", customEndpoint: "https://api.telegram.org", autoSendOnImport: false },
         chatMessages: [
           {
             role: "coach",
@@ -3255,12 +3279,14 @@ ${trkptsXml}    </trkseg>
       function renderTelegramBridge() {
         const tokenInput = document.getElementById("tgBotTokenInput");
         const chatInput = document.getElementById("tgChatIdInput");
+        const endpointInput = document.getElementById("tgCustomEndpointInput");
         const autoToggle = document.getElementById("tgAutoSendToggle");
         const badge = document.getElementById("tgConnectionBadge");
         const textarea = document.getElementById("tgMessageTextarea");
 
         if (tokenInput) tokenInput.value = appState.telegram.botToken || "";
         if (chatInput) chatInput.value = appState.telegram.chatId || "";
+        if (endpointInput) endpointInput.value = appState.telegram.customEndpoint || "https://api.telegram.org";
         if (autoToggle) autoToggle.checked = Boolean(appState.telegram.autoSendOnImport);
 
         if (badge) {
@@ -3278,8 +3304,124 @@ ${trkptsXml}    </trkseg>
         }
       }
 
+      async function detectTelegramChatIdFromUpdates() {
+        const rawToken = (document.getElementById("tgBotTokenInput")?.value || appState.telegram.botToken || "").trim();
+        const token = rawToken.replace(/^bot/i, "");
+        const baseUrl = (document.getElementById("tgCustomEndpointInput")?.value || appState.telegram.customEndpoint || "https://api.telegram.org").trim().replace(/\/+$/, "");
+        const statusEl = document.getElementById("tgLastSentStatus");
+
+        if (!token) {
+          showToast("Masukkan Bot Token terlebih dahulu sebelum Deteksi ID.", "error");
+          return;
+        }
+        try {
+          const res = await fetch(`${baseUrl}/bot${encodeURIComponent(token)}/getUpdates`);
+          const data = await res.json();
+          if (!data || !data.ok) {
+            throw new Error(data?.description || "Token ditolak Telegram.");
+          }
+          const updates = data.result || [];
+          const lastWithChat = [...updates].reverse().find((u) => u.message?.chat?.id || u.channel_post?.chat?.id);
+          const detectedId = lastWithChat?.message?.chat?.id || lastWithChat?.channel_post?.chat?.id;
+          if (!detectedId) {
+            throw new Error("Belum ada pesan masuk ke bot. Buka bot Anda di Telegram, klik START (/start), lalu klik Deteksi ID lagi.");
+          }
+          const chatInput = document.getElementById("tgChatIdInput");
+          if (chatInput) chatInput.value = String(detectedId);
+          appState.telegram.botToken = token;
+          appState.telegram.chatId = String(detectedId);
+          persistCurrentState();
+          renderTelegramBridge();
+          if (statusEl) statusEl.textContent = `Chat ID ditemukan: ${detectedId} ✓`;
+          showToast(`Chat ID berhasil terdeteksi: ${detectedId}`, "success");
+        } catch (err) {
+          const msg = err?.message === "Failed to fetch"
+            ? "Jaringan/ISP memblokir api.telegram.org (Failed to fetch). Aktifkan DNS 1.1.1.1 / VPN atau gunakan tombol Buka App Telegram."
+            : (err?.message || "Gagal mendeteksi Chat ID.");
+          if (statusEl) statusEl.textContent = msg;
+          showToast(msg, "error");
+        }
+      }
+
       async function dispatchTelegramMessage(customText = null) {
-        const token = (document.getElementById("tgBotTokenInput")?.value || appState.telegram.botToken || "").trim();
+        const rawToken = (document.getElementById("tgBotTokenInput")?.value || appState.telegram.botToken || "").trim();
+        const token = rawToken.replace(/^bot/i, "");
+        const chatId = (document.getElementById("tgChatIdInput")?.value || appState.telegram.chatId || "").trim();
+        const baseUrl = (document.getElementById("tgCustomEndpointInput")?.value || appState.telegram.customEndpoint || "https://api.telegram.org").trim().replace(/\/+$/, "");
+        const textToSend = (customText !== null ? customText : document.getElementById("tgMessageTextarea")?.value || "").trim();
+        const statusEl = document.getElementById("tgLastSentStatus");
+
+        if (!textToSend) {
+          showToast("Isi pesan Telegram tidak boleh kosong.", "error");
+          return;
+        }
+        if (!token || !chatId) {
+          showToast("Masukkan Bot Token dan Chat ID Telegram terlebih dahulu.", "error");
+          return;
+        }
+        if (!/^\d+:[A-Za-z0-9_-]{20,}$/.test(token)) {
+          const msg = "Format Bot Token tidak valid (contoh: 123456789:AAHxxx...).";
+          if (statusEl) statusEl.textContent = msg;
+          showToast(msg, "error");
+          return;
+        }
+
+        const apiEndpoint = `${baseUrl}/bot${encodeURIComponent(token)}/sendMessage`;
+        const getUrl = `${apiEndpoint}?chat_id=${encodeURIComponent(chatId)}&text=${encodeURIComponent(textToSend)}`;
+
+        try {
+          const response = await fetch(apiEndpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: textToSend
+            })
+          });
+          const data = await response.json();
+          if (data && data.ok) {
+            const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+            if (statusEl) statusEl.textContent = `Terkirim ke Telegram (${chatId}) pada ${timeStr} ✓`;
+            showToast("Pesan berhasil dikirim ke Telegram!", "success");
+            return;
+          }
+          const desc = data?.description || "Telegram API error";
+          let hint = desc;
+          if (/chat not found/i.test(desc)) {
+            hint = "Chat tidak ditemukan: Buka bot Anda di Telegram, klik START (/start), lalu tekan tombol 'Deteksi ID'.";
+          } else if (/unauthorized/i.test(desc)) {
+            hint = "Bot Token ditolak Telegram (Unauthorized). Periksa ulang token dari @BotFather.";
+          }
+          throw new Error(hint);
+        } catch (err) {
+          // Fallback 2: Try simple GET request (avoids CORS preflight blocks)
+          if (err?.message === "Failed to fetch" || err?.name === "TypeError") {
+            try {
+              const getRes = await fetch(getUrl, { method: "GET" });
+              const getData = await getRes.json();
+              if (getData && getData.ok) {
+                const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+                if (statusEl) statusEl.textContent = `Terkirim ke Telegram (${chatId}) pada ${timeStr} ✓`;
+                showToast("Pesan berhasil dikirim ke Telegram!", "success");
+                return;
+              }
+            } catch (fallbackErr) {
+              // Ignore and show clear ISP/network guidance below
+            }
+          }
+
+          const isNetworkBlock = err?.message === "Failed to fetch" || err?.name === "TypeError";
+          const errMsg = isNetworkBlock
+            ? "Koneksi ke api.telegram.org diblokir jaringan/ISP (Failed to fetch). Aktifkan DNS 1.1.1.1 / VPN atau klik 'Buka App Telegram'."
+            : (err?.message || "Gagal mengirim ke Telegram.");
+          if (statusEl) statusEl.textContent = errMsg;
+          showToast(errMsg, "error");
+        }
+      }
+
+      async function dispatchTelegramMessage(customText = null) {
+        const rawToken = (document.getElementById("tgBotTokenInput")?.value || appState.telegram.botToken || "").trim();
+        const token = rawToken.replace(/^bot/i, "");
         const chatId = (document.getElementById("tgChatIdInput")?.value || appState.telegram.chatId || "").trim();
         const textToSend = (customText !== null ? customText : document.getElementById("tgMessageTextarea")?.value || "").trim();
         const statusEl = document.getElementById("tgLastSentStatus");
@@ -3291,6 +3433,15 @@ ${trkptsXml}    </trkseg>
         if (!token || !chatId) {
           showToast("Masukkan Bot Token dan Chat ID Telegram terlebih dahulu.", "error");
           return;
+        }
+        if (!/^\d+:[A-Za-z0-9_-]{20,}$/.test(token)) {
+          const msg = "Format Bot Token tidak valid (contoh: 123456789:AAHxxx...).";
+          if (statusEl) statusEl.textContent = msg;
+          showToast(msg, "error");
+          return;
+        }
+        if (chatId.startsWith("@") && !chatId.toLowerCase().includes("channel")) {
+          showToast("Catatan: Untuk chat pribadi, gunakan angka Chat ID dari @userinfobot (bukan @username).", "info");
         }
 
         try {
@@ -3309,11 +3460,19 @@ ${trkptsXml}    </trkseg>
             if (statusEl) statusEl.textContent = `Terkirim ke Telegram (${chatId}) pada ${timeStr} ✓`;
             showToast("Pesan berhasil dikirim ke Telegram!", "success");
           } else {
-            throw new Error(data?.description || "Telegram API error");
+            const desc = data?.description || "Telegram API error";
+            let hint = desc;
+            if (/chat not found/i.test(desc)) {
+              hint = "Chat tidak ditemukan: Buka bot Anda di Telegram lalu klik START (/start) terlebih dahulu, dan pastikan Chat ID berupa angka.";
+            } else if (/unauthorized/i.test(desc)) {
+              hint = "Bot Token tidak valid / ditolak Telegram (Unauthorized). Periksa ulang token dari @BotFather.";
+            }
+            throw new Error(hint);
           }
         } catch (err) {
-          if (statusEl) statusEl.textContent = `Gagal kirim otomatis: ${err.message}. Gunakan tombol Salin Teks jika diblokir jaringan.`;
-          showToast("Gagal mengirim ke Telegram. Periksa Bot Token & Chat ID.", "error");
+          const errMsg = err?.message || "Koneksi ke api.telegram.org diblokir browser/jaringan.";
+          if (statusEl) statusEl.textContent = `Gagal: ${errMsg}`;
+          showToast(`Gagal kirim: ${errMsg}`, "error");
         }
       }
 
@@ -4000,11 +4159,17 @@ ${trkptsXml}    </trkseg>
             e.preventDefault();
             appState.telegram.botToken = (document.getElementById("tgBotTokenInput")?.value || "").trim();
             appState.telegram.chatId = (document.getElementById("tgChatIdInput")?.value || "").trim();
+            appState.telegram.customEndpoint = (document.getElementById("tgCustomEndpointInput")?.value || "https://api.telegram.org").trim();
             appState.telegram.autoSendOnImport = Boolean(document.getElementById("tgAutoSendToggle")?.checked);
             persistCurrentState();
             renderTelegramBridge();
             showToast("Konfigurasi Telegram Bot berhasil disimpan.", "success");
           });
+        }
+
+        const tgDetectBtn = document.getElementById("tgAutoDetectChatIdBtn");
+        if (tgDetectBtn) {
+          tgDetectBtn.addEventListener("click", detectTelegramChatIdFromUpdates);
         }
 
         const tgTestBtn = document.getElementById("tgTestPingBtn");
@@ -4034,6 +4199,14 @@ ${trkptsXml}    </trkseg>
             tgMsgArea.select();
             document.execCommand("copy");
             showToast("Teks laporan berhasil disalin ke clipboard!", "success");
+          });
+        }
+
+        const tgShareDirectBtn = document.getElementById("tgShareDirectBtn");
+        if (tgShareDirectBtn && tgMsgArea) {
+          tgShareDirectBtn.addEventListener("click", () => {
+            const txt = encodeURIComponent(tgMsgArea.value.trim());
+            window.open(`https://t.me/share/url?url=${encodeURIComponent("https://strava.com")}&text=${txt}`, "_blank", "noopener");
           });
         }
 
