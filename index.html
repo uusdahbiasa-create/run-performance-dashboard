@@ -704,7 +704,7 @@
               </div>
               <div>
                 <h3 class="text-base font-bold text-white">Telegram Bot Bridge</h3>
-                <p data-i18n="tgSubtitle" class="text-xs text-slate-400">Kirim laporan GPX &amp; jadwal latihan langsung ke chat Telegram</p>
+                <p data-i18n="tgSubtitle" class="text-xs text-slate-400">Kirim laporan GPX &amp; pengingat jadwal latihan ke Telegram</p>
               </div>
             </div>
             <span id="tgConnectionBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
@@ -744,18 +744,51 @@
             </div>
 
             <div>
-              <label class="block text-slate-400 font-semibold mb-1">Custom API Endpoint / Proxy (Opsional jika ISP blokir Telegram)</label>
+              <label class="block text-slate-400 font-semibold mb-1">Pilih Jalur API Endpoint / Proxy</label>
+              <select id="tgEndpointPresetSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white mb-1.5 focus:outline-none focus:border-sky-500">
+                <option value="https://api.telegram.org">Langsung (https://api.telegram.org)</option>
+                <option value="custom">Custom Proxy / Cloudflare Worker Sendiri</option>
+              </select>
               <input
                 id="tgCustomEndpointInput"
                 type="text"
-                placeholder="https://api.telegram.org (default)"
+                placeholder="https://api.telegram.org"
                 class="w-full px-3.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 font-mono text-[11px] focus:outline-none focus:border-sky-500"
               />
             </div>
 
-            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800">
-              <span data-i18n="tgAutoSyncLabel" class="text-slate-300">Otomatis kirim ringkasan saat import GPX</span>
-              <input id="tgAutoSendToggle" type="checkbox" class="w-4 h-4 accent-sky-500 cursor-pointer" />
+            <!-- Automation Settings: Auto GPX & Scheduled Weekly Reminder -->
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span data-i18n="tgAutoSyncLabel" class="text-slate-200 font-medium">Auto-kirim ringkasan saat upload GPX/TCX</span>
+                <input id="tgAutoSendToggle" type="checkbox" class="w-4 h-4 accent-sky-500 cursor-pointer" />
+              </div>
+
+              <div class="pt-2 border-t border-slate-800/80 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-200 font-medium">Auto-pengingat jadwal latihan mingguan</span>
+                  <input id="tgWeeklyReminderToggle" type="checkbox" class="w-4 h-4 accent-emerald-500 cursor-pointer" />
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                  <div>
+                    <label class="block text-slate-400 mb-0.5">Jadwal Hari</label>
+                    <select id="tgReminderDaySelect" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200">
+                      <option value="everyday">Setiap Hari (Sesi Tersisa)</option>
+                      <option value="1">Setiap Senin (Awal Week)</option>
+                      <option value="2">Setiap Selasa</option>
+                      <option value="4">Setiap Kamis</option>
+                      <option value="6">Setiap Sabtu (Long Run)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-slate-400 mb-0.5">Mulai Pukul</label>
+                    <input id="tgReminderTimeInput" type="time" value="06:00" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-mono" />
+                  </div>
+                </div>
+                <div id="tgReminderLogBadge" class="text-[10px] text-slate-400">
+                  Status pengingat: Belum terjadwal aktif.
+                </div>
+              </div>
             </div>
 
             <div class="flex flex-wrap gap-2 pt-1">
@@ -769,29 +802,32 @@
           </form>
 
           <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-400 space-y-1">
-            <div class="font-bold text-slate-200">Cara Mendapatkan Token &amp; Chat ID:</div>
-            <p>1. Buka <span class="text-sky-400 font-mono">@BotFather</span> di Telegram lalu ketik <span class="font-mono text-slate-200">/newbot</span> untuk memperoleh Token.</p>
-            <p>2. Buka bot Anda di Telegram dan kirim pesan <span class="font-mono text-emerald-300">/start</span>, lalu klik tombol <strong class="text-emerald-300">Deteksi ID</strong> di atas (jangan pakai @username pribadi).</p>
+            <div class="font-bold text-slate-200">Panduan Singkat:</div>
+            <p>1. Buka <span class="text-sky-400 font-mono">@BotFather</span> di Telegram -> <span class="font-mono text-slate-200">/newbot</span> untuk Token.</p>
+            <p>2. Kirim <span class="font-mono text-emerald-300">/start</span> ke bot Anda, lalu klik <strong class="text-emerald-300">Deteksi ID</strong> agar terisi angka Chat ID.</p>
           </div>
         </div>
 
         <div class="lg:col-span-7 rounded-2xl bg-slate-900/90 border border-slate-800 p-5 flex flex-col justify-between space-y-4">
           <div class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 data-i18n="tgComposerTitle" class="text-sm font-bold text-white">Kirim Laporan Telemetri &amp; Jadwal Latihan</h4>
+              <h4 data-i18n="tgComposerTitle" class="text-sm font-bold text-white">Kirim Laporan Telemetri &amp; Pengingat Latihan</h4>
               <div class="flex flex-wrap gap-1.5 text-xs">
                 <button type="button" id="tgFillSessionBtn" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold cursor-pointer">
-                  + Ringkasan Aktivitas Aktif
+                  + Ringkasan GPX Aktif
                 </button>
                 <button type="button" id="tgFillPlanBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-semibold cursor-pointer">
-                  + Jadwal Latihan Minggu Ini
+                  + Pengingat Week Ini
+                </button>
+                <button type="button" id="tgTriggerWeeklyReminderBtn" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-semibold cursor-pointer">
+                  Kirim Pengingat Sekarang
                 </button>
               </div>
             </div>
 
             <textarea
               id="tgMessageTextarea"
-              rows="8"
+              rows="9"
               class="w-full p-3.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-slate-200 leading-relaxed focus:outline-none focus:border-sky-500"
             ></textarea>
           </div>
@@ -1053,10 +1089,12 @@
       const STORAGE_GUEST_DATA_KEY = "strideplan_pro_guest_data_v1";
       const STORAGE_LANG_KEY = "strideplan_pro_lang_v1";
       const STORAGE_TG_KEY = "strideplan_pro_telegram_v1";
+      const STORAGE_TG_REMINDER_LOG_KEY = "strideplan_pro_tg_reminder_log_v1";
 
       let sbClient = null;
       let isApplyingCloudSnapshot = false;
       let cloudSaveTimer = null;
+      let reminderIntervalId = null;
 
       function getSupabaseConfig() {
         const urlEl = document.getElementById("supabaseUrlInput");
@@ -1245,13 +1283,13 @@
           sendBtn: "Kirim",
           weeklyPlanTitle: "Jadwal Latihan Adaptif Mingguan",
           syncPlanBtn: "Sinkronkan Plan",
-          tgSubtitle: "Kirim laporan GPX & jadwal latihan langsung ke chat Telegram",
+          tgSubtitle: "Kirim laporan GPX & pengingat jadwal latihan ke Telegram",
           tgTokenLabel: "Bot Token (@BotFather)",
           tgChatIdLabel: "Telegram Chat ID / Channel ID",
-          tgAutoSyncLabel: "Otomatis kirim ringkasan saat import GPX",
+          tgAutoSyncLabel: "Auto-kirim ringkasan saat upload GPX/TCX",
           tgSaveBtn: "Simpan Konfigurasi Bot",
           tgTestBtn: "Tes Koneksi",
-          tgComposerTitle: "Kirim Laporan Telemetri & Jadwal Latihan",
+          tgComposerTitle: "Kirim Laporan Telemetri & Pengingat Latihan",
           tgSendNowBtn: "Kirim ke Telegram",
           authModalTitle: "Akun Atlet & Sinkronisasi Supabase",
           authModalSub: "Simpan & sinkronkan sesi latihan, sepatu, dan rencana latihan lintas perangkat",
@@ -1322,13 +1360,13 @@
           sendBtn: "Send",
           weeklyPlanTitle: "Adaptive Weekly Training Schedule",
           syncPlanBtn: "Sync Plan",
-          tgSubtitle: "Send GPX telemetry & training plans directly to Telegram chat",
+          tgSubtitle: "Send GPX reports & weekly training reminders to Telegram",
           tgTokenLabel: "Bot Token (@BotFather)",
           tgChatIdLabel: "Telegram Chat ID / Channel ID",
-          tgAutoSyncLabel: "Auto-send summary when importing GPX",
+          tgAutoSyncLabel: "Auto-send summary when importing GPX/TCX",
           tgSaveBtn: "Save Bot Config",
           tgTestBtn: "Test Connection",
-          tgComposerTitle: "Send Telemetry & Training Plan Report",
+          tgComposerTitle: "Send Telemetry & Training Reminder Report",
           tgSendNowBtn: "Send to Telegram",
           authModalTitle: "Athlete Account & Supabase Sync",
           authModalSub: "Save & sync workouts, shoes, and training plans across devices",
@@ -1534,7 +1572,15 @@
         shoes: buildDefaultShoes(),
         planMeta: { goal: "10K Sub-1:15", freq: 3, totalWeeks: 8, currentWeek: 1 },
         weeklyPlan: [],
-        telegram: { botToken: "", chatId: "", customEndpoint: "https://api.telegram.org", autoSendOnImport: false },
+        telegram: {
+          botToken: "",
+          chatId: "",
+          customEndpoint: "https://api.telegram.org",
+          autoSendOnImport: true,
+          weeklyReminderEnabled: true,
+          reminderDay: "everyday",
+          reminderTime: "06:00"
+        },
         chatMessages: [
           {
             role: "coach",
@@ -2499,10 +2545,10 @@
       }
 
       // =========================================================================
-      // 8. AI COACH, ADAPTIVE PLAN & TELEGRAM BOT BRIDGE
+      // 8. AI COACH, ADAPTIVE PLAN & TELEGRAM BOT BRIDGE (AUTO GPX & REMINDER)
       // =========================================================================
       function buildAdaptiveScheduleForGoal(goal, freq, weekNum, weightKg) {
-        const w = Math.max(1, Math.min(8, parseInt(weekNum, 10) || 1));
+        const w = Math.max(1, Math.min(12, parseInt(weekNum, 10) || 1));
         const preCarb = Math.round((weightKg || 64) * 1.1);
         return [
           { day: "Sen / Mon", type: "Rest & Mobility", detail: "Peregangan pinggul & betis 15m", nutrition: `Protein ${Math.round(weightKg * 1.6)}g`, done: false },
@@ -2572,7 +2618,11 @@
       }
 
       function getTelegramApiBase() {
-        const raw = (document.getElementById("tgCustomEndpointInput")?.value || appState.telegram.customEndpoint || "https://api.telegram.org").trim();
+        const raw = (
+          document.getElementById("tgCustomEndpointInput")?.value ||
+          appState.telegram?.customEndpoint ||
+          "https://api.telegram.org"
+        ).trim();
         return raw.replace(/\/+$/, "") || "https://api.telegram.org";
       }
 
@@ -2590,50 +2640,123 @@
       }
 
       function syncTelegramInputsToState() {
-        const token = (document.getElementById("tgBotTokenInput")?.value || "").trim();
-        const chatId = (document.getElementById("tgChatIdInput")?.value || "").trim();
-        const endpoint = (document.getElementById("tgCustomEndpointInput")?.value || "https://api.telegram.org").trim();
+        const token = (document.getElementById("tgBotTokenInput")?.value || appState.telegram?.botToken || "").trim();
+        const chatId = (document.getElementById("tgChatIdInput")?.value || appState.telegram?.chatId || "").trim();
+        const endpoint = (
+          document.getElementById("tgCustomEndpointInput")?.value ||
+          appState.telegram?.customEndpoint ||
+          "https://api.telegram.org"
+        ).trim();
         const autoSend = Boolean(document.getElementById("tgAutoSendToggle")?.checked);
-        appState.telegram = { botToken: token, chatId, customEndpoint: endpoint, autoSendOnImport: autoSend };
+        const weeklyReminderEnabled = Boolean(document.getElementById("tgWeeklyReminderToggle")?.checked);
+        const reminderDay = document.getElementById("tgReminderDaySelect")?.value || "everyday";
+        const reminderTime = document.getElementById("tgReminderTimeInput")?.value || "06:00";
+
+        appState.telegram = {
+          ...appState.telegram,
+          botToken: token,
+          chatId,
+          customEndpoint: endpoint,
+          autoSendOnImport: autoSend,
+          weeklyReminderEnabled,
+          reminderDay,
+          reminderTime
+        };
         persistCurrentState();
+        updateReminderLogBadge();
         return appState.telegram;
       }
 
-      function buildSessionTelegramText() {
-        const sess = appState.sessions.find((s) => s.id === appState.activeSessionId) || appState.sessions[0];
-        if (!sess) return "STRIDE//PLAN PRO — Belum ada sesi aktivitas.";
-        return `🏃 STRIDE//PLAN PRO — Laporan Aktivitas\n• Sesi: ${sess.title} (${sess.date})\n• Jarak: ${sess.distanceKm.toFixed(1)} km | Pace: ${sess.pace}\n• Avg HR: ${sess.avgHr} bpm | Elevasi: +${sess.elevationGain} m`;
+      function updateReminderLogBadge() {
+        const badge = document.getElementById("tgReminderLogBadge");
+        if (!badge) return;
+        const cfg = appState.telegram || {};
+        if (!cfg.weeklyReminderEnabled) {
+          badge.textContent = "Status pengingat: Nonaktif.";
+          return;
+        }
+        let logObj = {};
+        try {
+          logObj = JSON.parse(localStorage.getItem(STORAGE_TG_REMINDER_LOG_KEY) || "{}");
+        } catch (e) {}
+        const lastInfo = logObj.lastSentAt
+          ? `Terakhir terkirim: ${new Date(logObj.lastSentAt).toLocaleString("id-ID")}`
+          : "Menunggu jadwal aktif";
+        badge.textContent = `Aktif (${cfg.reminderDay === "everyday" ? "Setiap hari" : "Hari #" + cfg.reminderDay} ≥ ${cfg.reminderTime}) • ${lastInfo}`;
       }
 
-      function buildPlanTelegramText() {
-        const lines = (appState.weeklyPlan || []).map((d) => `• ${d.day}: ${d.type} — ${d.detail}`);
-        return `📅 STRIDE//PLAN PRO — Jadwal Latihan (${appState.planMeta?.goal || "10K Sub-1:15"})\n${lines.join("\n")}`;
+      function buildSessionTelegramText(sessionObj = null) {
+        const sess =
+          sessionObj ||
+          appState.sessions.find((s) => s.id === appState.activeSessionId) ||
+          appState.sessions[0];
+        if (!sess) return "STRIDE//PLAN PRO — Belum ada sesi aktivitas.";
+        return [
+          "🏃 STRIDE//PLAN PRO — Laporan Upload GPX",
+          `• Sesi: ${sess.title} (${sess.date})`,
+          `• Jarak: ${Number(sess.distanceKm || 0).toFixed(1)} km | Pace: ${sess.pace || "-"}`,
+          `• Avg HR: ${sess.avgHr || "-"} bpm | Elevasi: +${sess.elevationGain || 0} m`
+        ].join("\n");
+      }
+
+      function buildPlanTelegramText(weekNum = null) {
+        const activeWeek = weekNum || appState.planMeta?.currentWeek || 1;
+        const totalWeeks = appState.planMeta?.totalWeeks || 8;
+        const goal = appState.planMeta?.goal || "10K Sub-1:15";
+        const remaining = (appState.weeklyPlan || []).filter((d) => !d.done);
+        const listSource = remaining.length > 0 ? remaining : (appState.weeklyPlan || []);
+        const lines = listSource.map(
+          (d) => `• ${d.day}: ${d.type} — ${d.detail} (${d.nutrition || "Hydration"})`
+        );
+        return [
+          `📅 STRIDE//PLAN PRO — Pengingat Latihan Week ${activeWeek}/${totalWeeks} (${goal})`,
+          remaining.length > 0
+            ? "Latihan yang perlu dilakukan pada week ini:"
+            : "Semua sesi latihan pada week ini sudah selesai:",
+          ...lines
+        ].join("\n");
       }
 
       function renderTelegramBridge() {
         const tokenInput = document.getElementById("tgBotTokenInput");
         const chatInput = document.getElementById("tgChatIdInput");
+        const presetSelect = document.getElementById("tgEndpointPresetSelect");
         const endpointInput = document.getElementById("tgCustomEndpointInput");
         const autoToggle = document.getElementById("tgAutoSendToggle");
+        const reminderToggle = document.getElementById("tgWeeklyReminderToggle");
+        const reminderDaySel = document.getElementById("tgReminderDaySelect");
+        const reminderTimeInp = document.getElementById("tgReminderTimeInput");
         const msgBox = document.getElementById("tgMessageTextarea");
 
         if (tokenInput) tokenInput.value = appState.telegram.botToken || "";
         if (chatInput) chatInput.value = appState.telegram.chatId || "";
-        if (endpointInput) endpointInput.value = appState.telegram.customEndpoint || "https://api.telegram.org";
+        const savedEndpoint = appState.telegram.customEndpoint || "https://api.telegram.org";
+        if (endpointInput) endpointInput.value = savedEndpoint;
+        if (presetSelect) {
+          presetSelect.value = savedEndpoint === "https://api.telegram.org" ? "https://api.telegram.org" : "custom";
+        }
         if (autoToggle) autoToggle.checked = Boolean(appState.telegram.autoSendOnImport);
+        if (reminderToggle) reminderToggle.checked = Boolean(appState.telegram.weeklyReminderEnabled);
+        if (reminderDaySel) reminderDaySel.value = appState.telegram.reminderDay || "everyday";
+        if (reminderTimeInp) reminderTimeInp.value = appState.telegram.reminderTime || "06:00";
+
         if (msgBox && !msgBox.value.trim()) msgBox.value = buildSessionTelegramText();
         if (appState.telegram.botToken && appState.telegram.chatId) {
           setTelegramBadge("Konfigurasi Siap", "ok");
         }
+        updateReminderLogBadge();
       }
 
-      async function sendTelegramMessage(customText = null) {
+      async function sendTelegramMessage(customText = null, options = {}) {
+        const { silent = false } = options;
         const cfg = syncTelegramInputsToState();
         const text = (customText || document.getElementById("tgMessageTextarea")?.value || "").trim();
 
         if (!cfg.botToken || !cfg.chatId || !text) {
-          showToast("Lengkapi Bot Token, Chat ID numerik, dan isi pesan Telegram.", "error");
-          return;
+          if (!silent) {
+            showToast("Lengkapi Bot Token, Chat ID numerik, dan isi pesan Telegram.", "error");
+          }
+          return false;
         }
 
         try {
@@ -2647,15 +2770,84 @@
             const statusEl = document.getElementById("tgLastSentStatus");
             if (statusEl) statusEl.textContent = `Terkirim pukul ${new Date().toLocaleTimeString("id-ID")}`;
             setTelegramBadge("Terkirim", "ok");
-            showToast("Pesan berhasil dikirim ke Telegram!", "success");
+            if (!silent) {
+              showToast("Pesan berhasil dikirim ke Telegram!", "success");
+            }
+            return true;
           } else {
             setTelegramBadge("Gagal Kirim", "err");
-            showToast(`Telegram API: ${data.description || "Gagal mengirim"}`, "error");
+            if (!silent) {
+              showToast(`Telegram API: ${data.description || "Gagal mengirim"}`, "error");
+            }
+            return false;
           }
         } catch (err) {
           setTelegramBadge("Error Koneksi", "err");
-          showToast(`Telegram API: ${err.message || "Gagal terhubung (cek koneksi / proxy)"}`, "error");
+          if (!silent) {
+            showToast(`Telegram API: ${err.message || "Gagal terhubung (cek koneksi / proxy)"}`, "error");
+          }
+          return false;
         }
+      }
+
+      async function runScheduledWeeklyReminderIfNeeded(forceSend = false) {
+        const cfg = appState.telegram || {};
+        if (!cfg.botToken || !cfg.chatId) {
+          if (forceSend) {
+            showToast("Isi Bot Token dan Chat ID numerik terlebih dahulu.", "error");
+          }
+          return false;
+        }
+
+        if (!forceSend && !cfg.weeklyReminderEnabled) {
+          return false;
+        }
+
+        const now = new Date();
+        const currentDay = String(now.getDay() === 0 ? 7 : now.getDay());
+        if (!forceSend && cfg.reminderDay && cfg.reminderDay !== "everyday" && cfg.reminderDay !== currentDay) {
+          return false;
+        }
+
+        const [targetHour, targetMin] = String(cfg.reminderTime || "06:00").split(":").map((n) => parseInt(n, 10) || 0);
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        const targetMinutes = targetHour * 60 + targetMin;
+        if (!forceSend && nowMinutes < targetMinutes) {
+          return false;
+        }
+
+        const currentWeek = appState.planMeta?.currentWeek || 1;
+        const todayKey = now.toISOString().slice(0, 10);
+        const stampKey = `${todayKey}_W${currentWeek}`;
+
+        let logObj = {};
+        try {
+          logObj = JSON.parse(localStorage.getItem(STORAGE_TG_REMINDER_LOG_KEY) || "{}");
+        } catch (e) {
+          logObj = {};
+        }
+
+        if (!forceSend && logObj.lastStamp === stampKey) {
+          return false;
+        }
+
+        const reminderText = buildPlanTelegramText(currentWeek);
+        const msgBox = document.getElementById("tgMessageTextarea");
+        if (msgBox) msgBox.value = reminderText;
+
+        const ok = await sendTelegramMessage(reminderText, { silent: !forceSend });
+        if (ok) {
+          logObj.lastStamp = stampKey;
+          logObj.lastSentAt = new Date().toISOString();
+          try {
+            localStorage.setItem(STORAGE_TG_REMINDER_LOG_KEY, JSON.stringify(logObj));
+          } catch (e) {}
+          updateReminderLogBadge();
+          if (!forceSend) {
+            showToast(`Pengingat latihan Week ${currentWeek} terkirim otomatis ke Telegram.`, "success");
+          }
+        }
+        return ok;
       }
 
       // =========================================================================
@@ -2723,8 +2915,15 @@
             renderAll();
             showToast(`Berhasil mengupload "${newSess.title}" (${newSess.distanceKm.toFixed(1)} km) & menyinkronkan!`, "success");
 
-            if (appState.telegram.autoSendOnImport) {
-              sendTelegramMessage(buildSessionTelegramText());
+            if (appState.telegram?.autoSendOnImport) {
+              const summaryMsg = buildSessionTelegramText(newSess);
+              const msgBox = document.getElementById("tgMessageTextarea");
+              if (msgBox) msgBox.value = summaryMsg;
+              sendTelegramMessage(summaryMsg, { silent: true }).then((ok) => {
+                if (ok) {
+                  showToast("Ringkasan GPX otomatis dikirim ke Telegram!", "success");
+                }
+              });
             }
           } catch (e) {
             showToast("Gagal membaca file GPX/TCX.", "error");
@@ -2992,6 +3191,26 @@
         });
 
         // Telegram Bot Bridge Event Handlers
+        const endpointPresetSelect = document.getElementById("tgEndpointPresetSelect");
+        const endpointCustomInput = document.getElementById("tgCustomEndpointInput");
+        endpointPresetSelect?.addEventListener("change", () => {
+          if (!endpointCustomInput) return;
+          if (endpointPresetSelect.value !== "custom") {
+            endpointCustomInput.value = endpointPresetSelect.value;
+            syncTelegramInputsToState();
+          } else {
+            endpointCustomInput.focus();
+          }
+        });
+
+        document.getElementById("tgAutoSendToggle")?.addEventListener("change", () => syncTelegramInputsToState());
+        document.getElementById("tgWeeklyReminderToggle")?.addEventListener("change", () => {
+          syncTelegramInputsToState();
+          runScheduledWeeklyReminderIfNeeded(false);
+        });
+        document.getElementById("tgReminderDaySelect")?.addEventListener("change", () => syncTelegramInputsToState());
+        document.getElementById("tgReminderTimeInput")?.addEventListener("change", () => syncTelegramInputsToState());
+
         document.getElementById("telegramConfigForm")?.addEventListener("submit", (e) => {
           e.preventDefault();
           const cfg = syncTelegramInputsToState();
@@ -3000,7 +3219,8 @@
             return;
           }
           setTelegramBadge("Tersimpan", "ok");
-          showToast("Konfigurasi Telegram Bot disimpan!", "success");
+          showToast("Konfigurasi & jadwal pengingat Telegram tersimpan!", "success");
+          runScheduledWeeklyReminderIfNeeded(false);
         });
 
         document.getElementById("tgAutoDetectChatIdBtn")?.addEventListener("click", async () => {
@@ -3086,6 +3306,10 @@
           if (box) box.value = buildPlanTelegramText();
         });
 
+        document.getElementById("tgTriggerWeeklyReminderBtn")?.addEventListener("click", () => {
+          runScheduledWeeklyReminderIfNeeded(true);
+        });
+
         document.getElementById("tgCopyTextBtn")?.addEventListener("click", () => {
           const box = document.getElementById("tgMessageTextarea");
           if (!box) return;
@@ -3143,6 +3367,11 @@
           });
         }
         updateAuthUI();
+
+        // Jalankan pengecekan pengingat latihan mingguan saat aplikasi dimuat dan setiap 60 detik
+        setTimeout(() => runScheduledWeeklyReminderIfNeeded(false), 1500);
+        clearInterval(reminderIntervalId);
+        reminderIntervalId = setInterval(() => runScheduledWeeklyReminderIfNeeded(false), 60000);
       });
     })();
   </script>
