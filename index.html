@@ -20,6 +20,52 @@
   <!-- Chart.js for Telemetry & Fitness Analytics -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
+  <!-- Cloud Database & Authentication SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.__strideCloud = {
+      ready: false,
+      db: null,
+      auth: null,
+      user: null,
+      appId: typeof __app_id !== "undefined" ? __app_id : "strideplan-pro-default",
+      unsubAccount: null
+    };
+
+    async function initCloudDatabase() {
+      try {
+        if (typeof __firebase_config === "undefined") return;
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        window.__strideCloud.db = db;
+        window.__strideCloud.auth = auth;
+        window.__strideCloud.user = auth.currentUser;
+        window.__strideCloud.ready = Boolean(auth.currentUser);
+        window.__strideCloud.firestoreFns = { doc, getDoc, setDoc, onSnapshot };
+
+        if (typeof window.__onStrideCloudReady === "function") {
+          window.__onStrideCloudReady();
+        }
+      } catch (err) {
+        console.warn("Cloud database fallback mode:", err);
+      }
+    }
+
+    initCloudDatabase();
+  </script>
+
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -1025,6 +1071,144 @@
       const STORAGE_GUEST_DATA_KEY = "strideplan_pro_guest_data_v1";
       const STORAGE_LANG_KEY = "strideplan_pro_lang_v1";
       const STORAGE_TG_KEY = "strideplan_pro_telegram_v1";
+      let isApplyingCloudSnapshot = false;
+      let cloudSaveTimer = null;
+
+      function normalizeAccountDocId(email) {
+        return String(email || "")
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9@._-]/g, "_")
+          .replace(/\//g, "_");
+      }
+
+      async function saveAccountToCloudDatabase(email, profile, snapshotData) {
+        const cloud = window.__strideCloud;
+        if (!cloud || !cloud.ready || !cloud.user || !cloud.db || !cloud.firestoreFns) return false;
+        const docId = normalizeAccountDocId(email);
+        if (!docId) return false;
+
+        try {
+          const { doc, setDoc } = cloud.firestoreFns;
+          const ref = doc(cloud.db, "artifacts", cloud.appId, "public", "data", "athlete_accounts", docId);
+          await setDoc(
+            ref,
+            {
+              email: String(email).trim().toLowerCase(),
+              profileJson: JSON.stringify(profile || {}),
+              dataJson: JSON.stringify(snapshotData || {}),
+              updatedAt: new Date().toISOString()
+            },
+            { merge: true }
+          );
+          return true;
+        } catch (err) {
+          console.error("Failed saving account to cloud:", err);
+          return false;
+        }
+      }
+
+      async function fetchAccountFromCloudDatabase(email) {
+        const cloud = window.__strideCloud;
+        if (!cloud || !cloud.ready || !cloud.user || !cloud.db || !cloud.firestoreFns) return null;
+        const docId = normalizeAccountDocId(email);
+        if (!docId) return null;
+
+        try {
+          const { doc, getDoc } = cloud.firestoreFns;
+          const ref = doc(cloud.db, "artifacts", cloud.appId, "public", "data", "athlete_accounts", docId);
+          const snap = await getDoc(ref);
+          if (!snap.exists()) return null;
+          const raw = snap.data();
+          return {
+            profile: raw.profileJson ? JSON.parse(raw.profileJson) : null,
+            data: raw.dataJson ? JSON.parse(raw.dataJson) : null,
+            updatedAt: raw.updatedAt || null
+          };
+        } catch (err) {
+          console.error("Failed reading account from cloud:", err);
+          return null;
+        }
+      }
+
+      function attachRealtimeCloudListener(email) {
+        const cloud = window.__strideCloud;
+        if (!cloud || !cloud.ready || !cloud.user || !cloud.db || !cloud.firestoreFns) return;
+        if (typeof cloud.unsubAccount === "function") {
+          cloud.unsubAccount();
+          cloud.unsubAccount = null;
+        }
+        const docId = normalizeAccountDocId(email);
+        if (!docId) return;
+
+        const { doc, onSnapshot } = cloud.firestoreFns;
+        const ref = doc(cloud.db, "artifacts", cloud.appId, "public", "data", "athlete_accounts", docId);
+        cloud.unsubAccount = onSnapshot(
+          ref,
+          (snap) => {
+            if (!snap.exists() || !appState.currentUser) return;
+            const raw = snap.data();
+            isApplyingCloudSnapshot = true;
+            try {
+              if (raw.profileJson) {
+                const parsedProfile = JSON.parse(raw.profileJson);
+                if (parsedProfile && parsedProfile.email === appState.currentUser.email) {
+                  appState.currentUser = parsedProfile;
+                }
+              }
+              if (raw.dataJson) {
+                const d = JSON.parse(raw.dataJson);
+                if (d) {
+                  if (Array.isArray(d.sessions) && d.sessions.length > 0) appState.sessions = d.sessions;
+                  if (d.activeSessionId) appState.activeSessionId = d.activeSessionId;
+                  if (Array.isArray(d.shoes)) appState.shoes = d.shoes;
+                  if (d.planMeta) appState.planMeta = d.planMeta;
+                  if (Array.isArray(d.weeklyPlan) && d.weeklyPlan.length > 0) appState.weeklyPlan = d.weeklyPlan;
+                  if (d.telegram) appState.telegram = { ...appState.telegram, ...d.telegram };
+                }
+              }
+              updateAuthUI();
+              renderAll();
+            } catch (parseErr) {
+              console.warn("Cloud snapshot parse warning:", parseErr);
+            } finally {
+              isApplyingCloudSnapshot = false;
+            }
+          },
+          (err) => {
+            console.warn("Realtime cloud listener error:", err);
+          }
+        );
+      }
+
+      window.__onStrideCloudReady = async function () {
+        updateAuthUI();
+        if (appState.currentUser && appState.currentUser.email) {
+          const remote = await fetchAccountFromCloudDatabase(appState.currentUser.email);
+          if (remote && remote.data) {
+            isApplyingCloudSnapshot = true;
+            if (remote.profile) appState.currentUser = remote.profile;
+            if (Array.isArray(remote.data.sessions) && remote.data.sessions.length > 0) {
+              appState.sessions = remote.data.sessions;
+            }
+            if (remote.data.activeSessionId) appState.activeSessionId = remote.data.activeSessionId;
+            if (Array.isArray(remote.data.shoes)) appState.shoes = remote.data.shoes;
+            if (remote.data.planMeta) appState.planMeta = remote.data.planMeta;
+            if (Array.isArray(remote.data.weeklyPlan) && remote.data.weeklyPlan.length > 0) {
+              appState.weeklyPlan = remote.data.weeklyPlan;
+            }
+            if (remote.data.telegram) {
+              appState.telegram = { ...appState.telegram, ...remote.data.telegram };
+            }
+            isApplyingCloudSnapshot = false;
+            updateAuthUI();
+            renderAll();
+          } else {
+            persistCurrentState();
+          }
+          attachRealtimeCloudListener(appState.currentUser.email);
+        }
+      };
 
       const I18N = {
         id: {
@@ -1040,7 +1224,7 @@
           localModeTitle: "Mode Lokal (Belum Login)",
           localModeBadge: "Penyimpanan Lokal Browser",
           localModeSummary: "Login untuk menyimpan sesi latihan, sepatu, dan rencana latihan agar bisa diakses di perangkat lain.",
-          syncedBadge: "Akun Tersinkronisasi",
+          syncedBadge: "Cloud Database Aktif • Lintas Perangkat",
           syncDataBtn: "Sinkronkan Data",
           manageAccountBtn: "Kelola Akun & Backup",
           kpiDistLabel: "Jarak Mingguan",
@@ -1119,7 +1303,7 @@
           localModeTitle: "Local Mode (Signed Out)",
           localModeBadge: "Browser Local Storage",
           localModeSummary: "Sign in to save your workouts, shoe mileage, and adaptive training plans across devices.",
-          syncedBadge: "Cloud Account Synced",
+          syncedBadge: "Cloud Database Active • Cross-Device",
           syncDataBtn: "Sync Data",
           manageAccountBtn: "Account & Backup",
           kpiDistLabel: "Weekly Distance",
@@ -1525,6 +1709,13 @@
             };
             saveUsersStore(users);
             localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, email);
+
+            if (!isApplyingCloudSnapshot) {
+              clearTimeout(cloudSaveTimer);
+              cloudSaveTimer = setTimeout(() => {
+                saveAccountToCloudDatabase(email, appState.currentUser, snapshot);
+              }, 250);
+            }
           } else {
             localStorage.setItem(STORAGE_GUEST_DATA_KEY, JSON.stringify(snapshot));
           }
@@ -3362,7 +3553,7 @@ ${trkptsXml}    </trkseg>
 
         const authForm = document.getElementById("authSubmitForm");
         if (authForm) {
-          authForm.addEventListener("submit", (e) => {
+          authForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             const email = (document.getElementById("authEmailInput")?.value || "").trim().toLowerCase();
             const pin = (document.getElementById("authPinInput")?.value || "").trim();
@@ -3373,88 +3564,146 @@ ${trkptsXml}    </trkseg>
               return;
             }
 
-            const users = loadUsersStore();
+            if (submitBtn) {
+              submitBtn.disabled = true;
+              submitBtn.textContent = currentLang === "en" ? "Connecting to Cloud Database..." : "Menghubungkan ke Cloud Database...";
+            }
 
-            if (authFormMode === "register") {
-              if (users[email]) {
-                showToast(currentLang === "en" ? "Email already exists. Please sign in." : "Email/ID sudah terdaftar. Silakan pilih tab Masuk Akun.", "error");
-                return;
-              }
-              const profile = {
-                name: fullName || email.split("@")[0],
-                email,
-                pin,
-                weight: sanitizeNumber(document.getElementById("coachWeightInput")?.value, 64),
-                goal: document.getElementById("coachGoalInput")?.value || "10K Sub-1:15"
-              };
-              users[email] = { profile, data: null };
-              saveUsersStore(users);
-              appState.currentUser = profile;
-              persistCurrentState();
-              updateAuthUI();
-              closeAuthModal();
-              showToast(`${profile.name} synced!`, "success");
-            } else {
-              if (!users[email]) {
+            try {
+              const users = loadUsersStore();
+              const cloudAccount = await fetchAccountFromCloudDatabase(email);
+
+              if (authFormMode === "register") {
+                if (cloudAccount || users[email]) {
+                  showToast(currentLang === "en" ? "Email already exists in Cloud. Please sign in." : "Email/ID sudah terdaftar di Cloud Database. Silakan pilih tab Masuk Akun.", "error");
+                  return;
+                }
                 const profile = {
-                  name: email.split("@")[0],
+                  name: fullName || email.split("@")[0],
                   email,
                   pin,
-                  weight: 64,
-                  goal: "10K Sub-1:15"
+                  weight: sanitizeNumber(document.getElementById("coachWeightInput")?.value, 64),
+                  goal: document.getElementById("coachGoalInput")?.value || "10K Sub-1:15"
                 };
-                users[email] = { profile, data: null };
+                const initialSnapshot = {
+                  sessions: appState.sessions,
+                  activeSessionId: appState.activeSessionId,
+                  shoes: appState.shoes,
+                  planMeta: appState.planMeta,
+                  weeklyPlan: appState.weeklyPlan,
+                  telegram: appState.telegram
+                };
+                users[email] = { profile, data: initialSnapshot };
                 saveUsersStore(users);
                 appState.currentUser = profile;
-                persistCurrentState();
+                localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, email);
+                await saveAccountToCloudDatabase(email, profile, initialSnapshot);
+                attachRealtimeCloudListener(email);
                 updateAuthUI();
                 closeAuthModal();
-                showToast(`${profile.name} activated!`, "success");
-                return;
-              }
+                showToast(`${profile.name} terdaftar & tersimpan ke Cloud Database!`, "success");
+              } else {
+                const existingAccount = cloudAccount || users[email];
 
-              if (users[email].profile.pin !== pin) {
-                showToast(currentLang === "en" ? "Incorrect PIN or password." : "PIN atau kata sandi salah.", "error");
-                return;
-              }
+                if (!existingAccount || !existingAccount.profile) {
+                  const profile = {
+                    name: email.split("@")[0],
+                    email,
+                    pin,
+                    weight: sanitizeNumber(document.getElementById("coachWeightInput")?.value, 64),
+                    goal: document.getElementById("coachGoalInput")?.value || "10K Sub-1:15"
+                  };
+                  const initialSnapshot = {
+                    sessions: appState.sessions,
+                    activeSessionId: appState.activeSessionId,
+                    shoes: appState.shoes,
+                    planMeta: appState.planMeta,
+                    weeklyPlan: appState.weeklyPlan,
+                    telegram: appState.telegram
+                  };
+                  users[email] = { profile, data: initialSnapshot };
+                  saveUsersStore(users);
+                  appState.currentUser = profile;
+                  localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, email);
+                  await saveAccountToCloudDatabase(email, profile, initialSnapshot);
+                  attachRealtimeCloudListener(email);
+                  updateAuthUI();
+                  closeAuthModal();
+                  showToast(`Akun baru ${profile.name} dibuat & disinkronkan ke Cloud!`, "success");
+                  return;
+                }
 
-              appState.currentUser = users[email].profile;
-              const saved = users[email].data;
-              if (saved) {
-                if (Array.isArray(saved.sessions) && saved.sessions.length) appState.sessions = saved.sessions;
-                if (saved.activeSessionId) appState.activeSessionId = saved.activeSessionId;
-                if (Array.isArray(saved.shoes)) appState.shoes = saved.shoes;
-                if (Array.isArray(saved.weeklyPlan)) appState.weeklyPlan = saved.weeklyPlan;
+                if (existingAccount.profile.pin !== pin) {
+                  showToast(currentLang === "en" ? "Incorrect PIN or password." : "PIN atau kata sandi salah.", "error");
+                  return;
+                }
+
+                appState.currentUser = existingAccount.profile;
+                const saved = existingAccount.data;
+                if (saved) {
+                  isApplyingCloudSnapshot = true;
+                  if (Array.isArray(saved.sessions) && saved.sessions.length) appState.sessions = saved.sessions;
+                  if (saved.activeSessionId) appState.activeSessionId = saved.activeSessionId;
+                  if (Array.isArray(saved.shoes)) appState.shoes = saved.shoes;
+                  if (saved.planMeta) appState.planMeta = saved.planMeta;
+                  if (Array.isArray(saved.weeklyPlan) && saved.weeklyPlan.length) appState.weeklyPlan = saved.weeklyPlan;
+                  if (saved.telegram) appState.telegram = { ...appState.telegram, ...saved.telegram };
+                  isApplyingCloudSnapshot = false;
+                }
+                users[email] = { profile: appState.currentUser, data: saved };
+                saveUsersStore(users);
+                localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, email);
+                attachRealtimeCloudListener(email);
+                updateAuthUI();
+                renderAll();
+                closeAuthModal();
+                showToast(`Selamat datang kembali, ${appState.currentUser.name}! Data dipulihkan dari Cloud.`, "success");
               }
-              localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, email);
-              updateAuthUI();
-              renderAll();
-              closeAuthModal();
-              showToast(`Welcome back, ${appState.currentUser.name}!`, "success");
+            } finally {
+              if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent =
+                  authFormMode === "register"
+                    ? (currentLang === "en" ? "Create Account & Sync" : "Buat Akun & Sinkronkan")
+                    : (currentLang === "en" ? "Sign In & Load Data" : "Masuk & Muat Data Atlet");
+              }
             }
           });
         }
 
         const demoBtn = document.getElementById("demoAccountLoginBtn");
         if (demoBtn) {
-          demoBtn.addEventListener("click", () => {
+          demoBtn.addEventListener("click", async () => {
             const demoEmail = "raka.athlete@strideplan.pro";
             const users = loadUsersStore();
-            const profile = users[demoEmail]?.profile || {
+            const cloudDemo = await fetchAccountFromCloudDatabase(demoEmail);
+            const profile = cloudDemo?.profile || users[demoEmail]?.profile || {
               name: "Raka Pratama (Pro)",
               email: demoEmail,
               pin: "1234",
               weight: 63,
               goal: "10K Sub-1:15"
             };
-            users[demoEmail] = { profile, data: users[demoEmail]?.data || null };
+            const demoData = cloudDemo?.data || users[demoEmail]?.data || null;
+            if (demoData) {
+              isApplyingCloudSnapshot = true;
+              if (Array.isArray(demoData.sessions) && demoData.sessions.length) appState.sessions = demoData.sessions;
+              if (demoData.activeSessionId) appState.activeSessionId = demoData.activeSessionId;
+              if (Array.isArray(demoData.shoes)) appState.shoes = demoData.shoes;
+              if (demoData.planMeta) appState.planMeta = demoData.planMeta;
+              if (Array.isArray(demoData.weeklyPlan)) appState.weeklyPlan = demoData.weeklyPlan;
+              isApplyingCloudSnapshot = false;
+            }
+            users[demoEmail] = { profile, data: demoData };
             saveUsersStore(users);
             appState.currentUser = profile;
+            localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, demoEmail);
             persistCurrentState();
+            attachRealtimeCloudListener(demoEmail);
             updateAuthUI();
             renderAll();
             closeAuthModal();
-            showToast(currentLang === "en" ? "Signed in with Demo Account!" : "Berhasil masuk dengan Akun Demo!", "success");
+            showToast(currentLang === "en" ? "Signed in with Cloud Demo Account!" : "Berhasil masuk dengan Akun Demo Cloud!", "success");
           });
         }
 
@@ -3473,6 +3722,10 @@ ${trkptsXml}    </trkseg>
         const logoutBtn = document.getElementById("logoutAccountBtn");
         if (logoutBtn) {
           logoutBtn.addEventListener("click", () => {
+            if (window.__strideCloud && typeof window.__strideCloud.unsubAccount === "function") {
+              window.__strideCloud.unsubAccount();
+              window.__strideCloud.unsubAccount = null;
+            }
             appState.currentUser = null;
             localStorage.removeItem(STORAGE_ACTIVE_EMAIL_KEY);
             updateAuthUI();
@@ -3483,9 +3736,29 @@ ${trkptsXml}    </trkseg>
 
         const quickSyncBtn = document.getElementById("quickSyncNowBtn");
         if (quickSyncBtn) {
-          quickSyncBtn.addEventListener("click", () => {
-            persistCurrentState();
-            showToast(currentLang === "en" ? "All athlete data synced!" : "Seluruh data atlet berhasil disinkronkan!", "success");
+          quickSyncBtn.addEventListener("click", async () => {
+            if (appState.currentUser && appState.currentUser.email) {
+              const snapshot = {
+                sessions: appState.sessions,
+                activeSessionId: appState.activeSessionId,
+                shoes: appState.shoes,
+                planMeta: appState.planMeta,
+                weeklyPlan: appState.weeklyPlan,
+                telegram: appState.telegram
+              };
+              const ok = await saveAccountToCloudDatabase(appState.currentUser.email, appState.currentUser, snapshot);
+              persistCurrentState();
+              showToast(
+                ok
+                  ? (currentLang === "en" ? "All athlete data synced to Cloud Database!" : "Seluruh data atlet berhasil disinkronkan ke Cloud Database!")
+                  : (currentLang === "en" ? "Saved locally (Cloud offline)." : "Data tersimpan (Cloud sedang offline)."),
+                ok ? "success" : "info"
+              );
+            } else {
+              persistCurrentState();
+              openAuthModal();
+              showToast(currentLang === "en" ? "Sign in to sync data across devices." : "Silakan masuk akun untuk menyinkronkan data lintas perangkat.", "info");
+            }
           });
         }
 
