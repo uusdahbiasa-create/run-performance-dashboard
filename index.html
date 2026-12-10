@@ -186,7 +186,7 @@
         </div>
       </div>
 
-      <!-- Sub-Menu Tab Navigation Bar (Prevents excessive vertical scrolling) -->
+      <!-- Sub-Menu Tab Navigation Bar -->
       <nav aria-label="Dashboard Tabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-1 border-t border-slate-800/70">
         <button type="button" data-tab="overview" class="nav-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-bold cursor-pointer transition">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -215,6 +215,13 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
           </svg>
           <span data-i18n="tabCoach">AI Coach &amp; Jadwal Latihan</span>
+        </button>
+
+        <button type="button" data-tab="telegram" class="nav-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-semibold cursor-pointer transition">
+          <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+          <span data-i18n="tabTelegram">Telegram Bot Bridge</span>
         </button>
 
         <button type="button" data-tab="all" class="nav-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-semibold cursor-pointer transition">
@@ -695,6 +702,111 @@
       </div>
     </div>
 
+    <!-- TAB GROUP 5: TELEGRAM BOT BRIDGE -->
+    <div id="panel-telegram" class="tab-section hidden space-y-6">
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Telegram Bot Credentials & Quick Setup -->
+        <div class="lg:col-span-5 rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-white">Telegram Bot Bridge</h3>
+                <p data-i18n="tgSubtitle" class="text-xs text-slate-400">Kirim laporan GPX &amp; jadwal latihan langsung ke chat Telegram</p>
+              </div>
+            </div>
+            <span id="tgConnectionBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
+              Siap Konfigurasi
+            </span>
+          </div>
+
+          <form id="telegramConfigForm" class="space-y-3 text-xs">
+            <div>
+              <label data-i18n="tgTokenLabel" class="block text-slate-300 font-semibold mb-1">Bot Token (@BotFather)</label>
+              <input
+                id="tgBotTokenInput"
+                type="password"
+                placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
+                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div>
+              <label data-i18n="tgChatIdLabel" class="block text-slate-300 font-semibold mb-1">Telegram Chat ID / Channel ID</label>
+              <input
+                id="tgChatIdInput"
+                type="text"
+                placeholder="Contoh: 987654321 atau @channel_lari"
+                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+              <span data-i18n="tgAutoSyncLabel" class="text-slate-300">Otomatis kirim ringkasan saat import GPX</span>
+              <input id="tgAutoSendToggle" type="checkbox" class="w-4 h-4 accent-sky-500 cursor-pointer" />
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="submit" data-i18n="tgSaveBtn" class="flex-1 py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold cursor-pointer transition">
+                Simpan Konfigurasi Bot
+              </button>
+              <button type="button" id="tgTestPingBtn" data-i18n="tgTestBtn" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-bold cursor-pointer transition">
+                Tes Koneksi
+              </button>
+            </div>
+          </form>
+
+          <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] text-slate-400 space-y-1">
+            <div class="font-bold text-slate-200">Cara Mendapatkan Token &amp; Chat ID:</div>
+            <p>1. Buka <span class="text-sky-400 font-mono">@BotFather</span> di Telegram lalu ketik <span class="font-mono text-slate-200">/newbot</span> untuk memperoleh Token.</p>
+            <p>2. Kirim pesan pertama ke bot Anda, lalu cek <span class="text-sky-400 font-mono">@userinfobot</span> untuk menyalin Chat ID Anda.</p>
+          </div>
+        </div>
+
+        <!-- Right: Message Composer & Live Payload Preview -->
+        <div class="lg:col-span-7 rounded-2xl bg-slate-900/90 border border-slate-800 p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 data-i18n="tgComposerTitle" class="text-sm font-bold text-white">Kirim Laporan Telemetri &amp; Jadwal Latihan</h4>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                <button type="button" id="tgFillSessionBtn" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold cursor-pointer">
+                  + Ringkasan Aktivitas Aktif
+                </button>
+                <button type="button" id="tgFillPlanBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-semibold cursor-pointer">
+                  + Jadwal Latihan Minggu Ini
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              id="tgMessageTextarea"
+              rows="8"
+              class="w-full p-3.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-slate-200 leading-relaxed focus:outline-none focus:border-sky-500"
+            ></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+            <span id="tgLastSentStatus" class="text-[11px] text-slate-400">Belum ada pesan terkirim pada sesi ini.</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="tgCopyTextBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
+                Salin Teks
+              </button>
+              <button type="button" id="tgSendNowBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-sky-500/20 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+                <span data-i18n="tgSendNowBtn">Kirim ke Telegram</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
   </main>
 
   <!-- Account Login & Cross-Device Cloud Sync Modal -->
@@ -742,7 +854,23 @@
 
             <div>
               <label data-i18n="pinLabel" class="block text-slate-300 font-semibold mb-1">PIN / Kata Sandi</label>
-              <input id="authPinInput" type="password" required placeholder="Masukkan PIN atau sandi (min. 4 karakter)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+              <div class="relative">
+                <input id="authPinInput" type="password" required placeholder="Masukkan PIN atau sandi (min. 4 karakter)" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+                <button
+                  type="button"
+                  id="toggleAuthPinVisibilityBtn"
+                  aria-label="Tampilkan atau sembunyikan kata sandi"
+                  class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-emerald-300 cursor-pointer"
+                >
+                  <svg id="eyeIconShow" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  <svg id="eyeIconHide" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
             <button id="authPrimarySubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition cursor-pointer">
@@ -896,6 +1024,7 @@
       const STORAGE_ACTIVE_EMAIL_KEY = "strideplan_pro_active_email_v1";
       const STORAGE_GUEST_DATA_KEY = "strideplan_pro_guest_data_v1";
       const STORAGE_LANG_KEY = "strideplan_pro_lang_v1";
+      const STORAGE_TG_KEY = "strideplan_pro_telegram_v1";
 
       const I18N = {
         id: {
@@ -906,6 +1035,7 @@
           tabTelemetry: "Telemetri & Peta Rute",
           tabStudio: "Strava GPX Studio",
           tabCoach: "AI Coach & Jadwal Latihan",
+          tabTelegram: "Telegram Bot Bridge",
           tabAll: "Tampilkan Semua",
           localModeTitle: "Mode Lokal (Belum Login)",
           localModeBadge: "Penyimpanan Lokal Browser",
@@ -951,6 +1081,14 @@
           sendBtn: "Kirim",
           weeklyPlanTitle: "Jadwal Latihan Adaptif Mingguan",
           syncPlanBtn: "Sinkronkan Plan",
+          tgSubtitle: "Kirim laporan GPX & jadwal latihan langsung ke chat Telegram",
+          tgTokenLabel: "Bot Token (@BotFather)",
+          tgChatIdLabel: "Telegram Chat ID / Channel ID",
+          tgAutoSyncLabel: "Otomatis kirim ringkasan saat import GPX",
+          tgSaveBtn: "Simpan Konfigurasi Bot",
+          tgTestBtn: "Tes Koneksi",
+          tgComposerTitle: "Kirim Laporan Telemetri & Jadwal Latihan",
+          tgSendNowBtn: "Kirim ke Telegram",
           authModalTitle: "Akun Atlet & Sinkronisasi Lintas Perangkat",
           authModalSub: "Simpan riwayat latihan, sepatu, dan rencana latihan Anda",
           tabLogin: "Masuk Akun",
@@ -976,6 +1114,7 @@
           tabTelemetry: "Telemetry & Route Map",
           tabStudio: "Strava GPX Studio",
           tabCoach: "AI Coach & Training Plan",
+          tabTelegram: "Telegram Bot Bridge",
           tabAll: "Show All",
           localModeTitle: "Local Mode (Signed Out)",
           localModeBadge: "Browser Local Storage",
@@ -1021,6 +1160,14 @@
           sendBtn: "Send",
           weeklyPlanTitle: "Adaptive Weekly Training Schedule",
           syncPlanBtn: "Sync Plan",
+          tgSubtitle: "Send GPX telemetry & training plans directly to Telegram chat",
+          tgTokenLabel: "Bot Token (@BotFather)",
+          tgChatIdLabel: "Telegram Chat ID / Channel ID",
+          tgAutoSyncLabel: "Auto-send summary when importing GPX",
+          tgSaveBtn: "Save Bot Config",
+          tgTestBtn: "Test Connection",
+          tgComposerTitle: "Send Telemetry & Training Plan Report",
+          tgSendNowBtn: "Send to Telegram",
           authModalTitle: "Athlete Account & Cross-Device Sync",
           authModalSub: "Preserve your training sessions, shoes, and plans anywhere",
           tabLogin: "Sign In",
@@ -1090,7 +1237,7 @@
 
       function switchTab(tabName) {
         activeTab = tabName || "overview";
-        const sections = ["overview", "telemetry", "studio", "coach"];
+        const sections = ["overview", "telemetry", "studio", "coach", "telegram"];
 
         sections.forEach((sec) => {
           const panel = document.getElementById(`panel-${sec}`);
@@ -1121,9 +1268,8 @@
       }
 
       function buildDefaultSessions() {
-        // Gunakan tanggal dalam minggu berjalan (mulai Senin) agar perhitungan jarak mingguan akurat
         const now = new Date();
-        const dayOfWeek = now.getDay(); // 0 = Minggu, 1 = Senin ...
+        const dayOfWeek = now.getDay();
         const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
         const mondayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
         const formatShortIdDate = (d) =>
@@ -1279,6 +1425,7 @@
         shoes: buildDefaultShoes(),
         planMeta: { goal: "10K Sub-1:15", freq: 3, totalWeeks: 8, currentWeek: 1 },
         weeklyPlan: [],
+        telegram: { botToken: "", chatId: "", autoSendOnImport: false },
         chatMessages: [
           {
             role: "coach",
@@ -1364,9 +1511,11 @@
           activeSessionId: appState.activeSessionId,
           shoes: appState.shoes,
           planMeta: appState.planMeta,
-          weeklyPlan: appState.weeklyPlan
+          weeklyPlan: appState.weeklyPlan,
+          telegram: appState.telegram
         };
         try {
+          localStorage.setItem(STORAGE_TG_KEY, JSON.stringify(appState.telegram));
           if (appState.currentUser && appState.currentUser.email) {
             const users = loadUsersStore();
             const email = appState.currentUser.email;
@@ -1386,6 +1535,14 @@
         try {
           const savedLang = localStorage.getItem(STORAGE_LANG_KEY);
           if (savedLang === "en" || savedLang === "id") currentLang = savedLang;
+
+          const savedTg = localStorage.getItem(STORAGE_TG_KEY);
+          if (savedTg) {
+            const parsedTg = JSON.parse(savedTg);
+            if (parsedTg && typeof parsedTg === "object") {
+              appState.telegram = { ...appState.telegram, ...parsedTg };
+            }
+          }
 
           const activeEmail = localStorage.getItem(STORAGE_ACTIVE_EMAIL_KEY);
           const users = loadUsersStore();
@@ -1414,6 +1571,9 @@
             }
             if (Array.isArray(loadedData.weeklyPlan) && loadedData.weeklyPlan.length > 0) {
               appState.weeklyPlan = loadedData.weeklyPlan;
+            }
+            if (loadedData.telegram) {
+              appState.telegram = { ...appState.telegram, ...loadedData.telegram };
             }
           }
 
@@ -1503,10 +1663,9 @@
         return Number((base + loggedFromActivities).toFixed(1));
       }
 
-      // Menghitung awal minggu saat ini pada hari Senin pukul 00:00:00.000 waktu lokal
       function getCurrentWeekStartMondayMs(referenceMs = Date.now()) {
         const refDate = new Date(referenceMs);
-        const day = refDate.getDay(); // 0 = Minggu, 1 = Senin ... 6 = Sabtu
+        const day = refDate.getDay();
         const diffToMonday = day === 0 ? -6 : 1 - day;
         return new Date(
           refDate.getFullYear(),
@@ -1519,7 +1678,6 @@
         ).getTime();
       }
 
-      // Memperbarui KPI Jarak Mingguan berdasarkan file lari yang diupload pada minggu berjalan (mulai Senin)
       function renderWeeklyDistanceKpi() {
         const distEl = document.getElementById("kpiWeeklyDistance");
         const elevEl = document.getElementById("kpiWeeklyElevation");
@@ -1528,8 +1686,6 @@
         const weekStartMs = getCurrentWeekStartMondayMs();
         const uploadedSessions = appState.sessions.filter((s) => Boolean(s.isUploaded));
 
-        // Jika pengguna belum mengupload file aktivitas sama sekali, tetap tampilkan total sesi default minggu ini
-        // Begitu pengguna mengupload file, Jarak Mingguan menjadi akumulasi file yang diupload pada minggu berjalan (mulai Senin)
         const targetSessions =
           uploadedSessions.length > 0
             ? uploadedSessions.filter((s) => {
@@ -1799,7 +1955,6 @@
           totalElevationGain += elev;
           weightedPaceSecSum += spk * dist;
 
-          // Klasifikasi intensitas berdasarkan detak jantung rata-rata & pace
           if (hr <= 154 || spk >= 345) {
             lowIntensityDistKm += dist;
           } else {
@@ -1816,13 +1971,11 @@
           latestDur > 0 ? latestDur / latestDist : avgSecPerKm
         );
 
-        // Estimasi VO2 Max (formula berbasis kecepatan lari / Jack Daniels-inspired)
         const speedMetersPerMin = 1000 / Math.max(2.5, latestSecPerKm / 60);
         const rawVo2 = -4.6 + 0.182258 * speedMetersPerMin + 0.000104 * speedMetersPerMin * speedMetersPerMin;
         const distFactor = Math.min(1.06, 0.94 + Math.log10(1 + latestDist) * 0.12);
         const vo2Max = Number(Math.max(25, Math.min(82, rawVo2 * distFactor)).toFixed(1));
 
-        // Proyeksi waktu lomba berdasarkan data aktual & Riegel fatigue exponent (1.06)
         const refDistanceKm = Math.max(1.0, latestDist);
         const refTotalSec = latestSecPerKm * refDistanceKm;
         const riegelFactor = (targetKm) => Math.pow(targetKm / refDistanceKm, 1.06);
@@ -1832,11 +1985,9 @@
         const paceHmSec = refTotalSec * riegelFactor(21.0975);
         const paceFmSec = refTotalSec * riegelFactor(42.195);
 
-        // Proyeksi latihan berikutnya (+10% jarak progresif & efisiensi pace -1.5%)
         const nextTargetKm = Number((latestDist * 1.1).toFixed(2));
         const projectedPaceNextSec = Math.max(180, latestSecPerKm * 0.985);
 
-        // Perhitungan CTL (42-day), ATL (7-day), dan TSB (CTL - ATL) dari beban sesi aktual
         const sessionLoads = sessions.map((s) => {
           const d = Math.max(0, sanitizeNumber(s.distanceKm, 0));
           const hr = sanitizeNumber(s.avgHr, 150);
@@ -1889,8 +2040,6 @@
           if (el) el.textContent = val;
         };
 
-        setText("kpiWeeklyDistance", `${stats.totalDistanceKm.toFixed(2)} km`);
-        setText("kpiWeeklyElevation", `${currentLang === "en" ? "Elevation" : "Elevasi"}: +${stats.totalElevationGain} m`);
         setText("kpiCtlAtl", `${stats.ctl} / ${stats.atl}`);
 
         const tsbSign = stats.tsb >= 0 ? `+${stats.tsb}` : `${stats.tsb}`;
@@ -1930,8 +2079,8 @@
         const predSub = document.getElementById("racePredSubtitleDynamic");
         if (predSub && latestSession) {
           predSub.textContent = currentLang === "en"
-            ? `Based on ${sessions.length} uploaded session(s) • Latest: ${latestSession.distanceKm.toFixed(2)} km @ ${latestSession.pace}`
-            : `Berdasarkan ${sessions.length} aktivitas terunggah • Terakhir: ${latestSession.distanceKm.toFixed(2)} km @ ${latestSession.pace}`;
+            ? `Based on ${sessions.length} session(s) • Latest: ${latestSession.distanceKm.toFixed(2)} km @ ${latestSession.pace}`
+            : `Berdasarkan ${sessions.length} aktivitas • Terakhir: ${latestSession.distanceKm.toFixed(2)} km @ ${latestSession.pace}`;
         }
 
         const nextProjBox = document.getElementById("nextProjectionBox");
@@ -2141,6 +2290,8 @@
               }
               persistCurrentState();
               renderWeeklyDistanceKpi();
+              recomputeOverviewAndProjections();
+              renderFitnessTrendChart();
               renderShoesList();
               renderSessionsList();
               renderActiveSessionDetail();
@@ -2878,6 +3029,103 @@ ${trkptsXml}    </trkseg>
         });
       }
 
+      // =========================================================================
+      // 8. TELEGRAM BOT BRIDGE MODULE
+      // =========================================================================
+      function buildTelegramSessionReportText() {
+        const sess = appState.sessions.find((s) => s.id === appState.activeSessionId) || appState.sessions[0];
+        if (!sess) return "STRIDE//PLAN PRO: Belum ada aktivitas tercatat.";
+        const shoe = appState.shoes.find((sh) => sh.id === sess.shoeId);
+        return [
+          `🏃‍♂️ STRIDE//PLAN PRO — LAPORAN AKTIVITAS`,
+          `📌 Judul: ${sess.title}`,
+          `📅 Tanggal: ${sess.date}`,
+          `📏 Jarak: ${sess.distanceKm.toFixed(2)} km`,
+          `⚡ Avg Pace: ${sess.pace}`,
+          `❤️ Avg HR: ${sess.avgHr} bpm`,
+          `⛰️ Elevasi: +${sess.elevationGain} m`,
+          shoe ? `👟 Sepatu: ${getShoeDisplayName(shoe)} (${computeAccurateShoeKm(shoe)}/${shoe.maxKm} km)` : ``
+        ].filter(Boolean).join("\n");
+      }
+
+      function buildTelegramPlanReportText() {
+        const meta = appState.planMeta || { goal: "10K Sub-1:15", freq: 3, totalWeeks: 8, currentWeek: 1 };
+        const lines = [
+          `📋 STRIDE//PLAN PRO — JADWAL MINGGU ${meta.currentWeek}/${meta.totalWeeks}`,
+          `🎯 Target: ${meta.goal} (${meta.freq}x Lari/Minggu)`,
+          `────────────────────`
+        ];
+        (appState.weeklyPlan || []).forEach((item) => {
+          lines.push(`• ${item.day}: ${item.type} — ${item.detail}`);
+        });
+        return lines.join("\n");
+      }
+
+      function renderTelegramBridge() {
+        const tokenInput = document.getElementById("tgBotTokenInput");
+        const chatInput = document.getElementById("tgChatIdInput");
+        const autoToggle = document.getElementById("tgAutoSendToggle");
+        const badge = document.getElementById("tgConnectionBadge");
+        const textarea = document.getElementById("tgMessageTextarea");
+
+        if (tokenInput) tokenInput.value = appState.telegram.botToken || "";
+        if (chatInput) chatInput.value = appState.telegram.chatId || "";
+        if (autoToggle) autoToggle.checked = Boolean(appState.telegram.autoSendOnImport);
+
+        if (badge) {
+          if (appState.telegram.botToken && appState.telegram.chatId) {
+            badge.textContent = "Bot Terhubung";
+            badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40";
+          } else {
+            badge.textContent = "Siap Konfigurasi";
+            badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700";
+          }
+        }
+
+        if (textarea && !textarea.value.trim()) {
+          textarea.value = buildTelegramSessionReportText();
+        }
+      }
+
+      async function dispatchTelegramMessage(customText = null) {
+        const token = (document.getElementById("tgBotTokenInput")?.value || appState.telegram.botToken || "").trim();
+        const chatId = (document.getElementById("tgChatIdInput")?.value || appState.telegram.chatId || "").trim();
+        const textToSend = (customText !== null ? customText : document.getElementById("tgMessageTextarea")?.value || "").trim();
+        const statusEl = document.getElementById("tgLastSentStatus");
+
+        if (!textToSend) {
+          showToast("Isi pesan Telegram tidak boleh kosong.", "error");
+          return;
+        }
+        if (!token || !chatId) {
+          showToast("Masukkan Bot Token dan Chat ID Telegram terlebih dahulu.", "error");
+          return;
+        }
+
+        try {
+          const url = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`;
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: textToSend
+            })
+          });
+          const data = await response.json();
+          if (data && data.ok) {
+            const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+            if (statusEl) statusEl.textContent = `Terkirim ke Telegram (${chatId}) pada ${timeStr} ✓`;
+            showToast("Pesan berhasil dikirim ke Telegram!", "success");
+          } else {
+            throw new Error(data?.description || "Telegram API error");
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = `Gagal kirim otomatis: ${err.message}. Gunakan tombol Salin Teks jika diblokir jaringan.`;
+          showToast("Gagal mengirim ke Telegram. Periksa Bot Token & Chat ID.", "error");
+        }
+      }
+
       function formatPaceFromSecPerKm(secPerKm) {
         if (!Number.isFinite(secPerKm) || secPerKm <= 0) return "6:00 /km";
         const mins = Math.floor(secPerKm / 60);
@@ -3009,10 +3257,17 @@ ${trkptsXml}    </trkseg>
               appState.activeSessionId = newSess.id;
               persistCurrentState();
               renderWeeklyDistanceKpi();
+              recomputeOverviewAndProjections();
+              renderFitnessTrendChart();
               renderShoesList();
               renderSessionsList();
               renderActiveSessionDetail();
               applyCoachPlanToWeeklySchedule();
+
+              if (appState.telegram.autoSendOnImport && appState.telegram.botToken && appState.telegram.chatId) {
+                dispatchTelegramMessage(buildTelegramSessionReportText());
+              }
+
               if (isInCurrentWeek) {
                 showToast(`Berhasil mengupload "${newSess.title}" (${newSess.distanceKm.toFixed(1)} km) ke minggu ini (mulai Senin).`, "success");
               } else {
@@ -3029,7 +3284,7 @@ ${trkptsXml}    </trkseg>
       }
 
       // =========================================================================
-      // 8. EVENT LISTENERS & BOOTSTRAP
+      // 9. EVENT LISTENERS & BOOTSTRAP
       // =========================================================================
       function bindAllEvents() {
         document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
@@ -3065,6 +3320,20 @@ ${trkptsXml}    </trkseg>
         if (authBackdrop) {
           authBackdrop.addEventListener("click", (e) => {
             if (e.target === authBackdrop) closeAuthModal();
+          });
+        }
+
+        // Toggle password / PIN visibility in Auth Modal
+        const togglePinBtn = document.getElementById("toggleAuthPinVisibilityBtn");
+        const authPinInput = document.getElementById("authPinInput");
+        const eyeShow = document.getElementById("eyeIconShow");
+        const eyeHide = document.getElementById("eyeIconHide");
+        if (togglePinBtn && authPinInput) {
+          togglePinBtn.addEventListener("click", () => {
+            const isHidden = authPinInput.type === "password";
+            authPinInput.type = isHidden ? "text" : "password";
+            if (eyeShow) eyeShow.classList.toggle("hidden", isHidden);
+            if (eyeHide) eyeHide.classList.toggle("hidden", !isHidden);
           });
         }
 
@@ -3232,7 +3501,8 @@ ${trkptsXml}    </trkseg>
                 activeSessionId: appState.activeSessionId,
                 shoes: appState.shoes,
                 planMeta: appState.planMeta,
-                weeklyPlan: appState.weeklyPlan
+                weeklyPlan: appState.weeklyPlan,
+                telegram: appState.telegram
               }
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -3263,6 +3533,7 @@ ${trkptsXml}    </trkseg>
                 if (Array.isArray(d.shoes)) appState.shoes = d.shoes;
                 if (d.planMeta) appState.planMeta = d.planMeta;
                 if (Array.isArray(d.weeklyPlan)) appState.weeklyPlan = d.weeklyPlan;
+                if (d.telegram) appState.telegram = { ...appState.telegram, ...d.telegram };
                 persistCurrentState();
                 renderAll();
                 closeAuthModal();
@@ -3449,6 +3720,55 @@ ${trkptsXml}    </trkseg>
         if (coachFreqSel) coachFreqSel.addEventListener("change", () => applyCoachPlanToWeeklySchedule());
         if (coachWeeksSel) coachWeeksSel.addEventListener("change", () => applyCoachPlanToWeeklySchedule());
 
+        // Telegram Bridge Event Bindings
+        const tgConfigForm = document.getElementById("telegramConfigForm");
+        if (tgConfigForm) {
+          tgConfigForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            appState.telegram.botToken = (document.getElementById("tgBotTokenInput")?.value || "").trim();
+            appState.telegram.chatId = (document.getElementById("tgChatIdInput")?.value || "").trim();
+            appState.telegram.autoSendOnImport = Boolean(document.getElementById("tgAutoSendToggle")?.checked);
+            persistCurrentState();
+            renderTelegramBridge();
+            showToast("Konfigurasi Telegram Bot berhasil disimpan.", "success");
+          });
+        }
+
+        const tgTestBtn = document.getElementById("tgTestPingBtn");
+        if (tgTestBtn) {
+          tgTestBtn.addEventListener("click", () => {
+            dispatchTelegramMessage("✅ STRIDE//PLAN PRO: Koneksi Telegram Bot Bridge aktif!");
+          });
+        }
+
+        const tgFillSessionBtn = document.getElementById("tgFillSessionBtn");
+        const tgFillPlanBtn = document.getElementById("tgFillPlanBtn");
+        const tgMsgArea = document.getElementById("tgMessageTextarea");
+        if (tgFillSessionBtn && tgMsgArea) {
+          tgFillSessionBtn.addEventListener("click", () => {
+            tgMsgArea.value = buildTelegramSessionReportText();
+          });
+        }
+        if (tgFillPlanBtn && tgMsgArea) {
+          tgFillPlanBtn.addEventListener("click", () => {
+            tgMsgArea.value = buildTelegramPlanReportText();
+          });
+        }
+
+        const tgCopyBtn = document.getElementById("tgCopyTextBtn");
+        if (tgCopyBtn && tgMsgArea) {
+          tgCopyBtn.addEventListener("click", () => {
+            tgMsgArea.select();
+            document.execCommand("copy");
+            showToast("Teks laporan berhasil disalin ke clipboard!", "success");
+          });
+        }
+
+        const tgSendNowBtn = document.getElementById("tgSendNowBtn");
+        if (tgSendNowBtn) {
+          tgSendNowBtn.addEventListener("click", () => dispatchTelegramMessage());
+        }
+
         const fileInput = document.getElementById("activityFileInput");
         if (fileInput) {
           fileInput.addEventListener("change", (e) => {
@@ -3461,12 +3781,14 @@ ${trkptsXml}    </trkseg>
 
       function renderAll() {
         renderWeeklyDistanceKpi();
+        recomputeOverviewAndProjections();
         renderFitnessTrendChart();
         renderShoesList();
         renderSessionsList();
         renderActiveSessionDetail();
         renderCoachChat();
         renderWeeklyPlan();
+        renderTelegramBridge();
       }
 
       window.addEventListener("DOMContentLoaded", function () {
