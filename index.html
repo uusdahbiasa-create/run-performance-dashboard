@@ -20,50 +20,24 @@
   <!-- Chart.js for Telemetry & Fitness Analytics -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-  <!-- Cloud Database & Authentication SDK -->
+  <!-- Supabase JS v2 (Auth + PostgreSQL Cloud Sync) -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-    window.__strideCloud = {
-      ready: false,
-      db: null,
-      auth: null,
-      user: null,
-      appId: typeof __app_id !== "undefined" ? __app_id : "strideplan-pro-default",
-      unsubAccount: null
+    window.__createSupabaseClient = function (url, anonKey) {
+      if (!url || !anonKey) return null;
+      return createClient(url, anonKey, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
     };
 
-    async function initCloudDatabase() {
-      try {
-        if (typeof __firebase_config === "undefined") return;
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        window.__strideCloud.db = db;
-        window.__strideCloud.auth = auth;
-        window.__strideCloud.user = auth.currentUser;
-        window.__strideCloud.ready = Boolean(auth.currentUser);
-        window.__strideCloud.firestoreFns = { doc, getDoc, setDoc, onSnapshot };
-
-        if (typeof window.__onStrideCloudReady === "function") {
-          window.__onStrideCloudReady();
-        }
-      } catch (err) {
-        console.warn("Cloud database fallback mode:", err);
-      }
+    if (typeof window.__onSupabaseSdkLoaded === "function") {
+      window.__onSupabaseSdkLoaded();
     }
-
-    initCloudDatabase();
   </script>
 
   <style>
@@ -161,8 +135,10 @@
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 
+  <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[10000] flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- Top Header & Navigation -->
   <header class="sticky top-0 z-50 border-b border-slate-800/90 bg-slate-950/95 backdrop-blur-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-2.5 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -178,7 +154,7 @@
                 STRIDE<span class="text-emerald-400">//</span>PLAN PRO
               </h1>
               <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                ATHLETE DATA
+                SUPABASE SYNC
               </span>
             </div>
             <p data-i18n="headerSubtitle" class="text-xs text-slate-400 hidden sm:block">
@@ -188,6 +164,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <!-- Language Switcher -->
           <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-bold" role="group" aria-label="Language Switcher">
             <button type="button" id="langIdBtn" data-lang="id" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 cursor-pointer transition">
               ID
@@ -197,14 +174,16 @@
             </button>
           </div>
 
+          <!-- Import GPX/TCX -->
           <label for="activityFileInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 transition">
             <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
             </svg>
             <span data-i18n="importBtn">Import GPX/TCX</span>
           </label>
-          <input id="activityFileInput" type="file" accept=".gpx,.tcx,.json" class="hidden" />
+          <input id="activityFileInput" type="file" accept=".gpx,.tcx,.json" multiple class="hidden" />
 
+          <!-- Auth / Sync Trigger -->
           <button
             id="openAuthModalBtn"
             type="button"
@@ -219,6 +198,7 @@
         </div>
       </div>
 
+      <!-- Navigation Tabs -->
       <nav aria-label="Dashboard Tabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-1 border-t border-slate-800/70">
         <button type="button" data-tab="overview" class="nav-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-bold cursor-pointer transition">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -264,6 +244,7 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-6">
+    <!-- Athlete Status & Sync Banner -->
     <section class="rounded-2xl bg-slate-900/85 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div id="athleteAvatarBadge" class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sm font-extrabold text-emerald-400">
@@ -277,7 +258,7 @@
             </span>
           </div>
           <p id="athleteMetaSummary" class="text-xs text-slate-400 mt-0.5">
-            Login untuk menyimpan sesi latihan, sepatu, dan rencana latihan agar bisa diakses di perangkat lain.
+            Login akun Supabase untuk menyimpan &amp; menyinkronkan sesi latihan, sepatu, dan rencana latihan antar perangkat.
           </p>
         </div>
       </div>
@@ -287,7 +268,7 @@
           Sinkronkan Data
         </button>
         <button id="openAccountFromBannerBtn" type="button" data-i18n="manageAccountBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-semibold text-emerald-300 transition cursor-pointer">
-          Kelola Akun &amp; Backup
+          Akun &amp; Supabase
         </button>
       </div>
     </section>
@@ -403,7 +384,7 @@
               <h3 data-i18n="activityHistoryTitle" class="text-base font-bold text-white">Riwayat Aktivitas</h3>
               <p data-i18n="activityHistorySub" class="text-xs text-slate-400">Pilih sesi untuk inspeksi telemetri GPS</p>
             </div>
-            <span id="sessionCountBadge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-mono text-slate-300">3 Sesi</span>
+            <span id="sessionCountBadge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-mono text-slate-300">2 Sesi</span>
           </div>
           <div id="sessionsListContainer" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
         </div>
@@ -790,7 +771,6 @@
             <div class="font-bold text-slate-200">Cara Mendapatkan Token &amp; Chat ID:</div>
             <p>1. Buka <span class="text-sky-400 font-mono">@BotFather</span> di Telegram lalu ketik <span class="font-mono text-slate-200">/newbot</span> untuk memperoleh Token.</p>
             <p>2. Buka bot Anda di Telegram dan kirim pesan <span class="font-mono text-emerald-300">/start</span>, lalu klik tombol <strong class="text-emerald-300">Deteksi ID</strong> di atas.</p>
-            <p class="text-amber-300/90">Catatan ISP Indonesia: Jika koneksi langsung ke api.telegram.org diblokir operator, aktifkan DNS 1.1.1.1 / VPN atau gunakan tombol <strong>Buka App Telegram</strong>.</p>
           </div>
         </div>
 
@@ -837,7 +817,7 @@
     </div>
   </main>
 
-  <!-- Account Login & Cross-Device Cloud Sync Modal -->
+  <!-- Account Login & Supabase Cross-Device Cloud Sync Modal -->
   <div id="authModalBackdrop" class="hidden fixed inset-0 z-[9999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
       <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
@@ -848,8 +828,8 @@
             </svg>
           </div>
           <div>
-            <h3 data-i18n="authModalTitle" class="text-sm font-extrabold text-white">Akun Atlet &amp; Sinkronisasi Lintas Perangkat</h3>
-            <p data-i18n="authModalSub" class="text-[11px] text-slate-400">Simpan riwayat latihan, sepatu, dan rencana latihan Anda</p>
+            <h3 data-i18n="authModalTitle" class="text-sm font-extrabold text-white">Akun Atlet &amp; Sinkronisasi Supabase</h3>
+            <p data-i18n="authModalSub" class="text-[11px] text-slate-400">Simpan &amp; sinkronkan sesi latihan, sepatu, dan rencana latihan lintas perangkat</p>
           </div>
         </div>
         <button id="closeAuthModalBtn" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
@@ -860,6 +840,27 @@
       </div>
 
       <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-emerald-500/30 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-emerald-300">Supabase Project Config</span>
+            <button type="button" id="saveSupabaseConfigBtn" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[10px] font-bold cursor-pointer">
+              Simpan Config
+            </button>
+          </div>
+          <input
+            id="supabaseUrlInput"
+            type="url"
+            placeholder="https://umjxnidrpmzkrqcnohaf.supabase.co"
+            class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-mono text-[11px]"
+          />
+          <input
+            id="supabaseAnonKeyInput"
+            type="password"
+            placeholder="Supabase anon / publishable key"
+            class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-mono text-[11px]"
+          />
+        </div>
+
         <div id="loggedOutAuthView" class="space-y-4">
           <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold">
             <button id="tabLoginBtn" type="button" data-i18n="tabLogin" class="py-2 rounded-lg bg-emerald-500 text-slate-950 cursor-pointer">Masuk Akun</button>
@@ -873,14 +874,14 @@
             </div>
 
             <div>
-              <label data-i18n="emailLabel" class="block text-slate-300 font-semibold mb-1">Email atau ID Atlet</label>
-              <input id="authEmailInput" type="text" required placeholder="atlet@strideplan.pro" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+              <label data-i18n="emailLabel" class="block text-slate-300 font-semibold mb-1">Email Akun</label>
+              <input id="authEmailInput" type="email" required placeholder="atlet@strideplan.pro" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
             </div>
 
             <div>
-              <label data-i18n="pinLabel" class="block text-slate-300 font-semibold mb-1">PIN / Kata Sandi</label>
+              <label data-i18n="pinLabel" class="block text-slate-300 font-semibold mb-1">Kata Sandi / PIN (min. 6 karakter)</label>
               <div class="relative">
-                <input id="authPinInput" type="password" required placeholder="Masukkan PIN atau sandi (min. 4 karakter)" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+                <input id="authPinInput" type="password" required minlength="6" placeholder="Masukkan kata sandi (min. 6 karakter)" class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
                 <button
                   type="button"
                   id="toggleAuthPinVisibilityBtn"
@@ -902,19 +903,12 @@
               Masuk &amp; Muat Data Atlet
             </button>
           </form>
-
-          <div class="pt-2 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
-            <span data-i18n="demoPrompt" class="text-slate-400">Ingin langsung mencoba fitur sinkronisasi?</span>
-            <button id="demoAccountLoginBtn" type="button" data-i18n="demoBtn" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold cursor-pointer">
-              Masuk dengan Akun Demo
-            </button>
-          </div>
         </div>
 
         <div id="loggedInProfileView" class="hidden space-y-4 text-xs">
           <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
             <div>
-              <span data-i18n="activeSyncedBadge" class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Akun Aktif Tersinkronisasi</span>
+              <span data-i18n="activeSyncedBadge" class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Akun Supabase Aktif</span>
               <h4 id="profileModalName" class="text-base font-extrabold text-white mt-0.5">Raka Pratama</h4>
               <p id="profileModalEmail" class="text-slate-300 font-mono text-[11px]">raka@strideplan.pro</p>
             </div>
@@ -934,9 +928,14 @@
             </div>
           </div>
 
-          <button id="saveProfileChangesBtn" type="button" data-i18n="saveProfileBtn" class="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold cursor-pointer">
-            Simpan Perubahan Profil &amp; Sinkronkan
-          </button>
+          <div class="flex gap-2">
+            <button id="saveProfileChangesBtn" type="button" data-i18n="saveProfileBtn" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold cursor-pointer">
+              Simpan Profil &amp; Sinkronkan
+            </button>
+            <button id="pullLatestFromSupabaseBtn" type="button" class="py-2 px-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold cursor-pointer">
+              Tarik Data
+            </button>
+          </div>
 
           <div class="pt-3 border-t border-slate-800 space-y-2.5">
             <h5 data-i18n="jsonSyncTitle" class="font-bold text-slate-200">Transfer &amp; Backup Data Lintas Perangkat (.JSON)</h5>
@@ -1040,150 +1039,154 @@
     (function () {
       "use strict";
 
+      // =========================================================================
+      // 1. SUPABASE CONFIGURATION & STORAGE KEYS
+      // =========================================================================
+      const DEFAULT_SUPABASE_URL = "https://umjxnidrpmzkrqcnohaf.supabase.co";
+      const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_dGnF8S4R8eAVeMZrL00-6g_Y0vQxGSx";
+
+      const STORAGE_SB_URL_KEY = "strideplan_sb_url_v1";
+      const STORAGE_SB_KEY_KEY = "strideplan_sb_anon_key_v1";
       const STORAGE_USERS_KEY = "strideplan_pro_users_v1";
       const STORAGE_ACTIVE_EMAIL_KEY = "strideplan_pro_active_email_v1";
       const STORAGE_GUEST_DATA_KEY = "strideplan_pro_guest_data_v1";
       const STORAGE_LANG_KEY = "strideplan_pro_lang_v1";
       const STORAGE_TG_KEY = "strideplan_pro_telegram_v1";
+
+      let sbClient = null;
       let isApplyingCloudSnapshot = false;
       let cloudSaveTimer = null;
 
-      function normalizeAccountDocId(email) {
-        return String(email || "")
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9@._-]/g, "_")
-          .replace(/\//g, "_");
+      function getSupabaseConfig() {
+        const urlEl = document.getElementById("supabaseUrlInput");
+        const keyEl = document.getElementById("supabaseAnonKeyInput");
+        const url = (urlEl?.value || localStorage.getItem(STORAGE_SB_URL_KEY) || DEFAULT_SUPABASE_URL || "").trim();
+        const anonKey = (keyEl?.value || localStorage.getItem(STORAGE_SB_KEY_KEY) || DEFAULT_SUPABASE_ANON_KEY || "").trim();
+        return { url, anonKey };
       }
 
-      async function saveAccountToCloudDatabase(email, profile, snapshotData) {
-        const cloud = window.__strideCloud;
-        if (!cloud || !cloud.ready || !cloud.user || !cloud.db || !cloud.firestoreFns) return false;
-        const docId = normalizeAccountDocId(email);
-        if (!docId) return false;
+      function initSupabaseClient() {
+        const { url, anonKey } = getSupabaseConfig();
+        if (!url || !anonKey || typeof window.__createSupabaseClient !== "function") {
+          sbClient = null;
+          return null;
+        }
+        sbClient = window.__createSupabaseClient(url, anonKey);
+        return sbClient;
+      }
+
+      function buildSnapshotData() {
+        return {
+          sessions: appState.sessions,
+          activeSessionId: appState.activeSessionId,
+          shoes: appState.shoes,
+          planMeta: appState.planMeta,
+          weeklyPlan: appState.weeklyPlan,
+          telegram: appState.telegram
+        };
+      }
+
+      async function saveAccountToSupabase(profile, snapshotData, showToastMsg = false) {
+        const client = sbClient || initSupabaseClient();
+        const userId = appState.currentUser?.id;
+        if (!client || !userId) return false;
 
         try {
-          const { doc, setDoc } = cloud.firestoreFns;
-          const ref = doc(cloud.db, "artifacts", cloud.appId, "public", "data", "athlete_accounts", docId);
-          await setDoc(
-            ref,
-            {
-              email: String(email).trim().toLowerCase(),
-              profileJson: JSON.stringify(profile || {}),
-              dataJson: JSON.stringify(snapshotData || {}),
-              updatedAt: new Date().toISOString()
-            },
-            { merge: true }
-          );
+          const nowIso = new Date().toISOString();
+          const { error: profErr } = await client
+            .from("athlete_profiles")
+            .upsert(
+              {
+                user_id: userId,
+                full_name: profile?.name || "Athlete",
+                weight_kg: sanitizeNumber(profile?.weight, 64),
+                race_goal: profile?.goal || "10K Sub-1:15",
+                updated_at: nowIso
+              },
+              { onConflict: "user_id" }
+            );
+          if (profErr) throw profErr;
+
+          const { error: dataErr } = await client
+            .from("athlete_data")
+            .upsert(
+              {
+                user_id: userId,
+                payload: snapshotData || buildSnapshotData(),
+                updated_at: nowIso
+              },
+              { onConflict: "user_id" }
+            );
+          if (dataErr) throw dataErr;
+
+          if (showToastMsg) {
+            showToast(currentLang === "en" ? "Synced to Supabase database!" : "Berhasil disinkronkan ke Supabase!", "success");
+          }
           return true;
         } catch (err) {
-          console.error("Failed saving account to cloud:", err);
+          if (showToastMsg) {
+            showToast(`Supabase error: ${err.message || err}`, "error");
+          }
           return false;
         }
       }
 
-      async function fetchAccountFromCloudDatabase(email) {
-        const cloud = window.__strideCloud;
-        if (!cloud || !cloud.ready || !cloud.user || !cloud.db || !cloud.firestoreFns) return null;
-        const docId = normalizeAccountDocId(email);
-        if (!docId) return null;
+      async function pullAccountFromSupabase(authUser, showToastMsg = false) {
+        const client = sbClient || initSupabaseClient();
+        if (!client || !authUser || !authUser.id) return false;
 
         try {
-          const { doc, getDoc } = cloud.firestoreFns;
-          const ref = doc(cloud.db, "artifacts", cloud.appId, "public", "data", "athlete_accounts", docId);
-          const snap = await getDoc(ref);
-          if (!snap.exists()) return null;
-          const raw = snap.data();
-          return {
-            profile: raw.profileJson ? JSON.parse(raw.profileJson) : null,
-            data: raw.dataJson ? JSON.parse(raw.dataJson) : null,
-            updatedAt: raw.updatedAt || null
+          const { data: profRow } = await client
+            .from("athlete_profiles")
+            .select("*")
+            .eq("user_id", authUser.id)
+            .maybeSingle();
+
+          const { data: dataRow } = await client
+            .from("athlete_data")
+            .select("payload")
+            .eq("user_id", authUser.id)
+            .maybeSingle();
+
+          appState.currentUser = {
+            id: authUser.id,
+            email: authUser.email || "",
+            name: profRow?.full_name || authUser.user_metadata?.full_name || (authUser.email || "Athlete").split("@")[0],
+            weight: sanitizeNumber(profRow?.weight_kg, 64),
+            goal: profRow?.race_goal || "10K Sub-1:15"
           };
-        } catch (err) {
-          console.error("Failed reading account from cloud:", err);
-          return null;
-        }
-      }
 
-      function attachRealtimeCloudListener(email) {
-        const cloud = window.__strideCloud;
-        if (!cloud || !cloud.ready || !cloud.user || !cloud.db || !cloud.firestoreFns) return;
-        if (typeof cloud.unsubAccount === "function") {
-          cloud.unsubAccount();
-          cloud.unsubAccount = null;
-        }
-        const docId = normalizeAccountDocId(email);
-        if (!docId) return;
-
-        const { doc, onSnapshot } = cloud.firestoreFns;
-        const ref = doc(cloud.db, "artifacts", cloud.appId, "public", "data", "athlete_accounts", docId);
-        cloud.unsubAccount = onSnapshot(
-          ref,
-          (snap) => {
-            if (!snap.exists() || !appState.currentUser) return;
-            const raw = snap.data();
+          if (dataRow && dataRow.payload) {
+            const d = dataRow.payload;
             isApplyingCloudSnapshot = true;
-            try {
-              if (raw.profileJson) {
-                const parsedProfile = JSON.parse(raw.profileJson);
-                if (parsedProfile && parsedProfile.email === appState.currentUser.email) {
-                  appState.currentUser = parsedProfile;
-                }
-              }
-              if (raw.dataJson) {
-                const d = JSON.parse(raw.dataJson);
-                if (d) {
-                  if (Array.isArray(d.sessions) && d.sessions.length > 0) appState.sessions = d.sessions;
-                  if (d.activeSessionId) appState.activeSessionId = d.activeSessionId;
-                  if (Array.isArray(d.shoes)) appState.shoes = d.shoes;
-                  if (d.planMeta) appState.planMeta = d.planMeta;
-                  if (Array.isArray(d.weeklyPlan) && d.weeklyPlan.length > 0) appState.weeklyPlan = d.weeklyPlan;
-                  if (d.telegram) appState.telegram = { ...appState.telegram, ...d.telegram };
-                }
-              }
-              updateAuthUI();
-              renderAll();
-            } catch (parseErr) {
-              console.warn("Cloud snapshot parse warning:", parseErr);
-            } finally {
-              isApplyingCloudSnapshot = false;
-            }
-          },
-          (err) => {
-            console.warn("Realtime cloud listener error:", err);
-          }
-        );
-      }
-
-      window.__onStrideCloudReady = async function () {
-        updateAuthUI();
-        if (appState.currentUser && appState.currentUser.email) {
-          const remote = await fetchAccountFromCloudDatabase(appState.currentUser.email);
-          if (remote && remote.data) {
-            isApplyingCloudSnapshot = true;
-            if (remote.profile) appState.currentUser = remote.profile;
-            if (Array.isArray(remote.data.sessions) && remote.data.sessions.length > 0) {
-              appState.sessions = remote.data.sessions;
-            }
-            if (remote.data.activeSessionId) appState.activeSessionId = remote.data.activeSessionId;
-            if (Array.isArray(remote.data.shoes)) appState.shoes = remote.data.shoes;
-            if (remote.data.planMeta) appState.planMeta = remote.data.planMeta;
-            if (Array.isArray(remote.data.weeklyPlan) && remote.data.weeklyPlan.length > 0) {
-              appState.weeklyPlan = remote.data.weeklyPlan;
-            }
-            if (remote.data.telegram) {
-              appState.telegram = { ...appState.telegram, ...remote.data.telegram };
-            }
+            if (Array.isArray(d.sessions)) appState.sessions = d.sessions;
+            if (d.activeSessionId) appState.activeSessionId = d.activeSessionId;
+            if (Array.isArray(d.shoes)) appState.shoes = d.shoes;
+            if (d.planMeta) appState.planMeta = d.planMeta;
+            if (Array.isArray(d.weeklyPlan) && d.weeklyPlan.length > 0) appState.weeklyPlan = d.weeklyPlan;
+            if (d.telegram) appState.telegram = { ...appState.telegram, ...d.telegram };
             isApplyingCloudSnapshot = false;
-            updateAuthUI();
-            renderAll();
           } else {
-            persistCurrentState();
+            await saveAccountToSupabase(appState.currentUser, buildSnapshotData(), false);
           }
-          attachRealtimeCloudListener(appState.currentUser.email);
-        }
-      };
 
+          updateAuthUI();
+          renderAll();
+          if (showToastMsg) {
+            showToast(currentLang === "en" ? "Data loaded from Supabase!" : "Data berhasil dimuat dari Supabase!", "success");
+          }
+          return true;
+        } catch (err) {
+          if (showToastMsg) {
+            showToast(`Gagal memuat data Supabase: ${err.message || err}`, "error");
+          }
+          return false;
+        }
+      }
+
+      // =========================================================================
+      // 2. INTERNATIONALIZATION (ID / EN) & TAB NAVIGATION
+      // =========================================================================
       const I18N = {
         id: {
           headerSubtitle: "Telemetry Engine, Strava GPX Studio & AI Performance Coach",
@@ -1197,10 +1200,10 @@
           tabAll: "Tampilkan Semua",
           localModeTitle: "Mode Lokal (Belum Login)",
           localModeBadge: "Penyimpanan Lokal Browser",
-          localModeSummary: "Login untuk menyimpan sesi latihan, sepatu, dan rencana latihan agar bisa diakses di perangkat lain.",
-          syncedBadge: "Cloud Database Aktif • Lintas Perangkat",
+          localModeSummary: "Login akun Supabase untuk menyimpan & menyinkronkan sesi latihan, sepatu, dan rencana latihan antar perangkat.",
+          syncedBadge: "Supabase Cloud Aktif • Lintas Perangkat",
           syncDataBtn: "Sinkronkan Data",
-          manageAccountBtn: "Kelola Akun & Backup",
+          manageAccountBtn: "Akun & Supabase",
           kpiDistLabel: "Jarak Mingguan",
           kpiFitnessSub: "Zona Kebugaran Optimal",
           kpiVo2Label: "Estimasi VO2 Max",
@@ -1247,18 +1250,16 @@
           tgTestBtn: "Tes Koneksi",
           tgComposerTitle: "Kirim Laporan Telemetri & Jadwal Latihan",
           tgSendNowBtn: "Kirim ke Telegram",
-          authModalTitle: "Akun Atlet & Sinkronisasi Lintas Perangkat",
-          authModalSub: "Simpan riwayat latihan, sepatu, dan rencana latihan Anda",
+          authModalTitle: "Akun Atlet & Sinkronisasi Supabase",
+          authModalSub: "Simpan & sinkronkan sesi latihan, sepatu, dan rencana latihan lintas perangkat",
           tabLogin: "Masuk Akun",
           tabRegister: "Daftar Akun Baru",
           fullNameLabel: "Nama Lengkap Atlet",
-          emailLabel: "Email atau ID Atlet",
-          pinLabel: "PIN / Kata Sandi",
-          demoPrompt: "Ingin langsung mencoba fitur sinkronisasi?",
-          demoBtn: "Masuk dengan Akun Demo",
-          activeSyncedBadge: "Akun Aktif Tersinkronisasi",
+          emailLabel: "Email Akun",
+          pinLabel: "Kata Sandi / PIN (min. 6 karakter)",
+          activeSyncedBadge: "Akun Supabase Aktif",
           logoutBtn: "Keluar",
-          saveProfileBtn: "Simpan Perubahan Profil & Sinkronkan",
+          saveProfileBtn: "Simpan Profil & Sinkronkan",
           jsonSyncTitle: "Transfer & Backup Data Lintas Perangkat (.JSON)",
           jsonSyncSub: "Unduh paket data akun Anda untuk dipulihkan di HP, tablet, atau laptop lain kapan saja.",
           downloadJsonBtn: "Unduh File Sync (.JSON)",
@@ -1276,10 +1277,10 @@
           tabAll: "Show All",
           localModeTitle: "Local Mode (Signed Out)",
           localModeBadge: "Browser Local Storage",
-          localModeSummary: "Sign in to save your workouts, shoe mileage, and adaptive training plans across devices.",
-          syncedBadge: "Cloud Database Active • Cross-Device",
+          localModeSummary: "Sign in with Supabase to save & sync workouts, shoes, and training plans across devices.",
+          syncedBadge: "Supabase Cloud Active • Cross-Device",
           syncDataBtn: "Sync Data",
-          manageAccountBtn: "Account & Backup",
+          manageAccountBtn: "Account & Supabase",
           kpiDistLabel: "Weekly Distance",
           kpiFitnessSub: "Optimal Fitness Zone",
           kpiVo2Label: "Estimated VO2 Max",
@@ -1326,16 +1327,14 @@
           tgTestBtn: "Test Connection",
           tgComposerTitle: "Send Telemetry & Training Plan Report",
           tgSendNowBtn: "Send to Telegram",
-          authModalTitle: "Athlete Account & Cross-Device Sync",
-          authModalSub: "Preserve your training sessions, shoes, and plans anywhere",
+          authModalTitle: "Athlete Account & Supabase Sync",
+          authModalSub: "Save & sync workouts, shoes, and training plans across devices",
           tabLogin: "Sign In",
           tabRegister: "Create Account",
           fullNameLabel: "Athlete Full Name",
-          emailLabel: "Email or Athlete ID",
-          pinLabel: "PIN / Password",
-          demoPrompt: "Want to test cross-device sync right away?",
-          demoBtn: "Sign In with Demo Account",
-          activeSyncedBadge: "Active Synced Account",
+          emailLabel: "Account Email",
+          pinLabel: "Password / PIN (min. 6 chars)",
+          activeSyncedBadge: "Active Supabase Account",
           logoutBtn: "Sign Out",
           saveProfileBtn: "Save Profile & Sync",
           jsonSyncTitle: "Cross-Device Transfer & Backup (.JSON)",
@@ -1375,20 +1374,6 @@
           if (key) el.textContent = t(key);
         });
 
-        const studioSearch = document.getElementById("studioPlaceSearchInput");
-        if (studioSearch) {
-          studioSearch.placeholder = currentLang === "en"
-            ? "Search location (e.g., Monas Jakarta, UGM Yogyakarta, Central Park)..."
-            : "Cari lokasi peta (misal: Monas Jakarta, UGM Yogyakarta, GBK)...";
-        }
-
-        const coachInput = document.getElementById("coachChatInput");
-        if (coachInput) {
-          coachInput.placeholder = currentLang === "en"
-            ? "E.g., 8-week plan for 10K sub 1:15, running 3x/week..."
-            : "Misal: Plan 10K sub 1 jam 15 menit 8 minggu, 3x seminggu...";
-        }
-
         updateAuthUI();
         renderWeeklyDistanceKpi();
         renderWeeklyPlan();
@@ -1426,6 +1411,9 @@
         }, 60);
       }
 
+      // =========================================================================
+      // 3. DEFAULT SAMPLE DATA & STATE MANAGEMENT
+      // =========================================================================
       function buildDefaultSessions() {
         const now = new Date();
         const dayOfWeek = now.getDay();
@@ -1490,81 +1478,42 @@
           },
           {
             id: "sess-2",
-            title: "Aerobic Base Run Kaliurang",
+            title: "Aerobic Base Loop Kaliurang",
             sport: "RUN",
             shoeId: "shoe-2",
-            date: formatShortIdDate(d2),
-            timestampMs: d2.getTime(),
-            isUploaded: false,
-            distanceKm: 14.2,
-            durationSec: 4473,
-            pace: "5:15 /km",
-            avgHr: 143,
-            elevationGain: 215,
-            calories: 910,
-            coords: [
-              [-7.7689, 110.3782, 125, 132],
-              [-7.7615, 110.3804, 138, 139],
-              [-7.7524, 110.3831, 156, 143],
-              [-7.7438, 110.3865, 178, 146],
-              [-7.7362, 110.3902, 202, 149],
-              [-7.7429, 110.3935, 184, 145],
-              [-7.7518, 110.3911, 161, 142],
-              [-7.7612, 110.3854, 140, 141],
-              [-7.7685, 110.3790, 126, 140]
-            ],
-            hrZones: [
-              { zone: "Z1 Recovery", pct: 15, color: "bg-slate-500" },
-              { zone: "Z2 Aerobic", pct: 72, color: "bg-cyan-400" },
-              { zone: "Z3 Tempo", pct: 11, color: "bg-emerald-400" },
-              { zone: "Z4 Threshold", pct: 2, color: "bg-amber-400" },
-              { zone: "Z5 VO2 Max", pct: 0, color: "bg-rose-500" }
-            ],
-            splits: [
-              { km: 1, pace: "5:28", elev: "+14m", hr: 134 },
-              { km: 2, pace: "5:22", elev: "+19m", hr: 139 },
-              { km: 3, pace: "5:18", elev: "+24m", hr: 143 },
-              { km: 4, pace: "5:16", elev: "+28m", hr: 146 },
-              { km: 5, pace: "5:12", elev: "+26m", hr: 148 },
-              { km: 6, pace: "5:08", elev: "+21m", hr: 145 }
-            ]
-          },
-          {
-            id: "sess-3",
-            title: "Track Intervals 6x1000m Mandala",
-            sport: "RUN",
-            shoeId: "shoe-1",
             date: formatShortIdDate(d1),
             timestampMs: d1.getTime(),
             isUploaded: false,
-            distanceKm: 9.0,
-            durationSec: 2340,
-            pace: "4:20 /km",
-            avgHr: 169,
-            elevationGain: 32,
-            calories: 620,
+            distanceKm: 7.2,
+            durationSec: 2563,
+            pace: "5:56 /km",
+            avgHr: 141,
+            elevationGain: 164,
+            calories: 480,
             coords: [
-              [-7.7924, 110.3834, 112, 142],
-              [-7.7916, 110.3852, 113, 164],
-              [-7.7928, 110.3863, 114, 175],
-              [-7.7942, 110.3851, 113, 178],
-              [-7.7938, 110.3832, 112, 172],
-              [-7.7924, 110.3834, 112, 169]
+              [-7.7452, 110.3821, 175, 132],
+              [-7.7398, 110.3845, 192, 138],
+              [-7.7341, 110.3872, 214, 144],
+              [-7.7294, 110.3895, 238, 149],
+              [-7.7318, 110.3941, 226, 145],
+              [-7.7385, 110.3912, 202, 140],
+              [-7.7449, 110.3834, 178, 136]
             ],
             hrZones: [
-              { zone: "Z1 Recovery", pct: 12, color: "bg-slate-500" },
-              { zone: "Z2 Aerobic", pct: 18, color: "bg-cyan-400" },
+              { zone: "Z1 Recovery", pct: 16, color: "bg-slate-500" },
+              { zone: "Z2 Aerobic", pct: 66, color: "bg-cyan-400" },
               { zone: "Z3 Tempo", pct: 15, color: "bg-emerald-400" },
-              { zone: "Z4 Threshold", pct: 33, color: "bg-amber-400" },
-              { zone: "Z5 VO2 Max", pct: 22, color: "bg-rose-500" }
+              { zone: "Z4 Threshold", pct: 3, color: "bg-amber-400" },
+              { zone: "Z5 VO2 Max", pct: 0, color: "bg-rose-500" }
             ],
             splits: [
-              { km: 1, pace: "4:55", elev: "+2m", hr: 142 },
-              { km: 2, pace: "3:52", elev: "+4m", hr: 174 },
-              { km: 3, pace: "4:48", elev: "+3m", hr: 158 },
-              { km: 4, pace: "3:50", elev: "+5m", hr: 178 },
-              { km: 5, pace: "4:45", elev: "+4m", hr: 161 },
-              { km: 6, pace: "3:49", elev: "+5m", hr: 181 }
+              { km: 1, pace: "6:05", elev: "+18m", hr: 134 },
+              { km: 2, pace: "6:02", elev: "+24m", hr: 139 },
+              { km: 3, pace: "6:10", elev: "+32m", hr: 145 },
+              { km: 4, pace: "5:58", elev: "+28m", hr: 148 },
+              { km: 5, pace: "5:48", elev: "+22m", hr: 143 },
+              { km: 6, pace: "5:45", elev: "+20m", hr: 140 },
+              { km: 7, pace: "5:46", elev: "+24m", hr: 139 }
             ]
           }
         ];
@@ -1572,8 +1521,8 @@
 
       function buildDefaultShoes() {
         return [
-          { id: "shoe-1", brand: "Nike", model: "Alphafly 3", category: "Carbon Race Day", name: "Nike Alphafly 3", baseKm: 225.6, currentKm: 245, maxKm: 500 },
-          { id: "shoe-2", brand: "ASICS", model: "Superblast 2", category: "Daily Trainer", name: "ASICS Superblast 2", baseKm: 497.8, currentKm: 512, maxKm: 750 }
+          { id: "shoe-1", brand: "Nike", model: "Alphafly 3", category: "Carbon Race Day", name: "Nike Alphafly 3", baseKm: 225.6, currentKm: 225.6, maxKm: 500 },
+          { id: "shoe-2", brand: "ASICS", model: "Superblast 2", category: "Daily Trainer", name: "ASICS Superblast 2", baseKm: 497.8, currentKm: 497.8, maxKm: 750 }
         ];
       }
 
@@ -1662,14 +1611,7 @@
       }
 
       function persistCurrentState() {
-        const snapshot = {
-          sessions: appState.sessions,
-          activeSessionId: appState.activeSessionId,
-          shoes: appState.shoes,
-          planMeta: appState.planMeta,
-          weeklyPlan: appState.weeklyPlan,
-          telegram: appState.telegram
-        };
+        const snapshot = buildSnapshotData();
         try {
           localStorage.setItem(STORAGE_TG_KEY, JSON.stringify(appState.telegram));
           if (appState.currentUser && appState.currentUser.email) {
@@ -1682,11 +1624,11 @@
             saveUsersStore(users);
             localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, email);
 
-            if (!isApplyingCloudSnapshot) {
+            if (!isApplyingCloudSnapshot && appState.currentUser.id) {
               clearTimeout(cloudSaveTimer);
               cloudSaveTimer = setTimeout(() => {
-                saveAccountToCloudDatabase(email, appState.currentUser, snapshot);
-              }, 250);
+                saveAccountToSupabase(appState.currentUser, snapshot, false);
+              }, 300);
             }
           } else {
             localStorage.setItem(STORAGE_GUEST_DATA_KEY, JSON.stringify(snapshot));
@@ -1749,6 +1691,9 @@
         }
       }
 
+      // =========================================================================
+      // 4. ACCOUNT & AUTH UI
+      // =========================================================================
       function updateAuthUI() {
         const btnLabel = document.getElementById("headerAuthBtnLabel");
         const statusDot = document.getElementById("authStatusDot");
@@ -1802,6 +1747,11 @@
       }
 
       function openAuthModal() {
+        const { url, anonKey } = getSupabaseConfig();
+        const urlEl = document.getElementById("supabaseUrlInput");
+        const keyEl = document.getElementById("supabaseAnonKeyInput");
+        if (urlEl) urlEl.value = url;
+        if (keyEl) keyEl.value = anonKey;
         const modal = document.getElementById("authModalBackdrop");
         updateAuthUI();
         if (modal) modal.classList.remove("hidden");
@@ -1812,6 +1762,9 @@
         if (modal) modal.classList.add("hidden");
       }
 
+      // =========================================================================
+      // 5. SHOE ROTATION & WEEKLY KPI RENDERING
+      // =========================================================================
       function getShoeDisplayName(shoe) {
         if (!shoe) return "Tanpa Sepatu";
         if (shoe.brand && shoe.model) return `${shoe.brand} ${shoe.model}`;
@@ -1841,7 +1794,6 @@
         ).getTime();
       }
 
-      // Default 0.0 km jika belum ada aktivitas lari yang diupload pada minggu berjalan (mulai Senin)
       function renderWeeklyDistanceKpi() {
         const distEl = document.getElementById("kpiWeeklyDistance");
         const elevEl = document.getElementById("kpiWeeklyElevation");
@@ -1915,6 +1867,9 @@
         if (modal) modal.classList.add("hidden");
       }
 
+      // =========================================================================
+      // 6. MAPS, HEATMAPS, ANALYTICS & CHARTS
+      // =========================================================================
       function getFreeTileLayerConfig(style) {
         if (style === "satellite") {
           return {
@@ -1958,14 +1913,6 @@
         }
 
         mainTileLayer = L.tileLayer(cfg.url, { attribution: cfg.attribution, maxZoom: 19 }).addTo(mainMap);
-        mainTileLayer.on("tileerror", function () {
-          if (style === "dark" && mainTileLayer && !mainTileLayer._switchedFallback) {
-            mainTileLayer._switchedFallback = true;
-            mapEl.classList.remove("map-dark-tiles");
-            mainTileLayer.setUrl("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}");
-          }
-        });
-
         document.querySelectorAll(".main-basemap-btn").forEach((btn) => {
           const isMatch = btn.getAttribute("data-main-basemap") === style;
           btn.className = isMatch
@@ -1988,14 +1935,6 @@
         }
 
         studioTileLayer = L.tileLayer(cfg.url, { attribution: cfg.attribution, maxZoom: 19 }).addTo(studioMap);
-        studioTileLayer.on("tileerror", function () {
-          if (style === "dark" && studioTileLayer && !studioTileLayer._switchedFallback) {
-            studioTileLayer._switchedFallback = true;
-            mapEl.classList.remove("map-dark-tiles");
-            studioTileLayer.setUrl("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}");
-          }
-        });
-
         document.querySelectorAll(".basemap-btn").forEach((btn) => {
           const isMatch = btn.getAttribute("data-basemap") === style;
           btn.className = isMatch
@@ -2006,19 +1945,17 @@
 
       function locateUserOnMap(target = "main") {
         if (!navigator.geolocation) {
-          showToast(currentLang === "en" ? "Geolocation is not supported by your browser." : "Browser tidak mendukung fitur GPS Geolocation.", "error");
+          showToast(currentLang === "en" ? "Geolocation is not supported." : "Browser tidak mendukung GPS Geolocation.", "error");
           return;
         }
-        showToast(currentLang === "en" ? "Locating your GPS position..." : "Mencari koordinat GPS lokasi Anda...", "info");
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             const lat = pos.coords.latitude;
             const lon = pos.coords.longitude;
             const acc = Math.round(pos.coords.accuracy || 25);
-
             const userIcon = L.divIcon({
               className: "",
-              html: `<div class="user-gps-dot" title="${t("locateMeBtn")} (${lat.toFixed(5)}, ${lon.toFixed(5)})"></div>`,
+              html: `<div class="user-gps-dot"></div>`,
               iconSize: [16, 16],
               iconAnchor: [8, 8]
             });
@@ -2027,14 +1964,14 @@
               if (mainUserLocationLayer) mainMap.removeLayer(mainUserLocationLayer);
               mainUserLocationLayer = L.layerGroup([
                 L.circle([lat, lon], { radius: acc, color: "#3b82f6", fillColor: "#3b82f6", fillOpacity: 0.15, weight: 1 }),
-                L.marker([lat, lon], { icon: userIcon }).bindPopup(`${t("locateMeBtn")}<br/>Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`)
+                L.marker([lat, lon], { icon: userIcon }).bindPopup(`${t("locateMeBtn")}`)
               ]).addTo(mainMap);
               mainMap.setView([lat, lon], 15);
             } else if (target === "studio" && studioMap) {
               if (studioUserLocationLayer) studioMap.removeLayer(studioUserLocationLayer);
               studioUserLocationLayer = L.layerGroup([
                 L.circle([lat, lon], { radius: acc, color: "#3b82f6", fillColor: "#3b82f6", fillOpacity: 0.15, weight: 1 }),
-                L.marker([lat, lon], { icon: userIcon }).bindPopup(`${t("locateMeBtn")}<br/>Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`)
+                L.marker([lat, lon], { icon: userIcon }).bindPopup(`${t("locateMeBtn")}`)
               ]).addTo(studioMap);
               studioMap.setView([lat, lon], 15);
               if (studioPoints.length === 0) {
@@ -2045,7 +1982,7 @@
             showToast(`${t("locateMeBtn")}: ${lat.toFixed(4)}, ${lon.toFixed(4)}`, "success");
           },
           () => {
-            showToast(currentLang === "en" ? "Location permission denied or GPS unavailable." : "Izin lokasi ditolak atau GPS tidak tersedia.", "error");
+            showToast(currentLang === "en" ? "Location permission denied." : "Izin lokasi ditolak.", "error");
           },
           { enableHighAccuracy: true, timeout: 8000 }
         );
@@ -2055,9 +1992,7 @@
         if (!paceStr) return fallbackSec;
         const match = String(paceStr).match(/(\d+):(\d{1,2})/);
         if (!match) return fallbackSec;
-        const mins = parseInt(match[1], 10);
-        const secs = parseInt(match[2], 10);
-        const total = mins * 60 + secs;
+        const total = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
         return total > 60 && total < 1800 ? total : fallbackSec;
       }
 
@@ -2066,96 +2001,57 @@
         const hrs = Math.floor(sec / 3600);
         const mins = Math.floor((sec % 3600) / 60);
         const remSec = sec % 60;
-        if (hrs > 0) {
-          return `${hrs}:${String(mins).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
-        }
+        if (hrs > 0) return `${hrs}:${String(mins).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
         return `${mins}:${String(remSec).padStart(2, "0")}`;
+      }
+
+      function formatPaceFromSecPerKm(secPerKm) {
+        if (!Number.isFinite(secPerKm) || secPerKm <= 0) return "6:00 /km";
+        const mins = Math.floor(secPerKm / 60);
+        const secs = Math.round(secPerKm % 60);
+        if (secs === 60) return `${mins + 1}:00 /km`;
+        return `${mins}:${String(secs).padStart(2, "0")} /km`;
       }
 
       function computeAthleteAnalytics() {
         const sessions = Array.isArray(appState.sessions) ? appState.sessions : [];
         if (sessions.length === 0) {
           return {
-            totalDistanceKm: 0,
-            totalElevationGain: 0,
-            ctl: 0,
-            atl: 0,
-            tsb: 0,
-            vo2Max: 0,
-            lowPct: 0,
-            highPct: 0,
-            pace5kSec: 0,
-            pace10kSec: 0,
-            paceHmSec: 0,
-            paceFmSec: 0,
-            latestSecPerKm: 0,
-            nextTargetKm: 0,
-            projectedPaceNextSec: 0,
-            ctlSeries: [0, 0, 0, 0, 0, 0, 0],
-            atlSeries: [0, 0, 0, 0, 0, 0, 0],
-            tsbSeries: [0, 0, 0, 0, 0, 0, 0]
+            ctl: 0, atl: 0, tsb: 0, vo2Max: 0, lowPct: 80, highPct: 20,
+            pace5kSec: 0, pace10kSec: 0, paceHmSec: 0, paceFmSec: 0,
+            nextTargetKm: 0, projectedPaceNextSec: 0,
+            ctlSeries: [0, 0, 0, 0, 0, 0, 0], atlSeries: [0, 0, 0, 0, 0, 0, 0], tsbSeries: [0, 0, 0, 0, 0, 0, 0]
           };
         }
 
         let totalDistanceKm = 0;
-        let totalElevationGain = 0;
         let weightedPaceSecSum = 0;
         let lowIntensityDistKm = 0;
         let highIntensityDistKm = 0;
 
         sessions.forEach((s) => {
           const dist = Math.max(0, sanitizeNumber(s.distanceKm, 0));
-          const elev = Math.max(0, sanitizeNumber(s.elevationGain, 0));
           const durSec = sanitizeNumber(s.durationSec, 0);
-          const fallbackSpk = dist > 0 && durSec > 0 ? durSec / dist : 360;
-          const spk = parsePaceToSecPerKm(s.pace, fallbackSpk);
+          const spk = parsePaceToSecPerKm(s.pace, dist > 0 && durSec > 0 ? durSec / dist : 360);
           const hr = sanitizeNumber(s.avgHr, 150);
-
           totalDistanceKm += dist;
-          totalElevationGain += elev;
           weightedPaceSecSum += spk * dist;
-
-          if (hr <= 154 || spk >= 345) {
-            lowIntensityDistKm += dist;
-          } else {
-            highIntensityDistKm += dist;
-          }
+          if (hr <= 154 || spk >= 345) lowIntensityDistKm += dist;
+          else highIntensityDistKm += dist;
         });
 
         const avgSecPerKm = totalDistanceKm > 0 ? weightedPaceSecSum / totalDistanceKm : 360;
         const latestSession = sessions[0];
         const latestDist = Math.max(0.1, sanitizeNumber(latestSession.distanceKm, totalDistanceKm));
-        const latestDur = sanitizeNumber(latestSession.durationSec, 0);
-        const latestSecPerKm = parsePaceToSecPerKm(
-          latestSession.pace,
-          latestDur > 0 ? latestDur / latestDist : avgSecPerKm
-        );
-
+        const latestSecPerKm = parsePaceToSecPerKm(latestSession.pace, avgSecPerKm);
         const speedMetersPerMin = 1000 / Math.max(2.5, latestSecPerKm / 60);
         const rawVo2 = -4.6 + 0.182258 * speedMetersPerMin + 0.000104 * speedMetersPerMin * speedMetersPerMin;
-        const distFactor = Math.min(1.06, 0.94 + Math.log10(1 + latestDist) * 0.12);
-        const vo2Max = Number(Math.max(25, Math.min(82, rawVo2 * distFactor)).toFixed(1));
+        const vo2Max = Number(Math.max(25, Math.min(82, rawVo2)).toFixed(1));
 
-        const refDistanceKm = Math.max(1.0, latestDist);
-        const refTotalSec = latestSecPerKm * refDistanceKm;
-        const riegelFactor = (targetKm) => Math.pow(targetKm / refDistanceKm, 1.06);
+        const refTotalSec = latestSecPerKm * latestDist;
+        const riegel = (km) => Math.pow(km / latestDist, 1.06);
 
-        const pace5kSec = refTotalSec * riegelFactor(5);
-        const pace10kSec = refTotalSec * riegelFactor(10);
-        const paceHmSec = refTotalSec * riegelFactor(21.0975);
-        const paceFmSec = refTotalSec * riegelFactor(42.195);
-
-        const nextTargetKm = Number((latestDist * 1.1).toFixed(2));
-        const projectedPaceNextSec = Math.max(180, latestSecPerKm * 0.985);
-
-        const sessionLoads = sessions.map((s) => {
-          const d = Math.max(0, sanitizeNumber(s.distanceKm, 0));
-          const hr = sanitizeNumber(s.avgHr, 150);
-          const intensityFactor = Math.max(0.65, Math.min(1.45, hr / 150));
-          return d * 6.5 * intensityFactor;
-        });
-
-        const totalLoad = sessionLoads.reduce((a, b) => a + b, 0);
+        const totalLoad = sessions.reduce((acc, s) => acc + Math.max(0, sanitizeNumber(s.distanceKm, 0)) * 7, 0);
         const ctl = Number(Math.max(1, (totalLoad / 42) * 10).toFixed(0));
         const atl = Number(Math.max(1, (totalLoad / 7) * 2.2).toFixed(0));
         const tsb = Number((ctl - atl).toFixed(0));
@@ -2164,55 +2060,36 @@
         const atlSeries = [0.35, 0.5, 0.7, 0.6, 0.85, 0.92, 1.0].map((m) => Math.round(atl * m));
         const tsbSeries = ctlSeries.map((c, idx) => c - atlSeries[idx]);
 
-        const totalClassified = lowIntensityDistKm + highIntensityDistKm;
-        const lowPct = totalClassified > 0 ? Math.round((lowIntensityDistKm / totalClassified) * 100) : 80;
-        const highPct = totalClassified > 0 ? Math.max(0, 100 - lowPct) : 20;
+        const totalClass = lowIntensityDistKm + highIntensityDistKm;
+        const lowPct = totalClass > 0 ? Math.round((lowIntensityDistKm / totalClass) * 100) : 80;
+        const highPct = Math.max(0, 100 - lowPct);
 
         return {
-          totalDistanceKm,
-          totalElevationGain: Math.round(totalElevationGain),
-          ctl,
-          atl,
-          tsb,
-          vo2Max,
-          lowPct,
-          highPct,
-          pace5kSec,
-          pace10kSec,
-          paceHmSec,
-          paceFmSec,
-          latestSecPerKm,
-          nextTargetKm,
-          projectedPaceNextSec,
-          ctlSeries,
-          atlSeries,
-          tsbSeries
+          ctl, atl, tsb, vo2Max, lowPct, highPct,
+          pace5kSec: refTotalSec * riegel(5),
+          pace10kSec: refTotalSec * riegel(10),
+          paceHmSec: refTotalSec * riegel(21.0975),
+          paceFmSec: refTotalSec * riegel(42.195),
+          nextTargetKm: Number((latestDist * 1.1).toFixed(2)),
+          projectedPaceNextSec: Math.max(180, latestSecPerKm * 0.985),
+          ctlSeries, atlSeries, tsbSeries
         };
       }
 
       function recomputeOverviewAndProjections() {
         const stats = computeAthleteAnalytics();
-        const sessions = appState.sessions || [];
-        const latestSession = sessions[0];
-
+        const latestSession = (appState.sessions || [])[0];
         const setText = (id, val) => {
           const el = document.getElementById(id);
           if (el) el.textContent = val;
         };
 
         setText("kpiCtlAtl", `${stats.ctl} / ${stats.atl}`);
-
-        const tsbSign = stats.tsb >= 0 ? `+${stats.tsb}` : `${stats.tsb}`;
-        setText("kpiFormBadge", `TSB ${tsbSign}`);
+        setText("kpiFormBadge", `TSB ${stats.tsb >= 0 ? `+${stats.tsb}` : stats.tsb}`);
         setText("kpiVo2Max", stats.vo2Max > 0 ? stats.vo2Max.toFixed(1) : "0.0");
-        setText(
-          "kpiRacePred",
-          stats.pace10kSec > 0
-            ? `${currentLang === "en" ? "10K Pred" : "Prediksi 10K"}: ${formatDurationHMS(stats.pace10kSec)}`
-            : (currentLang === "en" ? "No GPX data yet" : "Belum ada data GPX")
-        );
-
+        setText("kpiRacePred", stats.pace10kSec > 0 ? `Prediksi 10K: ${formatDurationHMS(stats.pace10kSec)}` : "Belum ada data GPX");
         setText("kpiPolarization", `${stats.lowPct}% / ${stats.highPct}%`);
+
         const barLow = document.getElementById("barLowIntensity");
         const barHigh = document.getElementById("barHighIntensity");
         if (barLow) barLow.style.width = `${stats.lowPct}%`;
@@ -2223,32 +2100,9 @@
         setText("predHm", stats.paceHmSec > 0 ? formatDurationHMS(stats.paceHmSec) : "--:--");
         setText("predFm", stats.paceFmSec > 0 ? formatDurationHMS(stats.paceFmSec) : "--:--");
 
-        const goalStr = document.getElementById("coachGoalInput")?.value || appState.planMeta?.goal || "10K Sub-1:15";
-        const targetSub115Sec = 75 * 60;
-        const meetsSub115 = stats.pace10kSec > 0 && stats.pace10kSec <= targetSub115Sec;
-
-        setText(
-          "projectionFeasibilityBadge",
-          stats.pace10kSec <= 0
-            ? (currentLang === "en" ? "Awaiting GPX" : "Menunggu GPX")
-            : meetsSub115
-            ? (currentLang === "en" ? "On Track Sub-1:15" : "Sesuai Target Sub-1:15")
-            : (currentLang === "en" ? "Build Endurance" : "Bangun Daya Tahan")
-        );
-
-        const predSub = document.getElementById("racePredSubtitleDynamic");
-        if (predSub && latestSession) {
-          predSub.textContent = currentLang === "en"
-            ? `Based on ${sessions.length} session(s) • Latest: ${latestSession.distanceKm.toFixed(2)} km @ ${latestSession.pace}`
-            : `Berdasarkan ${sessions.length} aktivitas • Terakhir: ${latestSession.distanceKm.toFixed(2)} km @ ${latestSession.pace}`;
-        }
-
-        const nextProjBox = document.getElementById("nextProjectionBox");
-        if (nextProjBox && latestSession) {
-          const nextPaceFormatted = formatPaceFromSecPerKm(stats.projectedPaceNextSec);
-          nextProjBox.textContent = currentLang === "en"
-            ? `Next Projection (${goalStr}): Next run target ${stats.nextTargetKm} km @ ~${nextPaceFormatted} to progress smoothly toward your race goal.`
-            : `Proyeksi Berikutnya (${goalStr}): Target sesi lari berikutnya ${stats.nextTargetKm} km @ ~${nextPaceFormatted} agar progres aman menuju target lomba.`;
+        const nextBox = document.getElementById("nextProjectionBox");
+        if (nextBox && latestSession) {
+          nextBox.textContent = `Proyeksi Berikutnya (${appState.planMeta?.goal || "10K Sub-1:15"}): Target sesi berikutnya ${stats.nextTargetKm} km @ ~${formatPaceFromSecPerKm(stats.projectedPaceNextSec)}.`;
         }
       }
 
@@ -2256,38 +2110,15 @@
         const canvas = document.getElementById("fitnessTrendChart");
         if (!canvas || typeof Chart === "undefined") return;
         if (fitnessChartInstance) fitnessChartInstance.destroy();
-
         const stats = computeAthleteAnalytics();
-        const labels = ["H-13", "H-11", "H-9", "H-7", "H-5", "H-3", "Today"];
         fitnessChartInstance = new Chart(canvas.getContext("2d"), {
           type: "line",
           data: {
-            labels,
+            labels: ["H-13", "H-11", "H-9", "H-7", "H-5", "H-3", "Today"],
             datasets: [
-              {
-                label: "Fitness (CTL)",
-                data: stats.ctlSeries,
-                borderColor: "#22d3ee",
-                backgroundColor: "rgba(34, 211, 238, 0.12)",
-                tension: 0.35,
-                fill: true,
-                borderWidth: 2.2
-              },
-              {
-                label: "Fatigue (ATL)",
-                data: stats.atlSeries,
-                borderColor: "#fbbf24",
-                tension: 0.35,
-                borderWidth: 2
-              },
-              {
-                label: "Form (TSB)",
-                data: stats.tsbSeries,
-                borderColor: "#34d399",
-                tension: 0.35,
-                borderDash: [4, 4],
-                borderWidth: 2
-              }
+              { label: "Fitness (CTL)", data: stats.ctlSeries, borderColor: "#22d3ee", tension: 0.35, borderWidth: 2 },
+              { label: "Fatigue (ATL)", data: stats.atlSeries, borderColor: "#fbbf24", tension: 0.35, borderWidth: 2 },
+              { label: "Form (TSB)", data: stats.tsbSeries, borderColor: "#34d399", tension: 0.35, borderDash: [4, 4], borderWidth: 2 }
             ]
           },
           options: {
@@ -2306,71 +2137,32 @@
         const container = document.getElementById("shoeListContainer");
         if (!container) return;
         container.innerHTML = "";
-        if (appState.shoes.length === 0) {
-          container.innerHTML = `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 text-center">${currentLang === "en" ? "No shoes yet. Click + Add." : "Belum ada sepatu. Klik + Tambah."}</div>`;
-          return;
-        }
         appState.shoes.forEach((shoe) => {
           const totalKm = computeAccurateShoeKm(shoe);
           const pct = Math.min(100, Math.round((totalKm / (shoe.maxKm || 650)) * 100));
-          const barColor = pct >= 85 ? "bg-rose-500" : pct >= 65 ? "bg-amber-400" : "bg-emerald-400";
           const displayName = getShoeDisplayName(shoe);
-          const categoryLabel = shoe.category || "Daily Trainer";
-          const usedCount = appState.sessions.filter((s) => s.shoeId === shoe.id).length;
-
           const div = document.createElement("div");
           div.className = "p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5";
           div.innerHTML = `
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="font-semibold text-slate-100 truncate">${displayName}</div>
-                <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                  <span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[10px] font-semibold">${categoryLabel}</span>
-                  <span class="text-[10px] text-slate-400">${usedCount} ${currentLang === "en" ? "runs" : "sesi"}</span>
-                </div>
-              </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-slate-100 truncate">${displayName}</span>
               <div class="flex items-center gap-1 shrink-0">
                 <span class="font-mono text-[11px] text-slate-300 mr-1">${totalKm} / ${shoe.maxKm} km</span>
-                <button type="button" class="edit-shoe-btn px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[10px] font-bold cursor-pointer">Edit</button>
-                <button type="button" class="delete-shoe-btn px-2 py-0.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-bold cursor-pointer">Hapus</button>
+                <button type="button" class="edit-shoe-btn px-2 py-0.5 rounded-md bg-slate-800 text-cyan-300 text-[10px] font-bold cursor-pointer">Edit</button>
+                <button type="button" class="delete-shoe-btn px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 text-[10px] font-bold cursor-pointer">Hapus</button>
               </div>
             </div>
             <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-              <div class="${barColor} h-full" style="width: ${pct}%"></div>
+              <div class="bg-emerald-400 h-full" style="width: ${pct}%"></div>
             </div>
           `;
-
-          const editBtn = div.querySelector(".edit-shoe-btn");
-          if (editBtn) {
-            editBtn.addEventListener("click", () => openShoeModal(shoe));
-          }
-
-          const delBtn = div.querySelector(".delete-shoe-btn");
-          if (delBtn) {
-            delBtn.addEventListener("click", () => {
-              if (delBtn.dataset.confirm !== "1") {
-                delBtn.dataset.confirm = "1";
-                delBtn.textContent = currentLang === "en" ? "Sure?" : "Yakin?";
-                setTimeout(() => {
-                  if (delBtn) {
-                    delBtn.dataset.confirm = "0";
-                    delBtn.textContent = currentLang === "en" ? "Delete" : "Hapus";
-                  }
-                }, 2500);
-                return;
-              }
-              appState.shoes = appState.shoes.filter((s) => s.id !== shoe.id);
-              appState.sessions.forEach((sess) => {
-                if (sess.shoeId === shoe.id) sess.shoeId = "";
-              });
-              persistCurrentState();
-              renderShoesList();
-              renderSessionsList();
-              renderActiveSessionDetail();
-              showToast(`${displayName} dihapus dari rotasi sepatu.`, "info");
-            });
-          }
-
+          div.querySelector(".edit-shoe-btn")?.addEventListener("click", () => openShoeModal(shoe));
+          div.querySelector(".delete-shoe-btn")?.addEventListener("click", () => {
+            appState.shoes = appState.shoes.filter((s) => s.id !== shoe.id);
+            persistCurrentState();
+            renderShoesList();
+            renderActiveSessionDetail();
+          });
           container.appendChild(div);
         });
       }
@@ -2378,128 +2170,100 @@
       function renderSessionsList() {
         const container = document.getElementById("sessionsListContainer");
         const countBadge = document.getElementById("sessionCountBadge");
-        if (countBadge) countBadge.textContent = `${appState.sessions.length} ${currentLang === "en" ? "Sessions" : "Sesi"}`;
+        if (countBadge) countBadge.textContent = `${appState.sessions.length} Sesi`;
         if (!container) return;
         container.innerHTML = "";
-
-        if (appState.sessions.length === 0) {
-          container.innerHTML = `<div class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 text-center">${currentLang === "en" ? "No activities yet. Import a GPX/TCX file." : "Belum ada aktivitas. Silakan import file GPX/TCX."}</div>`;
-          return;
-        }
-
         appState.sessions.forEach((sess) => {
           const isActive = sess.id === appState.activeSessionId;
-          const assignedShoe = appState.shoes.find((sh) => sh.id === sess.shoeId);
           const card = document.createElement("div");
-          card.className = `w-full text-left p-3.5 rounded-xl border transition cursor-pointer ${
-            isActive
-              ? "bg-emerald-500/15 border-emerald-500/50 shadow-md"
-              : "bg-slate-950/90 border-slate-800 hover:border-slate-700"
+          card.className = `p-3.5 rounded-xl border cursor-pointer transition ${
+            isActive ? "bg-emerald-500/15 border-emerald-500/50" : "bg-slate-950/90 border-slate-800 hover:border-slate-700"
           }`;
           card.innerHTML = `
-            <div class="flex items-center justify-between text-[11px] mb-1 gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">${sess.sport}</span>
-                <span class="text-slate-400">${sess.date}</span>
-              </div>
-              <button type="button" class="delete-sess-btn px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-bold cursor-pointer">
-                ${currentLang === "en" ? "Delete" : "Hapus"}
-              </button>
+            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+              <span class="font-bold text-emerald-300">${sess.sport}</span>
+              <span>${sess.date}</span>
             </div>
             <div class="font-bold text-sm text-white truncate">${sess.title}</div>
-            <div class="flex items-center justify-between gap-2 mt-1.5 text-xs font-mono text-slate-300">
-              <div class="flex items-center gap-2.5">
-                <span>${sess.distanceKm.toFixed(1)} km</span>
-                <span class="text-emerald-400">${sess.pace}</span>
-                <span class="text-rose-400">${sess.avgHr} bpm</span>
-              </div>
-            </div>
-            <div class="mt-1.5 text-[10px] text-cyan-300/90 truncate">
-              👟 ${assignedShoe ? `${getShoeDisplayName(assignedShoe)} (${assignedShoe.category || "Daily Trainer"})` : (currentLang === "en" ? "No shoe selected" : "Belum pilih sepatu")}
+            <div class="flex gap-3 mt-1.5 text-xs font-mono text-slate-300">
+              <span>${sess.distanceKm.toFixed(1)} km</span>
+              <span class="text-emerald-400">${sess.pace}</span>
+              <span class="text-rose-400">${sess.avgHr} bpm</span>
             </div>
           `;
-
-          card.addEventListener("click", (e) => {
-            if (e.target.closest(".delete-sess-btn")) return;
+          card.addEventListener("click", () => {
             appState.activeSessionId = sess.id;
             renderSessionsList();
             renderActiveSessionDetail();
           });
-
-          const delSessBtn = card.querySelector(".delete-sess-btn");
-          if (delSessBtn) {
-            delSessBtn.addEventListener("click", (e) => {
-              e.stopPropagation();
-              if (delSessBtn.dataset.confirm !== "1") {
-                delSessBtn.dataset.confirm = "1";
-                delSessBtn.textContent = currentLang === "en" ? "Sure?" : "Yakin?";
-                setTimeout(() => {
-                  if (delSessBtn) {
-                    delSessBtn.dataset.confirm = "0";
-                    delSessBtn.textContent = currentLang === "en" ? "Delete" : "Hapus";
-                  }
-                }, 2500);
-                return;
-              }
-              appState.sessions = appState.sessions.filter((s) => s.id !== sess.id);
-              if (appState.activeSessionId === sess.id) {
-                appState.activeSessionId = appState.sessions[0]?.id || "";
-              }
-              persistCurrentState();
-              renderWeeklyDistanceKpi();
-              recomputeOverviewAndProjections();
-              renderFitnessTrendChart();
-              renderShoesList();
-              renderSessionsList();
-              renderActiveSessionDetail();
-              showToast(`Aktivitas "${sess.title}" berhasil dihapus.`, "info");
-            });
-          }
-
           container.appendChild(card);
         });
       }
 
-      function getHeatmapColorForRatio(ratio, mode) {
-        const r = Math.max(0, Math.min(1, ratio));
-        if (mode === "elevation") {
-          if (r < 0.33) return "#22d3ee";
-          if (r < 0.66) return "#34d399";
-          if (r < 0.85) return "#fbbf24";
+      function getHeatmapSegmentColor(mode, value, minVal, maxVal) {
+        if (mode === "default") return "#10b981";
+        const span = Math.max(0.0001, maxVal - minVal);
+        const ratio = Math.max(0, Math.min(1, (value - minVal) / span));
+        if (mode === "pace") {
+          if (ratio < 0.33) return "#22d3ee";
+          if (ratio < 0.66) return "#34d399";
+          if (ratio < 0.85) return "#fbbf24";
           return "#f43f5e";
         }
         if (mode === "hr") {
-          if (r < 0.35) return "#38bdf8";
-          if (r < 0.6) return "#10b981";
-          if (r < 0.82) return "#f59e0b";
-          return "#ef4444";
+          if (ratio < 0.35) return "#38bdf8";
+          if (ratio < 0.65) return "#34d399";
+          if (ratio < 0.85) return "#fbbf24";
+          return "#f43f5e";
         }
-        if (r < 0.3) return "#38bdf8";
-        if (r < 0.6) return "#10b981";
-        if (r < 0.82) return "#f59e0b";
-        return "#f43f5e";
+        if (ratio < 0.35) return "#34d399";
+        if (ratio < 0.7) return "#22d3ee";
+        return "#a855f7";
       }
 
-      function setMapHeatmapMode(mode) {
+      function applyHeatmapMode(mode) {
         mainHeatmapMode = mode || "default";
-        document.querySelectorAll(".metric-heatmap-btn").forEach((btn) => {
-          const btnMode = btn.getAttribute("data-heatmap-mode");
-          const isActive = btnMode === mainHeatmapMode;
-          let activeBorder = "border-emerald-500/70 bg-emerald-500/10";
-          if (btnMode === "hr") activeBorder = "border-rose-500/70 bg-rose-500/10";
-          if (btnMode === "elevation") activeBorder = "border-cyan-500/70 bg-cyan-500/10";
+        const badge = document.getElementById("activeHeatmapBadge");
+        const legend = document.getElementById("mapHeatmapLegend");
+        const titleEl = document.getElementById("heatmapLegendTitle");
+        const minEl = document.getElementById("heatmapLegendMin");
+        const maxEl = document.getElementById("heatmapLegendMax");
 
-          btn.className = isActive
-            ? `metric-heatmap-btn px-2.5 py-1.5 rounded-xl ${activeBorder} border text-right cursor-pointer transition shadow-md`
-            : "metric-heatmap-btn px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-slate-800 text-right cursor-pointer transition hover:border-slate-600";
+        document.querySelectorAll(".metric-heatmap-btn").forEach((btn) => {
+          const active = btn.getAttribute("data-heatmap-mode") === mainHeatmapMode;
+          btn.className = active
+            ? "metric-heatmap-btn px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-emerald-400 text-right cursor-pointer transition"
+            : "metric-heatmap-btn px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-slate-800 text-right cursor-pointer transition hover:border-emerald-400";
         });
+
+        if (mainHeatmapMode === "default") {
+          if (badge) badge.textContent = "Mode: Rute Standar";
+          if (legend) legend.classList.add("hidden");
+        } else if (mainHeatmapMode === "pace") {
+          if (badge) badge.textContent = "Heatmap: Pace";
+          if (legend) legend.classList.remove("hidden");
+          if (titleEl) titleEl.textContent = "Heatmap Pace";
+          if (minEl) minEl.textContent = "Lambat";
+          if (maxEl) maxEl.textContent = "Cepat";
+        } else if (mainHeatmapMode === "hr") {
+          if (badge) badge.textContent = "Heatmap: Heart Rate";
+          if (legend) legend.classList.remove("hidden");
+          if (titleEl) titleEl.textContent = "Heatmap Heart Rate";
+          if (minEl) minEl.textContent = "Rendah (bpm)";
+          if (maxEl) maxEl.textContent = "Tinggi (bpm)";
+        } else {
+          if (badge) badge.textContent = "Heatmap: Elevasi";
+          if (legend) legend.classList.remove("hidden");
+          if (titleEl) titleEl.textContent = "Heatmap Elevasi";
+          if (minEl) minEl.textContent = "Terendah (m)";
+          if (maxEl) maxEl.textContent = "Tertinggi (m)";
+        }
         renderActiveSessionDetail();
       }
 
       function renderActiveSessionDetail() {
         const session = appState.sessions.find((s) => s.id === appState.activeSessionId) || appState.sessions[0];
         if (!session) return;
-
         const setElText = (id, text) => {
           const el = document.getElementById(id);
           if (el) el.textContent = text;
@@ -2512,154 +2276,63 @@
         setElText("detailPaceText", session.pace);
         setElText("detailHrText", `${session.avgHr} bpm`);
         setElText("detailElevText", `+${session.elevationGain} m`);
-        setElText("detailCoordsCount", `${(session.coords || []).length} GPS pts`);
+        setElText("detailCoordsCount", `${(session.coords || []).length} titik GPS`);
 
         const detailShoeSel = document.getElementById("detailShoeSelect");
         if (detailShoeSel) {
-          detailShoeSel.innerHTML = `<option value="" class="bg-slate-900 text-slate-300">${currentLang === "en" ? "-- Select Shoe --" : "-- Pilih Sepatu --"}</option>`;
+          detailShoeSel.innerHTML = `<option value="">-- Pilih Sepatu --</option>`;
           appState.shoes.forEach((sh) => {
             const opt = document.createElement("option");
             opt.value = sh.id;
-            opt.className = "bg-slate-900 text-white";
-            opt.textContent = `${getShoeDisplayName(sh)} [${sh.category || "Daily Trainer"}]`;
+            opt.textContent = getShoeDisplayName(sh);
             if (session.shoeId === sh.id) opt.selected = true;
             detailShoeSel.appendChild(opt);
           });
         }
 
-        const modeBadge = document.getElementById("activeHeatmapBadge");
-        const legendBox = document.getElementById("mapHeatmapLegend");
-        const legendTitle = document.getElementById("heatmapLegendTitle");
-        const legendMin = document.getElementById("heatmapLegendMin");
-        const legendMax = document.getElementById("heatmapLegendMax");
-
-        const rawCoords = session.coords || [];
-        const elevValues = rawCoords.map((c) => sanitizeNumber(c[2], 120));
-        const hrValues = rawCoords.map((c) => sanitizeNumber(c[3], session.avgHr || 150));
-        const minElev = elevValues.length ? Math.min(...elevValues) : 100;
-        const maxElev = elevValues.length ? Math.max(...elevValues) : 150;
-        const minHr = hrValues.length ? Math.min(...hrValues) : 120;
-        const maxHr = hrValues.length ? Math.max(...hrValues) : 180;
-
-        const segSecPerKm = [];
-        for (let i = 1; i < rawCoords.length; i++) {
-          const dKm = haversineKm(rawCoords[i - 1][0], rawCoords[i - 1][1], rawCoords[i][0], rawCoords[i][1]);
-          const t0 = rawCoords[i - 1][4];
-          const t1 = rawCoords[i][4];
-          if (Number.isFinite(t0) && Number.isFinite(t1) && t1 > t0 && dKm > 0.0005) {
-            const spk = ((t1 - t0) / 1000) / dKm;
-            segSecPerKm.push(Math.max(150, Math.min(900, spk)));
-          } else {
-            const baseSpk = session.distanceKm > 0 ? (session.durationSec || 2700) / session.distanceKm : 360;
-            const wave = Math.sin(i * 0.65) * 18;
-            segSecPerKm.push(Math.max(180, baseSpk + wave));
-          }
-        }
-        const minSpk = segSecPerKm.length ? Math.min(...segSecPerKm) : 270;
-        const maxSpk = segSecPerKm.length ? Math.max(...segSecPerKm) : 450;
-
-        if (modeBadge && legendBox) {
-          if (mainHeatmapMode === "default") {
-            modeBadge.textContent = currentLang === "en" ? "Mode: Standard Route" : "Mode: Rute Standar";
-            modeBadge.className = "px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold";
-            legendBox.classList.add("hidden");
-          } else if (mainHeatmapMode === "pace") {
-            modeBadge.textContent = "Heatmap: Pace";
-            modeBadge.className = "px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold";
-            legendBox.classList.remove("hidden");
-            if (legendTitle) legendTitle.textContent = currentLang === "en" ? "Pace Heatmap (Click route segment for details)" : "Heatmap Pace (Klik segmen rute untuk detail)";
-            if (legendMin) legendMin.textContent = formatPaceFromSecPerKm(maxSpk);
-            if (legendMax) legendMax.textContent = formatPaceFromSecPerKm(minSpk);
-          } else if (mainHeatmapMode === "hr") {
-            modeBadge.textContent = "Heatmap: Heart Rate";
-            modeBadge.className = "px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-bold";
-            legendBox.classList.remove("hidden");
-            if (legendTitle) legendTitle.textContent = currentLang === "en" ? "Heart Rate Heatmap (bpm)" : "Heatmap Detak Jantung (bpm)";
-            if (legendMin) legendMin.textContent = `${Math.round(minHr)} bpm`;
-            if (legendMax) legendMax.textContent = `${Math.round(maxHr)} bpm`;
-          } else if (mainHeatmapMode === "elevation") {
-            modeBadge.textContent = "Heatmap: Elevation";
-            modeBadge.className = "px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[10px] font-bold";
-            legendBox.classList.remove("hidden");
-            if (legendTitle) legendTitle.textContent = currentLang === "en" ? "Elevation Profile Heatmap (m)" : "Heatmap Ketinggian / Elevasi (m)";
-            if (legendMin) legendMin.textContent = `${Math.round(minElev)} m`;
-            if (legendMax) legendMax.textContent = `${Math.round(maxElev)} m`;
-          }
-        }
-
         const mapEl = document.getElementById("mainRouteMap");
         if (mapEl && typeof L !== "undefined") {
           if (!mainMap) {
-            mainMap = L.map("mainRouteMap", { zoomControl: true }).setView([-7.7625, 110.389], 14);
+            mainMap = L.map("mainRouteMap").setView([-7.7625, 110.389], 14);
             setMainMapBasemap(mainCurrentBasemap);
             mainRouteLayerGroup = L.layerGroup().addTo(mainMap);
           }
           if (mainRouteLayerGroup) mainRouteLayerGroup.clearLayers();
-
-          const latLngs = rawCoords.map((c) => [c[0], c[1]]);
+          const coords = session.coords || [];
+          const latLngs = coords.map((c) => [c[0], c[1]]);
           if (latLngs.length >= 2) {
-            const fullPoly = L.polyline(latLngs, {
-              color: "#10b981",
-              weight: mainHeatmapMode === "default" ? 4.5 : 2,
-              opacity: mainHeatmapMode === "default" ? 0.92 : 0.25
-            }).addTo(mainRouteLayerGroup);
-
-            if (mainHeatmapMode !== "default") {
-              for (let i = 1; i < rawCoords.length; i++) {
-                const p0 = rawCoords[i - 1];
-                const p1 = rawCoords[i];
-                const segSpk = segSecPerKm[i - 1] || 300;
-                const segHr = sanitizeNumber(p1[3], session.avgHr || 150);
-                const segElev = sanitizeNumber(p1[2], 120);
-
-                let ratio = 0.5;
-                if (mainHeatmapMode === "pace") {
-                  ratio = maxSpk > minSpk ? (maxSpk - segSpk) / (maxSpk - minSpk) : 0.5;
-                } else if (mainHeatmapMode === "hr") {
-                  ratio = maxHr > minHr ? (segHr - minHr) / (maxHr - minHr) : 0.5;
-                } else if (mainHeatmapMode === "elevation") {
-                  ratio = maxElev > minElev ? (segElev - minElev) / (maxElev - minElev) : 0.5;
+            const segVals = [];
+            for (let i = 1; i < coords.length; i++) {
+              if (mainHeatmapMode === "elevation") {
+                segVals.push(sanitizeNumber(coords[i][2], 120));
+              } else if (mainHeatmapMode === "hr") {
+                segVals.push(sanitizeNumber(coords[i][3], session.avgHr));
+              } else if (mainHeatmapMode === "pace") {
+                const dKm = Math.max(0.001, haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]));
+                const t0 = coords[i - 1][4];
+                const t1 = coords[i][4];
+                if (Number.isFinite(t0) && Number.isFinite(t1) && t1 > t0) {
+                  segVals.push(((t1 - t0) / 1000) / dKm);
+                } else {
+                  segVals.push(parsePaceToSecPerKm(session.pace, 320));
                 }
-
-                const segColor = getHeatmapColorForRatio(ratio, mainHeatmapMode);
-                const segLine = L.polyline(
-                  [
-                    [p0[0], p0[1]],
-                    [p1[0], p1[1]]
-                  ],
-                  { color: segColor, weight: 6, opacity: 0.95 }
-                ).addTo(mainRouteLayerGroup);
-
-                segLine.bindPopup(
-                  `<div style="font-family:Inter,sans-serif;font-size:11px;line-height:1.45;">
-                    <strong>Titik #${i}</strong><br/>
-                    Pace: <b>${formatPaceFromSecPerKm(segSpk)}</b><br/>
-                    Heart Rate: <b>${Math.round(segHr)} bpm</b><br/>
-                    Elevasi: <b>${Math.round(segElev)} m</b>
-                  </div>`
-                );
               }
             }
+            const minV = segVals.length ? Math.min(...segVals) : 0;
+            const maxV = segVals.length ? Math.max(...segVals) : 1;
 
-            L.marker(latLngs[0], {
-              icon: L.divIcon({ className: "", html: `<span class="start-badge">START</span>`, iconSize: [44, 18], iconAnchor: [22, 9] })
-            }).addTo(mainRouteLayerGroup);
-            L.marker(latLngs[latLngs.length - 1], {
-              icon: L.divIcon({ className: "", html: `<span class="finish-badge">FINISH</span>`, iconSize: [48, 18], iconAnchor: [24, 9] })
-            }).addTo(mainRouteLayerGroup);
-
-            let accumKm = 0;
-            let nextKmMark = 1;
             for (let i = 1; i < latLngs.length; i++) {
-              accumKm += haversineKm(latLngs[i - 1][0], latLngs[i - 1][1], latLngs[i][0], latLngs[i][1]);
-              if (accumKm >= nextKmMark) {
-                L.marker(latLngs[i], {
-                  icon: L.divIcon({ className: "", html: `<span class="km-badge">${nextKmMark} km</span>`, iconSize: [38, 16], iconAnchor: [19, 8] })
-                }).addTo(mainRouteLayerGroup);
-                nextKmMark++;
-              }
+              const color = getHeatmapSegmentColor(mainHeatmapMode, segVals[i - 1] || 0, minV, maxV);
+              L.polyline([latLngs[i - 1], latLngs[i]], { color, weight: 5, opacity: 0.92 }).addTo(mainRouteLayerGroup);
             }
-            mainMap.fitBounds(fullPoly.getBounds(), { padding: [24, 24] });
+
+            const startIcon = L.divIcon({ className: "", html: `<div class="start-badge">START</div>` });
+            const finishIcon = L.divIcon({ className: "", html: `<div class="finish-badge">FINISH</div>` });
+            L.marker(latLngs[0], { icon: startIcon }).addTo(mainRouteLayerGroup);
+            L.marker(latLngs[latLngs.length - 1], { icon: finishIcon }).addTo(mainRouteLayerGroup);
+
+            const fullBounds = L.polyline(latLngs).getBounds();
+            mainMap.fitBounds(fullBounds, { padding: [24, 24] });
           }
         }
 
@@ -2667,43 +2340,16 @@
         if (telCanvas && typeof Chart !== "undefined") {
           if (telemetryChartInstance) telemetryChartInstance.destroy();
           const coords = session.coords || [];
-          const labels = coords.map((_, i) => `P${i + 1}`);
-          const elevData = coords.map((c) => c[2] || 120);
-          const hrData = coords.map((c) => c[3] || session.avgHr);
-
           telemetryChartInstance = new Chart(telCanvas.getContext("2d"), {
             type: "line",
             data: {
-              labels,
+              labels: coords.map((_, i) => `P${i + 1}`),
               datasets: [
-                {
-                  label: "Elevasi (m)",
-                  data: elevData,
-                  borderColor: "#22d3ee",
-                  backgroundColor: "rgba(34,211,238,0.14)",
-                  fill: true,
-                  tension: 0.35,
-                  yAxisID: "y"
-                },
-                {
-                  label: "Heart Rate (bpm)",
-                  data: hrData,
-                  borderColor: "#fb7185",
-                  tension: 0.35,
-                  yAxisID: "y1"
-                }
+                { label: "Elevasi (m)", data: coords.map((c) => c[2] || 120), borderColor: "#22d3ee", tension: 0.35 },
+                { label: "Heart Rate (bpm)", data: coords.map((c) => c[3] || session.avgHr), borderColor: "#fb7185", tension: 0.35 }
               ]
             },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
-              scales: {
-                x: { display: false },
-                y: { position: "left", grid: { color: "rgba(51,65,85,0.3)" }, ticks: { color: "#22d3ee", font: { size: 10 } } },
-                y1: { position: "right", grid: { drawOnChartArea: false }, ticks: { color: "#fb7185", font: { size: 10 } } }
-              }
-            }
+            options: { responsive: true, maintainAspectRatio: false }
           });
         }
 
@@ -2712,15 +2358,7 @@
           hrContainer.innerHTML = "";
           (session.hrZones || []).forEach((z) => {
             const row = document.createElement("div");
-            row.innerHTML = `
-              <div class="flex justify-between text-[11px] mb-0.5">
-                <span class="text-slate-300">${z.zone}</span>
-                <span class="font-mono text-slate-400">${z.pct}%</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                <div class="${z.color} h-full" style="width: ${z.pct}%"></div>
-              </div>
-            `;
+            row.innerHTML = `<div class="flex justify-between text-[11px] mb-0.5"><span class="text-slate-300">${z.zone}</span><span class="font-mono text-slate-400">${z.pct}%</span></div><div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="${z.color} h-full" style="width: ${z.pct}%"></div></div>`;
             hrContainer.appendChild(row);
           });
         }
@@ -2730,31 +2368,36 @@
           splitsBody.innerHTML = "";
           (session.splits || []).forEach((sp) => {
             const tr = document.createElement("tr");
-            tr.innerHTML = `
-              <td class="py-1.5 text-slate-300">${sp.km}</td>
-              <td class="py-1.5 text-emerald-400 font-semibold">${sp.pace}</td>
-              <td class="py-1.5 text-slate-400">${sp.elev}</td>
-              <td class="py-1.5 text-right text-rose-400">${sp.hr}</td>
-            `;
+            tr.innerHTML = `<td class="py-1.5 text-slate-300">${sp.km}</td><td class="py-1.5 text-emerald-400 font-semibold">${sp.pace}</td><td class="py-1.5 text-slate-400">${sp.elev}</td><td class="py-1.5 text-right text-rose-400">${sp.hr}</td>`;
             splitsBody.appendChild(tr);
           });
         }
       }
 
+      // =========================================================================
+      // 7. STRAVA GPX 1.1 ROUTE BUILDER STUDIO
+      // =========================================================================
       function initStudioBuilder() {
         const mapEl = document.getElementById("studioBuilderMap");
         if (!mapEl || typeof L === "undefined") return;
-
-        studioMap = L.map("studioBuilderMap", { zoomControl: true }).setView([-7.7702, 110.3778], 14);
+        studioMap = L.map("studioBuilderMap").setView([-7.7702, 110.3778], 14);
         setStudioBasemap(studioCurrentBasemap);
         studioLayerGroup = L.layerGroup().addTo(studioMap);
-
-        studioMap.on("click", function (e) {
+        studioMap.on("click", (e) => {
           studioPoints.push([e.latlng.lat, e.latlng.lng]);
           redrawStudioBuilder();
         });
-
         redrawStudioBuilder();
+      }
+
+      function computeStudioStats() {
+        let totalKm = 0;
+        for (let i = 1; i < studioPoints.length; i++) {
+          totalKm += haversineKm(studioPoints[i - 1][0], studioPoints[i - 1][1], studioPoints[i][0], studioPoints[i][1]);
+        }
+        const paceSec = parsePaceToSecPerKm(document.getElementById("studioTargetPace")?.value, 285);
+        const estSec = Math.round(totalKm * paceSec);
+        return { totalKm, estSec };
       }
 
       function redrawStudioBuilder() {
@@ -2763,202 +2406,111 @@
           if (studioPoints.length > 0) {
             L.polyline(studioPoints, { color: "#f97316", weight: 4.5 }).addTo(studioLayerGroup);
             studioPoints.forEach((pt, idx) => {
-              const isStart = idx === 0;
-              const isEnd = idx === studioPoints.length - 1 && studioPoints.length > 1;
               L.circleMarker(pt, {
-                radius: isStart || isEnd ? 6 : 4,
+                radius: idx === 0 || idx === studioPoints.length - 1 ? 6 : 4,
                 color: "#ffffff",
                 weight: 2,
-                fillColor: isStart ? "#10b981" : isEnd ? "#f43f5e" : "#f97316",
+                fillColor: idx === 0 ? "#10b981" : idx === studioPoints.length - 1 ? "#f43f5e" : "#f97316",
                 fillOpacity: 1
               }).addTo(studioLayerGroup);
             });
           }
         }
-
-        let totalKm = 0;
-        for (let i = 1; i < studioPoints.length; i++) {
-          totalKm += haversineKm(studioPoints[i - 1][0], studioPoints[i - 1][1], studioPoints[i][0], studioPoints[i][1]);
-        }
-
-        const paceStr = document.getElementById("studioTargetPace")?.value || "4:45";
-        const parts = paceStr.split(":");
-        const paceSecPerKm = (parseInt(parts[0], 10) || 4) * 60 + (parseInt(parts[1], 10) || 45);
-        const totalSec = Math.round(totalKm * paceSecPerKm);
-        const mins = Math.floor(totalSec / 60);
-        const secs = totalSec % 60;
-
+        const { totalKm, estSec } = computeStudioStats();
         const ptCountEl = document.getElementById("studioPointCount");
         const distEl = document.getElementById("studioTotalDistance");
         const durEl = document.getElementById("studioEstDuration");
-
         if (ptCountEl) ptCountEl.textContent = String(studioPoints.length);
         if (distEl) distEl.textContent = `${totalKm.toFixed(2)} km`;
-        if (durEl) durEl.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+        if (durEl) durEl.textContent = formatDurationHMS(estSec);
 
         const checklist = document.getElementById("stravaChecklistContainer");
         if (checklist) {
           const hasPoints = studioPoints.length >= 2;
           checklist.innerHTML = `
-            <div class="p-2 rounded-lg bg-slate-950 border border-slate-800 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full ${hasPoints ? "bg-emerald-400" : "bg-amber-400"}"></span>
-              <span class="text-slate-300">Min 2 GPS points (${studioPoints.length})</span>
+            <div class="p-2 rounded-lg bg-slate-950 border ${hasPoints ? "border-emerald-500/40 text-emerald-300" : "border-slate-800 text-slate-400"}">
+              ${hasPoints ? "✓" : "•"} Minimal 2 titik koordinat (${studioPoints.length} titik)
             </div>
-            <div class="p-2 rounded-lg bg-slate-950 border border-slate-800 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span class="text-slate-300">ISO-8601 timestamps active</span>
+            <div class="p-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-300">
+              ✓ Timestamp ISO-8601 &amp; Elevasi otomatis
             </div>
-            <div class="p-2 rounded-lg bg-slate-950 border border-slate-800 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span class="text-slate-300">Strava GPX 1.1 valid</span>
+            <div class="p-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-300">
+              ✓ Format GPX 1.1 kompatibel Strava
             </div>
           `;
         }
       }
 
-      async function searchStudioPlace() {
-        const query = (document.getElementById("studioPlaceSearchInput")?.value || "").trim();
-        if (!query) {
-          showToast(currentLang === "en" ? "Enter a location name to search." : "Masukkan nama lokasi yang ingin dicari.", "info");
-          return;
-        }
-        try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0 && studioMap) {
-            const lat = parseFloat(data[0].lat);
-            const lon = parseFloat(data[0].lon);
-            studioMap.setView([lat, lon], 15);
-            showToast(`${data[0].display_name.split(",")[0]}`, "success");
-          } else {
-            showToast(currentLang === "en" ? "Location not found." : "Lokasi tidak ditemukan.", "error");
-          }
-        } catch (e) {
-          showToast(currentLang === "en" ? "Failed to search location." : "Gagal mencari lokasi.", "error");
-        }
-      }
-
-      function exportStravaGpxFile() {
+      function exportStudioGpxFile() {
         if (studioPoints.length < 2) {
-          showToast(currentLang === "en" ? "Click at least 2 points on the map first." : "Klik minimal 2 titik pada peta Studio sebelum mengunduh GPX.", "error");
+          showToast(currentLang === "en" ? "Click at least 2 points on the map first." : "Klik minimal 2 titik pada peta terlebih dahulu.", "error");
           return;
         }
-        const routeName = document.getElementById("studioRouteName")?.value || "STRIDE PLAN Route";
+        const routeName = (document.getElementById("studioRouteName")?.value || "STRIDE Route").trim();
         const sportType = document.getElementById("studioSportType")?.value || "running";
         const baseElev = sanitizeNumber(document.getElementById("studioBaseElevation")?.value, 110);
-        const paceStr = document.getElementById("studioTargetPace")?.value || "4:45";
-        const parts = paceStr.split(":");
-        const paceSecPerKm = (parseInt(parts[0], 10) || 4) * 60 + (parseInt(parts[1], 10) || 45);
+        const paceSec = parsePaceToSecPerKm(document.getElementById("studioTargetPace")?.value, 285);
 
-        let currentTimeMs = Date.now() - 3600 * 1000;
-        let trkptsXml = "";
-
-        studioPoints.forEach((pt, idx) => {
+        const startTimeMs = Date.now();
+        let elapsedSec = 0;
+        const trkptsXml = studioPoints.map((pt, idx) => {
           if (idx > 0) {
             const segKm = haversineKm(studioPoints[idx - 1][0], studioPoints[idx - 1][1], pt[0], pt[1]);
-            currentTimeMs += Math.max(1000, Math.round(segKm * paceSecPerKm * 1000));
+            elapsedSec += Math.max(1, Math.round(segKm * paceSec));
           }
-          const ele = (baseElev + Math.sin(idx * 0.7) * 6).toFixed(1);
-          const isoTime = new Date(currentTimeMs).toISOString();
-          trkptsXml += `      <trkpt lat="${pt[0].toFixed(6)}" lon="${pt[1].toFixed(6)}">\n        <ele>${ele}</ele>\n        <time>${isoTime}</time>\n      </trkpt>\n`;
+          const isoTime = new Date(startTimeMs + elapsedSec * 1000).toISOString();
+          const ele = (baseElev + Math.sin(idx * 0.7) * 12).toFixed(1);
+          return `      <trkpt lat="${pt[0].toFixed(6)}" lon="${pt[1].toFixed(6)}">\n        <ele>${ele}</ele>\n        <time>${isoTime}</time>\n      </trkpt>`;
         });
 
-        const gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="STRIDE//PLAN PRO" xmlns="http://www.topografix.com/GPX/1/1">
-  <metadata>
-    <name>${routeName}</name>
-    <time>${new Date().toISOString()}</time>
-  </metadata>
-  <trk>
-    <name>${routeName}</name>
-    <type>${sportType}</type>
-    <trkseg>
-${trkptsXml}    </trkseg>
-  </trk>
-</gpx>`;
+        const gpxXml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="STRIDE//PLAN PRO" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata>\n    <time>${new Date(startTimeMs).toISOString()}</time>\n  </metadata>\n  <trk>\n    <name>${routeName.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</name>\n    <type>${sportType}</type>\n    <trkseg>\n${trkptsXml.join("\n")}\n    </trkseg>\n  </trk>\n</gpx>`;
 
-        const blob = new Blob([gpxContent], { type: "application/gpx+xml" });
+        const blob = new Blob([gpxXml], { type: "application/gpx+xml" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `${routeName.replace(/\s+/g, "_")}_Strava.gpx`;
+        a.download = `${routeName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "stride-route"}.gpx`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        showToast(currentLang === "en" ? "Strava .GPX downloaded! Ready for strava.com/upload/select" : "File .GPX Strava berhasil diunduh! Siap diunggah ke strava.com/upload/select", "success");
+        showToast("File .GPX berhasil diunduh & siap diupload ke Strava!", "success");
       }
 
-      function getHistorySummaryMetrics() {
-        const list = Array.isArray(appState.sessions) && appState.sessions.length ? appState.sessions : buildDefaultSessions();
-        const latest = list[0];
-        const avgDist = list.reduce((acc, s) => acc + (s.distanceKm || 0), 0) / list.length;
-        const avgHr = Math.round(list.reduce((acc, s) => acc + (s.avgHr || 150), 0) / list.length);
-        return {
-          latestTitle: latest.title,
-          latestDist: latest.distanceKm,
-          latestPace: latest.pace,
-          avgDist: avgDist.toFixed(1),
-          avgHr,
-          totalSessions: list.length
-        };
+      async function searchPlaceOnStudioMap() {
+        const input = document.getElementById("studioPlaceSearchInput");
+        const q = (input?.value || "").trim();
+        if (!q) return;
+        try {
+          const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+          const data = await resp.json();
+          if (Array.isArray(data) && data.length > 0 && studioMap) {
+            const lat = parseFloat(data[0].lat);
+            const lon = parseFloat(data[0].lon);
+            studioMap.setView([lat, lon], 15);
+            showToast(`Lokasi ditemukan: ${data[0].display_name.split(",")[0]}`, "success");
+          } else {
+            showToast("Lokasi tidak ditemukan.", "error");
+          }
+        } catch (e) {
+          showToast("Gagal mencari lokasi peta.", "error");
+        }
       }
 
+      // =========================================================================
+      // 8. AI COACH, ADAPTIVE PLAN & TELEGRAM BOT BRIDGE
+      // =========================================================================
       function buildAdaptiveScheduleForGoal(goal, freq, weekNum, weightKg) {
         const w = Math.max(1, Math.min(8, parseInt(weekNum, 10) || 1));
-        const f = parseInt(freq, 10) || 3;
         const preCarb = Math.round((weightKg || 64) * 1.1);
-        const recProt = Math.round((weightKg || 64) * 0.35);
-
-        const eightWeekProgression = {
-          1: { easy: "4.5 km @ 7:45/km", quality: "5.0 km (4x600m @ 7:05/km)", long: "6.5 km @ 7:55/km", extra: "3.5 km Easy" },
-          2: { easy: "5.0 km @ 7:40/km", quality: "5.5 km (5x600m @ 7:00/km)", long: "7.0 km @ 7:50/km", extra: "4.0 km Easy" },
-          3: { easy: "5.0 km @ 7:35/km", quality: "6.0 km (3x1km @ 7:15/km)", long: "7.5 km @ 7:45/km", extra: "4.0 km Easy" },
-          4: { easy: "4.0 km @ 7:50/km", quality: "4.5 km Fartlek Ringan", long: "6.0 km @ 7:55/km", extra: "3.0 km Easy" },
-          5: { easy: "5.5 km @ 7:35/km", quality: "6.5 km (4x1km @ 7:10/km)", long: "8.0 km @ 7:40/km", extra: "4.5 km Easy" },
-          6: { easy: "5.5 km @ 7:30/km", quality: "7.0 km Tempo 4km @ 7:20/km", long: "9.0 km @ 7:40/km", extra: "4.5 km Easy" },
-          7: { easy: "5.0 km @ 7:30/km", quality: "6.5 km (3x1.5km @ 7:15/km)", long: "8.0 km (3km akhir @ 7:25/km)", extra: "4.0 km Easy" },
-          8: { easy: "4.0 km @ 7:40/km", quality: "3.5 km (3x400m Strides)", long: "RACE DAY 10K (<1:15:00)", extra: "2.5 km Shakeout" }
-        };
-
-        const p = eightWeekProgression[w];
-        const isSub115 = String(goal).includes("1:15");
-        const easyDetail = isSub115 ? p.easy : p.easy.replace("7:", "5:");
-        const qualDetail = isSub115 ? p.quality : p.quality.replace(/7:/g, "4:");
-        const longDetail = isSub115 ? p.long : p.long.replace(/7:/g, "5:");
-
-        if (f === 3) {
-          return [
-            { day: "Sen / Mon", type: "Rest & Mobility", detail: "Peregangan pinggul & betis 15m", nutrition: `Protein ${Math.round(weightKg * 1.6)}g`, done: false },
-            { day: "Sel / Tue", type: "Run 1: Easy Base", detail: easyDetail, nutrition: `Pre: ${preCarb}g carbs • 400ml water`, done: false },
-            { day: "Rab / Wed", type: "Cross-Train / Core", detail: "Plank, squat ringan & jalan 20m", nutrition: "Balanced electrolytes", done: false },
-            { day: "Kam / Thu", type: "Run 2: Speed / Tempo", detail: qualDetail, nutrition: `Post: ${recProt}g protein + carbs`, done: false },
-            { day: "Jum / Fri", type: "Full Rest", detail: "Pemulihan penuh & tidur 8 jam", nutrition: "Complex carbs & iron", done: false },
-            { day: "Sab / Sat", type: "Run 3: Long Run", detail: longDetail, nutrition: `Pre: ${Math.round(preCarb * 1.3)}g carbs + 500ml`, done: false },
-            { day: "Min / Sun", type: "Active Recovery", detail: "Jalan santai 25m / foam roll", nutrition: "Antioxidants & protein", done: false }
-          ];
-        }
-
-        if (f === 4) {
-          return [
-            { day: "Sen / Mon", type: "Rest & Mobility", detail: "Peregangan & foam rolling 15m", nutrition: `Protein ${Math.round(weightKg * 1.6)}g`, done: false },
-            { day: "Sel / Tue", type: "Run 1: Easy Base", detail: easyDetail, nutrition: `Pre: ${preCarb}g carbs`, done: false },
-            { day: "Rab / Wed", type: "Run 2: Recovery Run", detail: p.extra, nutrition: "500ml electrolyte hydration", done: false },
-            { day: "Kam / Thu", type: "Run 3: Tempo / Interval", detail: qualDetail, nutrition: `Post: ${recProt}g protein + fruit`, done: false },
-            { day: "Jum / Fri", type: "Full Rest", detail: "Istirahat total menjelang Long Run", nutrition: "Light carb-loading", done: false },
-            { day: "Sab / Sat", type: "Run 4: Long Run", detail: longDetail, nutrition: `Pre: ${Math.round(preCarb * 1.3)}g carbs`, done: false },
-            { day: "Min / Sun", type: "Cross-Train Light", detail: "Sepeda santai / jalan 25m", nutrition: "High-protein recovery meal", done: false }
-          ];
-        }
-
         return [
-          { day: "Sen / Mon", type: "Rest & Mobility", detail: "Pemulihan & mobilitas sendi", nutrition: `Protein ${Math.round(weightKg * 1.6)}g`, done: false },
-          { day: "Sel / Tue", type: "Run 1: Easy Base", detail: easyDetail, nutrition: `Pre: ${preCarb}g carbs`, done: false },
-          { day: "Rab / Wed", type: "Run 2: Tempo / Interval", detail: qualDetail, nutrition: `Post: ${recProt}g protein`, done: false },
-          { day: "Kam / Thu", type: "Run 3: Recovery Easy", detail: p.extra, nutrition: "Electrolyte hydration", done: false },
-          { day: "Jum / Fri", type: "Run 4: Shakeout Strides", detail: "3.5 km santai + 4x80m strides", nutrition: "Moderate carbs", done: false },
-          { day: "Sab / Sat", type: "Run 5: Long Run", detail: longDetail, nutrition: `Pre: ${Math.round(preCarb * 1.3)}g carbs`, done: false },
-          { day: "Min / Sun", type: "Active Rest", detail: "Jalan santai 20m", nutrition: "Antioxidants & hydration", done: false }
+          { day: "Sen / Mon", type: "Rest & Mobility", detail: "Peregangan pinggul & betis 15m", nutrition: `Protein ${Math.round(weightKg * 1.6)}g`, done: false },
+          { day: "Sel / Tue", type: "Run 1: Easy Base", detail: `${(4 + w * 0.4).toFixed(1)} km @ Zona 2`, nutrition: `Pre: ${preCarb}g carbs`, done: false },
+          { day: "Rab / Wed", type: "Cross-Train / Core", detail: "Plank, squat ringan & core", nutrition: "Electrolytes", done: false },
+          { day: "Kam / Thu", type: "Run 2: Speed / Tempo", detail: `${(4.5 + w * 0.4).toFixed(1)} km Tempo/Interval`, nutrition: "Recovery carbs + protein", done: false },
+          { day: "Jum / Fri", type: "Full Rest", detail: "Pemulihan penuh", nutrition: "Balanced diet", done: false },
+          { day: "Sab / Sat", type: "Run 3: Long Run", detail: `${(5.5 + w * 0.6).toFixed(1)} km Long Run`, nutrition: `Pre: ${Math.round(preCarb * 1.3)}g carbs`, done: false },
+          { day: "Min / Sun", type: "Active Recovery", detail: "Jalan santai 20m", nutrition: "Hydration", done: false }
         ];
       }
 
@@ -2969,18 +2521,10 @@ ${trkptsXml}    </trkseg>
         const currentWeek = parseInt(options.currentWeek || document.getElementById("planWeekSelector")?.value || "1", 10);
         const weight = sanitizeNumber(document.getElementById("coachWeightInput")?.value, 64);
 
-        const goalSelect = document.getElementById("coachGoalInput");
-        const freqSelect = document.getElementById("coachFreqInput");
-        const weeksSelect = document.getElementById("coachWeeksInput");
-        const weekSel = document.getElementById("planWeekSelector");
-
-        if (goalSelect) goalSelect.value = goal;
-        if (freqSelect) freqSelect.value = String(freq);
-        if (weeksSelect) weeksSelect.value = String(totalWeeks);
-        if (weekSel) weekSel.value = String(currentWeek);
-
         appState.planMeta = { goal, freq, totalWeeks, currentWeek };
         appState.weeklyPlan = buildAdaptiveScheduleForGoal(goal, freq, currentWeek, weight);
+        const badge = document.getElementById("planActiveGoalBadge");
+        if (badge) badge.textContent = `Target: ${goal} (${freq}x Lari/Minggu • ${totalWeeks} Minggu)`;
         persistCurrentState();
         renderWeeklyPlan();
       }
@@ -2989,224 +2533,52 @@ ${trkptsXml}    </trkseg>
         const feed = document.getElementById("coachChatFeed");
         if (!feed) return;
         feed.innerHTML = "";
-
-        appState.chatMessages.forEach((msg, index) => {
+        appState.chatMessages.forEach((msg) => {
           const isUser = msg.role === "user";
           const bubble = document.createElement("div");
           bubble.className = `p-3 rounded-xl leading-relaxed ${
-            isUser
-              ? "bg-emerald-500/15 border border-emerald-500/30 text-emerald-100 ml-6"
-              : "bg-slate-900 border border-slate-800 text-slate-200 mr-4"
+            isUser ? "bg-emerald-500/15 border border-emerald-500/30 text-emerald-100 ml-6" : "bg-slate-900 border border-slate-800 text-slate-200 mr-4"
           }`;
-          bubble.innerHTML = `
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-[10px] font-bold uppercase tracking-wider ${
-                isUser ? "text-emerald-400" : "text-cyan-400"
-              }">${isUser ? (currentLang === "en" ? "Athlete" : "Atlet") : "AI Coach & Sports Nutritionist"}</span>
-              ${
-                !isUser && index > 0
-                  ? `<button type="button" class="apply-chat-plan-btn px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold cursor-pointer">${currentLang === "en" ? "Apply to Schedule" : "Terapkan ke Jadwal"}</button>`
-                  : ""
-              }
-            </div>
-            <div class="whitespace-pre-line">${msg.text}</div>
-          `;
-          const applyBtn = bubble.querySelector(".apply-chat-plan-btn");
-          if (applyBtn) {
-            applyBtn.addEventListener("click", () => {
-              applyCoachPlanToWeeklySchedule();
-              showToast(currentLang === "en" ? "AI Coach plan applied to Weekly Schedule!" : "Rencana AI Coach telah diterapkan ke Jadwal Latihan Adaptif Mingguan!", "success");
-            });
-          }
+          bubble.textContent = msg.text;
           feed.appendChild(bubble);
         });
-
         feed.scrollTop = feed.scrollHeight;
-      }
-
-      function generateLocalSportsScienceReply(promptText) {
-        const weight = sanitizeNumber(document.getElementById("coachWeightInput")?.value, 64);
-        const goal = document.getElementById("coachGoalInput")?.value || "10K Sub-1:15";
-        const freq = document.getElementById("coachFreqInput")?.value || "3";
-        const persona = document.getElementById("aiPersonaSelect")?.value || "both";
-        const hist = getHistorySummaryMetrics();
-        const q = promptText.toLowerCase();
-
-        const dailyProtein = Math.round(weight * 1.65);
-        const preRunCarbs = Math.round(weight * 1.2);
-
-        if (q.includes("1:15") || q.includes("75") || q.includes("8 minggu") || q.includes("8 week") || q.includes("3x") || q.includes("seminggu 3")) {
-          return `Program 8 Minggu Target 10K Sub-1:15 (Target Pace 7:30/km • 3x Runs/Week):\nRiwayat Terakhir: "${hist.latestTitle}" (${hist.latestDist} km @ ${hist.latestPace}, avg ${hist.avgDist} km).\n\n1. Selasa/Tue — Easy Base Run (4.5–5.5 km @ 7:35–7:50/km): Membangun daya tahan aerobik Zona 2.\n2. Kamis/Thu — Speed / Tempo Pace (5–7 km): Interval 4x600m–4x1km @ 7:05–7:15/km atau Tempo 4 km @ 7:20/km.\n3. Sabtu/Sat — Progressive Long Run (6.5–9 km @ 7:40–7:55/km): Meningkatkan daya tahan otot hingga siap menuntaskan 10 km di Minggu ke-8.\n\nNutrisi (${weight} kg): Pre-run ${preRunCarbs}g karbohidrat + 450ml air; target protein harian ~${dailyProtein}g.`;
-        }
-
-        if (q.includes("nutrisi") || q.includes("nutrition") || q.includes("fueling") || q.includes("karbo") || persona === "nutrition") {
-          return `Sports Nutritionist (${weight} kg • Target ${goal}):\n• Pre-Run (90 mnt): ${preRunCarbs}g karbohidrat mudah cerna + 450ml air elektrolit.\n• Post-Run (30 mnt): ${Math.round(weight * 0.35)}g protein + ${Math.round(weight * 1.0)}g karbohidrat (target harian ~${dailyProtein}g protein).`;
-        }
-
-        return `Endurance Coach (History: ${hist.totalSessions} sessions, avg ${hist.avgDist} km • Goal ${goal} • ${freq}x/week):\n• Fokus pada 1 sesi Easy Base, 1 sesi Tempo/Interval di atas race pace, dan 1 sesi Long Run bertahap tiap pekan. Target harian protein (${weight} kg): ~${dailyProtein}g.`;
-      }
-
-      async function handleCoachSubmit(promptText) {
-        const trimmed = String(promptText || "").trim();
-        if (!trimmed) return;
-
-        const qLower = trimmed.toLowerCase();
-        if (qLower.includes("1:15") || qLower.includes("75 menit") || qLower.includes("75 min")) {
-          const gSel = document.getElementById("coachGoalInput");
-          if (gSel) gSel.value = "10K Sub-1:15";
-        }
-        if (qLower.includes("3x") || qLower.includes("seminggu 3") || qLower.includes("3 times")) {
-          const fSel = document.getElementById("coachFreqInput");
-          if (fSel) fSel.value = "3";
-        }
-        if (qLower.includes("8 minggu") || qLower.includes("8 week")) {
-          const wSel = document.getElementById("coachWeeksInput");
-          if (wSel) wSel.value = "8";
-        }
-
-        appState.chatMessages.push({ role: "user", text: trimmed });
-        renderCoachChat();
-
-        const sendBtn = document.getElementById("coachSendBtn");
-        if (sendBtn) {
-          sendBtn.disabled = true;
-          sendBtn.textContent = "...";
-        }
-
-        try {
-          const weight = document.getElementById("coachWeightInput")?.value || "64";
-          const goal = document.getElementById("coachGoalInput")?.value || "10K Sub-1:15";
-          const freq = document.getElementById("coachFreqInput")?.value || "3";
-          const weeks = document.getElementById("coachWeeksInput")?.value || "8";
-          const persona = document.getElementById("aiPersonaSelect")?.value || "both";
-          const hist = getHistorySummaryMetrics();
-
-          const apiKey = "";
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-          const langLabel = currentLang === "en" ? "English" : "Bahasa Indonesia";
-
-          const systemPrompt = `You are a professional running coach and Sports Nutritionist in STRIDE//PLAN PRO. Athlete profile: weight ${weight} kg, goal ${goal}, duration ${weeks} weeks, frequency ${freq} runs/week, mode ${persona}. Recent history: latest "${hist.latestTitle}" (${hist.latestDist} km, pace ${hist.latestPace}, avg ${hist.avgDist} km, avg HR ${hist.avgHr} bpm). Reply clearly in ${langLabel} with session structure and exact nutrition amounts.`;
-
-          const response = await fetch(apiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: trimmed }] }],
-              systemInstruction: { parts: [{ text: systemPrompt }] }
-            })
-          });
-
-          if (!response.ok) throw new Error("Fallback to local sports engine");
-          const result = await response.json();
-          const replyText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!replyText) throw new Error("Empty Gemini response");
-
-          appState.chatMessages.push({ role: "coach", text: replyText.trim() });
-        } catch (err) {
-          const fallbackReply = generateLocalSportsScienceReply(trimmed);
-          appState.chatMessages.push({ role: "coach", text: fallbackReply });
-        } finally {
-          if (sendBtn) {
-            sendBtn.disabled = false;
-            sendBtn.textContent = t("sendBtn");
-          }
-          applyCoachPlanToWeeklySchedule();
-          renderCoachChat();
-        }
       }
 
       function renderWeeklyPlan() {
         const grid = document.getElementById("weeklyPlanGrid");
-        const goalBadge = document.getElementById("planActiveGoalBadge");
-        const contextText = document.getElementById("planHistoryContextText");
-        const weekSelector = document.getElementById("planWeekSelector");
-
-        const meta = appState.planMeta || { goal: "10K Sub-1:15", freq: 3, totalWeeks: 8, currentWeek: 1 };
-        const hist = getHistorySummaryMetrics();
-
-        if (weekSelector && String(weekSelector.value) !== String(meta.currentWeek)) {
-          weekSelector.value = String(meta.currentWeek);
-        }
-
-        if (goalBadge) {
-          goalBadge.textContent = currentLang === "en"
-            ? `Goal: ${meta.goal} (${meta.freq}x Runs/Wk • ${meta.totalWeeks} Wks)`
-            : `Target: ${meta.goal} (${meta.freq}x Lari/Minggu • ${meta.totalWeeks} Minggu)`;
-        }
-
-        if (contextText) {
-          contextText.textContent = currentLang === "en"
-            ? `Tailored to latest run "${hist.latestTitle}" (${hist.latestDist.toFixed(1)} km @ ${hist.latestPace}) & AI Coach + Nutrition Plan`
-            : `Disesuaikan dengan riwayat "${hist.latestTitle}" (${hist.latestDist.toFixed(1)} km @ ${hist.latestPace}) & AI Coach + Nutrition Planner`;
-        }
-
         if (!grid) return;
         grid.innerHTML = "";
-
         appState.weeklyPlan.forEach((item, idx) => {
-          const isRunDay = item.type.toLowerCase().includes("run") || item.type.toLowerCase().includes("lari");
           const card = document.createElement("div");
-          card.className = `p-3.5 rounded-xl border transition ${
-            item.done
-              ? "bg-emerald-500/10 border-emerald-500/40"
-              : isRunDay
-              ? "bg-slate-950 border-cyan-500/35"
-              : "bg-slate-950/70 border-slate-800"
-          }`;
+          card.className = "p-3.5 rounded-xl bg-slate-950 border border-slate-800";
           card.innerHTML = `
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${item.day}</span>
-              <button type="button" class="toggle-plan-done px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer ${
-                item.done
-                  ? "bg-emerald-500 text-slate-950"
-                  : isRunDay
-                  ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/30"
-                  : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-              }">${item.done ? (currentLang === "en" ? "Done ✓" : "Selesai ✓") : (currentLang === "en" ? "Mark Done" : "Tandai")}</button>
+            <div class="flex justify-between mb-1">
+              <span class="text-[11px] font-bold text-slate-400">${item.day}</span>
+              <button type="button" class="toggle-plan-done px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-emerald-300 cursor-pointer">${item.done ? "Selesai ✓" : "Tandai"}</button>
             </div>
-            <div class="font-bold text-sm ${isRunDay ? "text-emerald-300" : "text-white"}">${item.type}</div>
+            <div class="font-bold text-sm text-emerald-300">${item.type}</div>
             <div class="text-slate-300 mt-1 font-mono text-[11px]">${item.detail}</div>
-            <div class="text-[11px] text-cyan-300/90 mt-2 pt-2 border-t border-slate-800/80">${item.nutrition}</div>
+            <div class="text-[11px] text-cyan-300/90 mt-1.5">${item.nutrition}</div>
           `;
-          const toggleBtn = card.querySelector(".toggle-plan-done");
-          if (toggleBtn) {
-            toggleBtn.addEventListener("click", () => {
-              appState.weeklyPlan[idx].done = !appState.weeklyPlan[idx].done;
-              persistCurrentState();
-              renderWeeklyPlan();
-            });
-          }
+          card.querySelector(".toggle-plan-done")?.addEventListener("click", () => {
+            appState.weeklyPlan[idx].done = !appState.weeklyPlan[idx].done;
+            persistCurrentState();
+            renderWeeklyPlan();
+          });
           grid.appendChild(card);
         });
       }
 
-      function buildTelegramSessionReportText() {
+      function buildSessionTelegramText() {
         const sess = appState.sessions.find((s) => s.id === appState.activeSessionId) || appState.sessions[0];
-        if (!sess) return "STRIDE//PLAN PRO: Belum ada aktivitas tercatat.";
-        const shoe = appState.shoes.find((sh) => sh.id === sess.shoeId);
-        return [
-          `🏃‍♂️ STRIDE//PLAN PRO — LAPORAN AKTIVITAS`,
-          `📌 Judul: ${sess.title}`,
-          `📅 Tanggal: ${sess.date}`,
-          `📏 Jarak: ${sess.distanceKm.toFixed(2)} km`,
-          `⚡ Avg Pace: ${sess.pace}`,
-          `❤️ Avg HR: ${sess.avgHr} bpm`,
-          `⛰️ Elevasi: +${sess.elevationGain} m`,
-          shoe ? `👟 Sepatu: ${getShoeDisplayName(shoe)} (${computeAccurateShoeKm(shoe)}/${shoe.maxKm} km)` : ``
-        ].filter(Boolean).join("\n");
+        if (!sess) return "STRIDE//PLAN PRO — Belum ada sesi aktivitas.";
+        return `🏃 STRIDE//PLAN PRO — Laporan Aktivitas\n• Sesi: ${sess.title} (${sess.date})\n• Jarak: ${sess.distanceKm.toFixed(1)} km | Pace: ${sess.pace}\n• Avg HR: ${sess.avgHr} bpm | Elevasi: +${sess.elevationGain} m`;
       }
 
-      function buildTelegramPlanReportText() {
-        const meta = appState.planMeta || { goal: "10K Sub-1:15", freq: 3, totalWeeks: 8, currentWeek: 1 };
-        const lines = [
-          `📋 STRIDE//PLAN PRO — JADWAL MINGGU ${meta.currentWeek}/${meta.totalWeeks}`,
-          `🎯 Target: ${meta.goal} (${meta.freq}x Lari/Minggu)`,
-          `────────────────────`
-        ];
-        (appState.weeklyPlan || []).forEach((item) => {
-          lines.push(`• ${item.day}: ${item.type} — ${item.detail}`);
-        });
-        return lines.join("\n");
+      function buildPlanTelegramText() {
+        const lines = (appState.weeklyPlan || []).map((d) => `• ${d.day}: ${d.type} — ${d.detail}`);
+        return `📅 STRIDE//PLAN PRO — Jadwal Latihan (${appState.planMeta?.goal || "10K Sub-1:15"})\n${lines.join("\n")}`;
       }
 
       function renderTelegramBridge() {
@@ -3214,290 +2586,112 @@ ${trkptsXml}    </trkseg>
         const chatInput = document.getElementById("tgChatIdInput");
         const endpointInput = document.getElementById("tgCustomEndpointInput");
         const autoToggle = document.getElementById("tgAutoSendToggle");
-        const badge = document.getElementById("tgConnectionBadge");
-        const textarea = document.getElementById("tgMessageTextarea");
+        const msgBox = document.getElementById("tgMessageTextarea");
 
         if (tokenInput) tokenInput.value = appState.telegram.botToken || "";
         if (chatInput) chatInput.value = appState.telegram.chatId || "";
         if (endpointInput) endpointInput.value = appState.telegram.customEndpoint || "https://api.telegram.org";
         if (autoToggle) autoToggle.checked = Boolean(appState.telegram.autoSendOnImport);
-
-        if (badge) {
-          if (appState.telegram.botToken && appState.telegram.chatId) {
-            badge.textContent = "Bot Terhubung";
-            badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40";
-          } else {
-            badge.textContent = "Siap Konfigurasi";
-            badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700";
-          }
-        }
-
-        if (textarea && !textarea.value.trim()) {
-          textarea.value = buildTelegramSessionReportText();
-        }
+        if (msgBox && !msgBox.value.trim()) msgBox.value = buildSessionTelegramText();
       }
 
-      async function detectTelegramChatIdFromUpdates() {
-        const rawToken = (document.getElementById("tgBotTokenInput")?.value || appState.telegram.botToken || "").trim();
-        const token = rawToken.replace(/^bot/i, "");
-        const baseUrl = (document.getElementById("tgCustomEndpointInput")?.value || appState.telegram.customEndpoint || "https://api.telegram.org").trim().replace(/\/+$/, "");
-        const statusEl = document.getElementById("tgLastSentStatus");
-
-        if (!token) {
-          showToast("Masukkan Bot Token terlebih dahulu sebelum Deteksi ID.", "error");
-          return;
-        }
-        try {
-          const res = await fetch(`${baseUrl}/bot${encodeURIComponent(token)}/getUpdates`);
-          const data = await res.json();
-          if (!data || !data.ok) {
-            throw new Error(data?.description || "Token ditolak Telegram.");
-          }
-          const updates = data.result || [];
-          const lastWithChat = [...updates].reverse().find((u) => u.message?.chat?.id || u.channel_post?.chat?.id);
-          const detectedId = lastWithChat?.message?.chat?.id || lastWithChat?.channel_post?.chat?.id;
-          if (!detectedId) {
-            throw new Error("Belum ada pesan masuk ke bot. Buka bot Anda di Telegram, klik START (/start), lalu klik Deteksi ID lagi.");
-          }
-          const chatInput = document.getElementById("tgChatIdInput");
-          if (chatInput) chatInput.value = String(detectedId);
-          appState.telegram.botToken = token;
-          appState.telegram.chatId = String(detectedId);
-          persistCurrentState();
-          renderTelegramBridge();
-          if (statusEl) statusEl.textContent = `Chat ID ditemukan: ${detectedId} ✓`;
-          showToast(`Chat ID berhasil terdeteksi: ${detectedId}`, "success");
-        } catch (err) {
-          const msg = err?.message === "Failed to fetch"
-            ? "Jaringan/ISP memblokir api.telegram.org (Failed to fetch). Aktifkan DNS 1.1.1.1 / VPN atau gunakan tombol Buka App Telegram."
-            : (err?.message || "Gagal mendeteksi Chat ID.");
-          if (statusEl) statusEl.textContent = msg;
-          showToast(msg, "error");
-        }
-      }
-
-      async function dispatchTelegramMessage(customText = null) {
-        const rawToken = (document.getElementById("tgBotTokenInput")?.value || appState.telegram.botToken || "").trim();
-        const token = rawToken.replace(/^bot/i, "");
+      async function sendTelegramMessage(customText = null) {
+        const token = (document.getElementById("tgBotTokenInput")?.value || appState.telegram.botToken || "").trim();
         const chatId = (document.getElementById("tgChatIdInput")?.value || appState.telegram.chatId || "").trim();
-        const baseUrl = (document.getElementById("tgCustomEndpointInput")?.value || appState.telegram.customEndpoint || "https://api.telegram.org").trim().replace(/\/+$/, "");
-        const textToSend = (customText !== null ? customText : document.getElementById("tgMessageTextarea")?.value || "").trim();
-        const statusEl = document.getElementById("tgLastSentStatus");
+        const endpoint = (document.getElementById("tgCustomEndpointInput")?.value || appState.telegram.customEndpoint || "https://api.telegram.org").trim().replace(/\/+$/, "");
+        const text = (customText || document.getElementById("tgMessageTextarea")?.value || "").trim();
 
-        if (!textToSend) {
-          showToast("Isi pesan Telegram tidak boleh kosong.", "error");
+        if (!token || !chatId || !text) {
+          showToast("Lengkapi Bot Token, Chat ID, dan isi pesan Telegram.", "error");
           return;
         }
-        if (!token || !chatId) {
-          showToast("Masukkan Bot Token dan Chat ID Telegram terlebih dahulu.", "error");
-          return;
-        }
-        if (!/^\d+:[A-Za-z0-9_-]{20,}$/.test(token)) {
-          const msg = "Format Bot Token tidak valid (contoh: 123456789:AAHxxx...).";
-          if (statusEl) statusEl.textContent = msg;
-          showToast(msg, "error");
-          return;
-        }
-
-        const apiEndpoint = `${baseUrl}/bot${encodeURIComponent(token)}/sendMessage`;
-        const getUrl = `${apiEndpoint}?chat_id=${encodeURIComponent(chatId)}&text=${encodeURIComponent(textToSend)}`;
 
         try {
-          const response = await fetch(apiEndpoint, {
+          const res = await fetch(`${endpoint}/bot${token}/sendMessage`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              chat_id: chatId,
-              text: textToSend
-            })
+            body: JSON.stringify({ chat_id: chatId, text })
           });
-          const data = await response.json();
-          if (data && data.ok) {
-            const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-            if (statusEl) statusEl.textContent = `Terkirim ke Telegram (${chatId}) pada ${timeStr} ✓`;
+          const data = await res.json();
+          if (data.ok) {
+            const statusEl = document.getElementById("tgLastSentStatus");
+            if (statusEl) statusEl.textContent = `Terkirim pukul ${new Date().toLocaleTimeString("id-ID")}`;
             showToast("Pesan berhasil dikirim ke Telegram!", "success");
-            return;
+          } else {
+            showToast(`Telegram API: ${data.description || "Gagal mengirim"}`, "error");
           }
-          const desc = data?.description || "Telegram API error";
-          let hint = desc;
-          if (/chat not found/i.test(desc)) {
-            hint = "Chat tidak ditemukan: Buka bot Anda di Telegram, klik START (/start), lalu tekan tombol 'Deteksi ID'.";
-          } else if (/unauthorized/i.test(desc)) {
-            hint = "Bot Token ditolak Telegram (Unauthorized). Periksa ulang token dari @BotFather.";
-          }
-          throw new Error(hint);
         } catch (err) {
-          if (err?.message === "Failed to fetch" || err?.name === "TypeError") {
-            try {
-              const getRes = await fetch(getUrl, { method: "GET" });
-              const getData = await getRes.json();
-              if (getData && getData.ok) {
-                const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-                if (statusEl) statusEl.textContent = `Terkirim ke Telegram (${chatId}) pada ${timeStr} ✓`;
-                showToast("Pesan berhasil dikirim ke Telegram!", "success");
-                return;
-              }
-            } catch (fallbackErr) {}
-          }
-
-          const isNetworkBlock = err?.message === "Failed to fetch" || err?.name === "TypeError";
-          const errMsg = isNetworkBlock
-            ? "Koneksi ke api.telegram.org diblokir jaringan/ISP (Failed to fetch). Aktifkan DNS 1.1.1.1 / VPN atau klik 'Buka App Telegram'."
-            : (err?.message || "Gagal mengirim ke Telegram.");
-          if (statusEl) statusEl.textContent = errMsg;
-          showToast(errMsg, "error");
+          showToast("Gagal terhubung ke Telegram API (cek koneksi / proxy).", "error");
         }
       }
 
-      function formatPaceFromSecPerKm(secPerKm) {
-        if (!Number.isFinite(secPerKm) || secPerKm <= 0) return "6:00 /km";
-        const mins = Math.floor(secPerKm / 60);
-        const secs = Math.round(secPerKm % 60);
-        if (secs === 60) return `${mins + 1}:00 /km`;
-        return `${mins}:${String(secs).padStart(2, "0")} /km`;
-      }
-
+      // =========================================================================
+      // 9. GPX/TCX IMPORT & EVENT BINDINGS
+      // =========================================================================
       function handleActivityFileImport(file) {
         if (!file) return;
         const reader = new FileReader();
         reader.onload = function (ev) {
-          const content = String(ev.target?.result || "");
           try {
-            const parser = new DOMParser();
-            const xml = parser.parseFromString(content, "text/xml");
+            const xml = new DOMParser().parseFromString(String(ev.target?.result || ""), "text/xml");
             const trkpts = Array.from(xml.querySelectorAll("trkpt"));
+            if (trkpts.length < 2) {
+              showToast("File GPX tidak memiliki cukup titik koordinat.", "error");
+              return;
+            }
+            const rawPoints = trkpts.map((pt) => {
+              const lat = parseFloat(pt.getAttribute("lat") || "0");
+              const lon = parseFloat(pt.getAttribute("lon") || "0");
+              const ele = parseFloat(pt.querySelector("ele")?.textContent || "120");
+              const timeText = pt.querySelector("time")?.textContent || "";
+              const timeMs = timeText ? Date.parse(timeText) : NaN;
+              const hrNode = pt.querySelector("hr") || pt.getElementsByTagNameNS("*", "hr")[0];
+              const hrVal = hrNode ? parseInt(hrNode.textContent || "0", 10) : NaN;
+              return { lat, lon, ele, timeMs, hr: Number.isFinite(hrVal) && hrVal > 30 ? hrVal : null };
+            });
 
-            if (trkpts.length >= 2) {
-              const rawPoints = trkpts.map((pt) => {
-                const lat = parseFloat(pt.getAttribute("lat") || "0");
-                const lon = parseFloat(pt.getAttribute("lon") || "0");
-                const ele = parseFloat(pt.querySelector("ele")?.textContent || "120");
-                const timeText = pt.querySelector("time")?.textContent || "";
-                const timeMs = timeText ? Date.parse(timeText) : NaN;
+            let totalKm = 0;
+            let elevationGain = 0;
+            for (let i = 1; i < rawPoints.length; i++) {
+              totalKm += haversineKm(rawPoints[i - 1].lat, rawPoints[i - 1].lon, rawPoints[i].lat, rawPoints[i].lon);
+              const diff = rawPoints[i].ele - rawPoints[i - 1].ele;
+              if (diff > 0) elevationGain += diff;
+            }
 
-                const hrNode = pt.querySelector("hr") || pt.getElementsByTagNameNS("*", "hr")[0];
-                const hrVal = hrNode ? parseInt(hrNode.textContent || "0", 10) : NaN;
+            const startMs = rawPoints[0].timeMs;
+            const endMs = rawPoints[rawPoints.length - 1].timeMs;
+            const hasTime = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs;
+            const durationSec = hasTime ? Math.round((endMs - startMs) / 1000) : Math.round(totalKm * 360);
+            const calculatedPace = formatPaceFromSecPerKm(totalKm > 0.01 ? durationSec / totalKm : 360);
+            const validHrs = rawPoints.map((p) => p.hr).filter((h) => h !== null);
+            const avgHr = validHrs.length > 0 ? Math.round(validHrs.reduce((a, b) => a + b, 0) / validHrs.length) : 152;
 
-                return { lat, lon, ele, timeMs, hr: Number.isFinite(hrVal) && hrVal > 30 ? hrVal : null };
-              });
+            const newSess = {
+              id: "sess-" + Date.now(),
+              title: file.name.replace(/\.(gpx|tcx)$/i, ""),
+              sport: "RUN",
+              shoeId: appState.shoes[0]?.id || "",
+              date: new Date(hasTime ? startMs : Date.now()).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
+              timestampMs: hasTime ? startMs : Date.now(),
+              isUploaded: true,
+              distanceKm: Math.max(0.1, totalKm),
+              durationSec,
+              pace: calculatedPace,
+              avgHr,
+              elevationGain: Math.round(elevationGain),
+              coords: rawPoints.map((p) => [p.lat, p.lon, p.ele, p.hr || avgHr, p.timeMs]),
+              hrZones: buildDefaultSessions()[0].hrZones,
+              splits: buildDefaultSessions()[0].splits
+            };
 
-              let totalKm = 0;
-              let elevationGain = 0;
-              const splits = [];
-              let splitDist = 0;
-              let splitStartTime = rawPoints[0].timeMs;
-              let splitElevGain = 0;
-              let splitHrSum = 0;
-              let splitHrCount = 0;
-              let currentKmIndex = 1;
+            appState.sessions.unshift(newSess);
+            appState.activeSessionId = newSess.id;
+            persistCurrentState();
+            renderAll();
+            showToast(`Berhasil mengupload "${newSess.title}" (${newSess.distanceKm.toFixed(1)} km) & menyinkronkan!`, "success");
 
-              for (let i = 1; i < rawPoints.length; i++) {
-                const prev = rawPoints[i - 1];
-                const curr = rawPoints[i];
-                const segKm = haversineKm(prev.lat, prev.lon, curr.lat, curr.lon);
-                totalKm += segKm;
-                splitDist += segKm;
-
-                const eleDiff = curr.ele - prev.ele;
-                if (eleDiff > 0) {
-                  elevationGain += eleDiff;
-                  splitElevGain += eleDiff;
-                }
-                if (curr.hr) {
-                  splitHrSum += curr.hr;
-                  splitHrCount++;
-                }
-
-                if (splitDist >= 1.0 || i === rawPoints.length - 1) {
-                  const hasSplitTime = Number.isFinite(splitStartTime) && Number.isFinite(curr.timeMs) && curr.timeMs > splitStartTime;
-                  const splitDurSec = hasSplitTime ? (curr.timeMs - splitStartTime) / 1000 : splitDist * 360;
-                  const splitPaceStr = formatPaceFromSecPerKm(splitDurSec / Math.max(0.05, splitDist)).replace(" /km", "");
-                  const splitAvgHr = splitHrCount > 0 ? Math.round(splitHrSum / splitHrCount) : 152;
-
-                  splits.push({
-                    km: currentKmIndex,
-                    pace: splitPaceStr,
-                    elev: `+${Math.round(splitElevGain)}m`,
-                    hr: splitAvgHr
-                  });
-
-                  currentKmIndex++;
-                  splitDist = 0;
-                  splitStartTime = curr.timeMs;
-                  splitElevGain = 0;
-                  splitHrSum = 0;
-                  splitHrCount = 0;
-                }
-              }
-
-              const startMs = rawPoints[0].timeMs;
-              const endMs = rawPoints[rawPoints.length - 1].timeMs;
-              const hasValidTimestamps = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs;
-
-              const durationSec = hasValidTimestamps
-                ? Math.round((endMs - startMs) / 1000)
-                : Math.round(totalKm * 360);
-
-              const avgSecPerKm = totalKm > 0.01 ? durationSec / totalKm : 360;
-              const calculatedPace = formatPaceFromSecPerKm(avgSecPerKm);
-
-              const validHrs = rawPoints.map((p) => p.hr).filter((h) => h !== null);
-              const avgHr = validHrs.length > 0
-                ? Math.round(validHrs.reduce((a, b) => a + b, 0) / validHrs.length)
-                : 152;
-
-              const coords = rawPoints.map((p) => [p.lat, p.lon, p.ele, p.hr || avgHr, p.timeMs]);
-
-              const actNameNode = xml.querySelector("trk > name") || xml.querySelector("metadata > name");
-              const activityTitle = (actNameNode?.textContent || "").trim() || file.name.replace(/\.(gpx|tcx)$/i, "");
-
-              const sessionTimestampMs = hasValidTimestamps ? startMs : Date.now();
-              const weekStartMs = getCurrentWeekStartMondayMs();
-              const isInCurrentWeek = sessionTimestampMs >= weekStartMs;
-
-              const newSess = {
-                id: "sess-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-                title: activityTitle,
-                sport: "RUN",
-                shoeId: appState.shoes[0]?.id || "",
-                date: hasValidTimestamps
-                  ? new Date(startMs).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
-                  : new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
-                timestampMs: sessionTimestampMs,
-                isUploaded: true,
-                distanceKm: Math.max(0.1, totalKm),
-                durationSec,
-                pace: calculatedPace,
-                avgHr,
-                elevationGain: Math.round(elevationGain),
-                calories: Math.round(totalKm * 65),
-                coords,
-                hrZones: appState.sessions[0]?.hrZones || buildDefaultSessions()[0].hrZones,
-                splits: splits.length > 0 ? splits : (appState.sessions[0]?.splits || buildDefaultSessions()[0].splits)
-              };
-
-              appState.sessions.unshift(newSess);
-              appState.activeSessionId = newSess.id;
-              persistCurrentState();
-              renderWeeklyDistanceKpi();
-              recomputeOverviewAndProjections();
-              renderFitnessTrendChart();
-              renderShoesList();
-              renderSessionsList();
-              renderActiveSessionDetail();
-              applyCoachPlanToWeeklySchedule();
-
-              if (appState.telegram.autoSendOnImport && appState.telegram.botToken && appState.telegram.chatId) {
-                dispatchTelegramMessage(buildTelegramSessionReportText());
-              }
-
-              if (isInCurrentWeek) {
-                showToast(`Berhasil mengupload "${newSess.title}" (${newSess.distanceKm.toFixed(1)} km) ke minggu ini (mulai Senin).`, "success");
-              } else {
-                showToast(`File "${newSess.title}" (${newSess.distanceKm.toFixed(1)} km) diimpor, namun tanggalnya berada di luar minggu berjalan (mulai Senin).`, "info");
-              }
-            } else {
-              showToast("File tidak memiliki titik koordinat GPS yang cukup.", "error");
+            if (appState.telegram.autoSendOnImport) {
+              sendTelegramMessage(buildSessionTelegramText());
             }
           } catch (e) {
             showToast("Gagal membaca file GPX/TCX.", "error");
@@ -3508,589 +2702,303 @@ ${trkptsXml}    </trkseg>
 
       function bindAllEvents() {
         document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const tab = btn.getAttribute("data-tab") || "overview";
-            switchTab(tab);
-          });
+          btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab") || "overview"));
         });
 
-        const langIdBtn = document.getElementById("langIdBtn");
-        const langEnBtn = document.getElementById("langEnBtn");
-        if (langIdBtn) {
-          langIdBtn.addEventListener("click", () => {
-            applyLanguage("id");
-            showToast("Bahasa diubah ke Bahasa Indonesia", "info");
-          });
-        }
-        if (langEnBtn) {
-          langEnBtn.addEventListener("click", () => {
-            applyLanguage("en");
-            showToast("Language switched to English", "info");
-          });
-        }
+        document.getElementById("langIdBtn")?.addEventListener("click", () => applyLanguage("id"));
+        document.getElementById("langEnBtn")?.addEventListener("click", () => applyLanguage("en"));
 
-        const openAuthBtn = document.getElementById("openAuthModalBtn");
-        const openBannerBtn = document.getElementById("openAccountFromBannerBtn");
-        const closeAuthBtn = document.getElementById("closeAuthModalBtn");
-        const authBackdrop = document.getElementById("authModalBackdrop");
+        document.getElementById("openAuthModalBtn")?.addEventListener("click", openAuthModal);
+        document.getElementById("openAccountFromBannerBtn")?.addEventListener("click", openAuthModal);
+        document.getElementById("closeAuthModalBtn")?.addEventListener("click", closeAuthModal);
 
-        if (openAuthBtn) openAuthBtn.addEventListener("click", openAuthModal);
-        if (openBannerBtn) openBannerBtn.addEventListener("click", openAuthModal);
-        if (closeAuthBtn) closeAuthBtn.addEventListener("click", closeAuthModal);
-        if (authBackdrop) {
-          authBackdrop.addEventListener("click", (e) => {
-            if (e.target === authBackdrop) closeAuthModal();
-          });
-        }
+        document.getElementById("toggleAuthPinVisibilityBtn")?.addEventListener("click", () => {
+          const pinInput = document.getElementById("authPinInput");
+          const showIcon = document.getElementById("eyeIconShow");
+          const hideIcon = document.getElementById("eyeIconHide");
+          if (!pinInput) return;
+          const isPwd = pinInput.type === "password";
+          pinInput.type = isPwd ? "text" : "password";
+          showIcon?.classList.toggle("hidden", isPwd);
+          hideIcon?.classList.toggle("hidden", !isPwd);
+        });
 
-        const togglePinBtn = document.getElementById("toggleAuthPinVisibilityBtn");
-        const authPinInput = document.getElementById("authPinInput");
-        const eyeShow = document.getElementById("eyeIconShow");
-        const eyeHide = document.getElementById("eyeIconHide");
-        if (togglePinBtn && authPinInput) {
-          togglePinBtn.addEventListener("click", () => {
-            const isHidden = authPinInput.type === "password";
-            authPinInput.type = isHidden ? "text" : "password";
-            if (eyeShow) eyeShow.classList.toggle("hidden", isHidden);
-            if (eyeHide) eyeHide.classList.toggle("hidden", !isHidden);
-          });
-        }
+        document.getElementById("saveSupabaseConfigBtn")?.addEventListener("click", () => {
+          const url = (document.getElementById("supabaseUrlInput")?.value || "").trim();
+          const key = (document.getElementById("supabaseAnonKeyInput")?.value || "").trim();
+          localStorage.setItem(STORAGE_SB_URL_KEY, url);
+          localStorage.setItem(STORAGE_SB_KEY_KEY, key);
+          initSupabaseClient();
+          showToast(sbClient ? "Konfigurasi Supabase aktif!" : "Masukkan URL & Key Supabase yang valid.", sbClient ? "success" : "error");
+        });
 
         const tabLogin = document.getElementById("tabLoginBtn");
         const tabRegister = document.getElementById("tabRegisterBtn");
         const nameField = document.getElementById("registerNameField");
         const submitBtn = document.getElementById("authPrimarySubmitBtn");
 
-        if (tabLogin && tabRegister) {
-          tabLogin.addEventListener("click", () => {
-            authFormMode = "login";
-            tabLogin.className = "py-2 rounded-lg bg-emerald-500 text-slate-950 cursor-pointer";
-            tabRegister.className = "py-2 rounded-lg text-slate-400 hover:text-white cursor-pointer";
-            if (nameField) nameField.classList.add("hidden");
-            if (submitBtn) submitBtn.textContent = currentLang === "en" ? "Sign In & Load Data" : "Masuk & Muat Data Atlet";
-          });
+        tabLogin?.addEventListener("click", () => {
+          authFormMode = "login";
+          tabLogin.className = "py-2 rounded-lg bg-emerald-500 text-slate-950 cursor-pointer";
+          tabRegister.className = "py-2 rounded-lg text-slate-400 hover:text-white cursor-pointer";
+          nameField?.classList.add("hidden");
+          if (submitBtn) submitBtn.textContent = "Masuk & Muat Data Atlet";
+        });
 
-          tabRegister.addEventListener("click", () => {
-            authFormMode = "register";
-            tabRegister.className = "py-2 rounded-lg bg-emerald-500 text-slate-950 cursor-pointer";
-            tabLogin.className = "py-2 rounded-lg text-slate-400 hover:text-white cursor-pointer";
-            if (nameField) nameField.classList.remove("hidden");
-            if (submitBtn) submitBtn.textContent = currentLang === "en" ? "Create Account & Sync" : "Buat Akun & Sinkronkan";
-          });
-        }
+        tabRegister?.addEventListener("click", () => {
+          authFormMode = "register";
+          tabRegister.className = "py-2 rounded-lg bg-emerald-500 text-slate-950 cursor-pointer";
+          tabLogin.className = "py-2 rounded-lg text-slate-400 hover:text-white cursor-pointer";
+          nameField?.classList.remove("hidden");
+          if (submitBtn) submitBtn.textContent = "Buat Akun & Sinkronkan";
+        });
 
-        const authForm = document.getElementById("authSubmitForm");
-        if (authForm) {
-          authForm.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const email = (document.getElementById("authEmailInput")?.value || "").trim().toLowerCase();
-            const pin = (document.getElementById("authPinInput")?.value || "").trim();
-            const fullName = (document.getElementById("authFullNameInput")?.value || "").trim();
+        document.getElementById("authSubmitForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const client = sbClient || initSupabaseClient();
+          if (!client) {
+            showToast("Konfigurasi Supabase belum siap.", "error");
+            return;
+          }
+          const email = (document.getElementById("authEmailInput")?.value || "").trim().toLowerCase();
+          const pin = (document.getElementById("authPinInput")?.value || "").trim();
+          const fullName = (document.getElementById("authFullNameInput")?.value || "").trim();
 
-            if (!email || pin.length < 4) {
-              showToast(currentLang === "en" ? "Enter valid Email/ID and min 4-char PIN." : "Masukkan Email/ID valid dan PIN minimal 4 karakter.", "error");
+          if (authFormMode === "register") {
+            const { data, error } = await client.auth.signUp({
+              email,
+              password: pin,
+              options: { data: { full_name: fullName || email.split("@")[0] } }
+            });
+            if (error) {
+              showToast(error.message, "error");
               return;
             }
-
-            if (submitBtn) {
-              submitBtn.disabled = true;
-              submitBtn.textContent = currentLang === "en" ? "Connecting to Cloud Database..." : "Menghubungkan ke Cloud Database...";
+            if (data?.user) {
+              appState.currentUser = {
+                id: data.user.id,
+                email: data.user.email,
+                name: fullName || email.split("@")[0],
+                weight: sanitizeNumber(document.getElementById("coachWeightInput")?.value, 64),
+                goal: document.getElementById("coachGoalInput")?.value || "10K Sub-1:15"
+              };
+              await saveAccountToSupabase(appState.currentUser, buildSnapshotData(), false);
+              updateAuthUI();
+              closeAuthModal();
+              showToast("Akun terdaftar di Supabase! (Cek email jika verifikasi email aktif)", "success");
             }
+          } else {
+            const { data, error } = await client.auth.signInWithPassword({ email, password: pin });
+            if (error) {
+              showToast(error.message, "error");
+              return;
+            }
+            if (data?.user) {
+              await pullAccountFromSupabase(data.user, true);
+              closeAuthModal();
+            }
+          }
+        });
 
+        document.getElementById("saveProfileChangesBtn")?.addEventListener("click", async () => {
+          if (!appState.currentUser) return;
+          appState.currentUser.weight = sanitizeNumber(document.getElementById("profileWeightInput")?.value, 64);
+          appState.currentUser.goal = document.getElementById("profileGoalInput")?.value || "10K Sub-1:15";
+          updateAuthUI();
+          await saveAccountToSupabase(appState.currentUser, buildSnapshotData(), true);
+        });
+
+        document.getElementById("pullLatestFromSupabaseBtn")?.addEventListener("click", async () => {
+          const client = sbClient || initSupabaseClient();
+          const { data } = await client?.auth.getUser();
+          if (data?.user) await pullAccountFromSupabase(data.user, true);
+        });
+
+        document.getElementById("logoutAccountBtn")?.addEventListener("click", async () => {
+          if (sbClient) await sbClient.auth.signOut();
+          appState.currentUser = null;
+          localStorage.removeItem(STORAGE_ACTIVE_EMAIL_KEY);
+          updateAuthUI();
+          closeAuthModal();
+          showToast("Keluar dari akun.", "info");
+        });
+
+        document.getElementById("quickSyncNowBtn")?.addEventListener("click", async () => {
+          if (appState.currentUser?.id) {
+            await saveAccountToSupabase(appState.currentUser, buildSnapshotData(), true);
+          } else {
+            openAuthModal();
+          }
+        });
+
+        document.getElementById("exportAccountJsonBtn")?.addEventListener("click", () => {
+          const bundle = {
+            app: "STRIDE//PLAN PRO",
+            exportedAt: new Date().toISOString(),
+            profile: appState.currentUser,
+            data: buildSnapshotData()
+          };
+          const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `strideplan-sync-${Date.now()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast("File backup .JSON berhasil diunduh!", "success");
+        });
+
+        document.getElementById("importAccountJsonInput")?.addEventListener("change", (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
             try {
-              const users = loadUsersStore();
-              const cloudAccount = await fetchAccountFromCloudDatabase(email);
-
-              if (authFormMode === "register") {
-                if (cloudAccount || users[email]) {
-                  showToast(currentLang === "en" ? "Email already exists in Cloud. Please sign in." : "Email/ID sudah terdaftar di Cloud Database. Silakan pilih tab Masuk Akun.", "error");
-                  return;
-                }
-                const profile = {
-                  name: fullName || email.split("@")[0],
-                  email,
-                  pin,
-                  weight: sanitizeNumber(document.getElementById("coachWeightInput")?.value, 64),
-                  goal: document.getElementById("coachGoalInput")?.value || "10K Sub-1:15"
-                };
-                const initialSnapshot = {
-                  sessions: appState.sessions,
-                  activeSessionId: appState.activeSessionId,
-                  shoes: appState.shoes,
-                  planMeta: appState.planMeta,
-                  weeklyPlan: appState.weeklyPlan,
-                  telegram: appState.telegram
-                };
-                users[email] = { profile, data: initialSnapshot };
-                saveUsersStore(users);
-                appState.currentUser = profile;
-                localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, email);
-                await saveAccountToCloudDatabase(email, profile, initialSnapshot);
-                attachRealtimeCloudListener(email);
-                updateAuthUI();
-                closeAuthModal();
-                showToast(`${profile.name} terdaftar & tersimpan ke Cloud Database!`, "success");
-              } else {
-                const existingAccount = cloudAccount || users[email];
-
-                if (!existingAccount || !existingAccount.profile) {
-                  const profile = {
-                    name: email.split("@")[0],
-                    email,
-                    pin,
-                    weight: sanitizeNumber(document.getElementById("coachWeightInput")?.value, 64),
-                    goal: document.getElementById("coachGoalInput")?.value || "10K Sub-1:15"
-                  };
-                  const initialSnapshot = {
-                    sessions: appState.sessions,
-                    activeSessionId: appState.activeSessionId,
-                    shoes: appState.shoes,
-                    planMeta: appState.planMeta,
-                    weeklyPlan: appState.weeklyPlan,
-                    telegram: appState.telegram
-                  };
-                  users[email] = { profile, data: initialSnapshot };
-                  saveUsersStore(users);
-                  appState.currentUser = profile;
-                  localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, email);
-                  await saveAccountToCloudDatabase(email, profile, initialSnapshot);
-                  attachRealtimeCloudListener(email);
-                  updateAuthUI();
-                  closeAuthModal();
-                  showToast(`Akun baru ${profile.name} dibuat & disinkronkan ke Cloud!`, "success");
-                  return;
-                }
-
-                if (existingAccount.profile.pin !== pin) {
-                  showToast(currentLang === "en" ? "Incorrect PIN or password." : "PIN atau kata sandi salah.", "error");
-                  return;
-                }
-
-                appState.currentUser = existingAccount.profile;
-                const saved = existingAccount.data;
-                if (saved) {
-                  isApplyingCloudSnapshot = true;
-                  if (Array.isArray(saved.sessions) && saved.sessions.length) appState.sessions = saved.sessions;
-                  if (saved.activeSessionId) appState.activeSessionId = saved.activeSessionId;
-                  if (Array.isArray(saved.shoes)) appState.shoes = saved.shoes;
-                  if (saved.planMeta) appState.planMeta = saved.planMeta;
-                  if (Array.isArray(saved.weeklyPlan) && saved.weeklyPlan.length) appState.weeklyPlan = saved.weeklyPlan;
-                  if (saved.telegram) appState.telegram = { ...appState.telegram, ...saved.telegram };
-                  isApplyingCloudSnapshot = false;
-                }
-                users[email] = { profile: appState.currentUser, data: saved };
-                saveUsersStore(users);
-                localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, email);
-                attachRealtimeCloudListener(email);
-                updateAuthUI();
-                renderAll();
-                closeAuthModal();
-                showToast(`Selamat datang kembali, ${appState.currentUser.name}! Data dipulihkan dari Cloud.`, "success");
-              }
-            } finally {
-              if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent =
-                  authFormMode === "register"
-                    ? (currentLang === "en" ? "Create Account & Sync" : "Buat Akun & Sinkronkan")
-                    : (currentLang === "en" ? "Sign In & Load Data" : "Masuk & Muat Data Atlet");
-              }
-            }
-          });
-        }
-
-        const demoBtn = document.getElementById("demoAccountLoginBtn");
-        if (demoBtn) {
-          demoBtn.addEventListener("click", async () => {
-            const demoEmail = "raka.athlete@strideplan.pro";
-            const users = loadUsersStore();
-            const cloudDemo = await fetchAccountFromCloudDatabase(demoEmail);
-            const profile = cloudDemo?.profile || users[demoEmail]?.profile || {
-              name: "Raka Pratama (Pro)",
-              email: demoEmail,
-              pin: "1234",
-              weight: 63,
-              goal: "10K Sub-1:15"
-            };
-            const demoData = cloudDemo?.data || users[demoEmail]?.data || null;
-            if (demoData) {
-              isApplyingCloudSnapshot = true;
-              if (Array.isArray(demoData.sessions) && demoData.sessions.length) appState.sessions = demoData.sessions;
-              if (demoData.activeSessionId) appState.activeSessionId = demoData.activeSessionId;
-              if (Array.isArray(demoData.shoes)) appState.shoes = demoData.shoes;
-              if (demoData.planMeta) appState.planMeta = demoData.planMeta;
-              if (Array.isArray(demoData.weeklyPlan)) appState.weeklyPlan = demoData.weeklyPlan;
-              isApplyingCloudSnapshot = false;
-            }
-            users[demoEmail] = { profile, data: demoData };
-            saveUsersStore(users);
-            appState.currentUser = profile;
-            localStorage.setItem(STORAGE_ACTIVE_EMAIL_KEY, demoEmail);
-            persistCurrentState();
-            attachRealtimeCloudListener(demoEmail);
-            updateAuthUI();
-            renderAll();
-            closeAuthModal();
-            showToast(currentLang === "en" ? "Signed in with Cloud Demo Account!" : "Berhasil masuk dengan Akun Demo Cloud!", "success");
-          });
-        }
-
-        const saveProfileBtn = document.getElementById("saveProfileChangesBtn");
-        if (saveProfileBtn) {
-          saveProfileBtn.addEventListener("click", () => {
-            if (!appState.currentUser) return;
-            appState.currentUser.weight = sanitizeNumber(document.getElementById("profileWeightInput")?.value, 64);
-            appState.currentUser.goal = document.getElementById("profileGoalInput")?.value || "10K Sub-1:15";
-            persistCurrentState();
-            updateAuthUI();
-            showToast(currentLang === "en" ? "Profile saved & synced." : "Profil atlet diperbarui & disinkronkan.", "success");
-          });
-        }
-
-        const logoutBtn = document.getElementById("logoutAccountBtn");
-        if (logoutBtn) {
-          logoutBtn.addEventListener("click", () => {
-            if (window.__strideCloud && typeof window.__strideCloud.unsubAccount === "function") {
-              window.__strideCloud.unsubAccount();
-              window.__strideCloud.unsubAccount = null;
-            }
-            appState.currentUser = null;
-            localStorage.removeItem(STORAGE_ACTIVE_EMAIL_KEY);
-            updateAuthUI();
-            closeAuthModal();
-            showToast(currentLang === "en" ? "Signed out from account." : "Anda telah keluar dari akun.", "info");
-          });
-        }
-
-        const quickSyncBtn = document.getElementById("quickSyncNowBtn");
-        if (quickSyncBtn) {
-          quickSyncBtn.addEventListener("click", async () => {
-            if (appState.currentUser && appState.currentUser.email) {
-              const snapshot = {
-                sessions: appState.sessions,
-                activeSessionId: appState.activeSessionId,
-                shoes: appState.shoes,
-                planMeta: appState.planMeta,
-                weeklyPlan: appState.weeklyPlan,
-                telegram: appState.telegram
-              };
-              const ok = await saveAccountToCloudDatabase(appState.currentUser.email, appState.currentUser, snapshot);
+              const parsed = JSON.parse(String(ev.target?.result || "{}"));
+              const d = parsed.data || parsed;
+              if (Array.isArray(d.sessions)) appState.sessions = d.sessions;
+              if (d.activeSessionId) appState.activeSessionId = d.activeSessionId;
+              if (Array.isArray(d.shoes)) appState.shoes = d.shoes;
+              if (d.planMeta) appState.planMeta = d.planMeta;
+              if (Array.isArray(d.weeklyPlan)) appState.weeklyPlan = d.weeklyPlan;
+              if (d.telegram) appState.telegram = { ...appState.telegram, ...d.telegram };
               persistCurrentState();
-              showToast(
-                ok
-                  ? (currentLang === "en" ? "All athlete data synced to Cloud Database!" : "Seluruh data atlet berhasil disinkronkan ke Cloud Database!")
-                  : (currentLang === "en" ? "Saved locally (Cloud offline)." : "Data tersimpan (Cloud sedang offline)."),
-                ok ? "success" : "info"
-              );
-            } else {
-              persistCurrentState();
-              openAuthModal();
-              showToast(currentLang === "en" ? "Sign in to sync data across devices." : "Silakan masuk akun untuk menyinkronkan data lintas perangkat.", "info");
+              renderAll();
+              showToast("Data berhasil dipulihkan dari file .JSON!", "success");
+            } catch (err) {
+              showToast("File .JSON tidak valid.", "error");
             }
-          });
-        }
+          };
+          reader.readAsText(file);
+          e.target.value = "";
+        });
 
-        const exportJsonBtn = document.getElementById("exportAccountJsonBtn");
-        if (exportJsonBtn) {
-          exportJsonBtn.addEventListener("click", () => {
-            const payload = {
-              app: "STRIDE//PLAN PRO",
-              exportedAt: new Date().toISOString(),
-              profile: appState.currentUser,
-              data: {
-                sessions: appState.sessions,
-                activeSessionId: appState.activeSessionId,
-                shoes: appState.shoes,
-                planMeta: appState.planMeta,
-                weeklyPlan: appState.weeklyPlan,
-                telegram: appState.telegram
-              }
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `STRIDE_PLAN_BACKUP_${Date.now()}.json`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            showToast(currentLang === "en" ? "Backup .JSON downloaded!" : "File backup .JSON berhasil diunduh!", "success");
-          });
-        }
+        document.getElementById("addShoeBtn")?.addEventListener("click", () => openShoeModal(null));
+        document.getElementById("closeShoeModalBtn")?.addEventListener("click", closeShoeModal);
+        document.getElementById("cancelShoeModalBtn")?.addEventListener("click", closeShoeModal);
+        document.getElementById("shoeModalForm")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const editId = document.getElementById("shoeEditIdInput")?.value || "";
+          const brand = document.getElementById("shoeBrandInput")?.value || "Nike";
+          const category = document.getElementById("shoeCategoryInput")?.value || "Daily Trainer";
+          const model = (document.getElementById("shoeModelInput")?.value || "").trim();
+          const baseKm = Math.max(0, sanitizeNumber(document.getElementById("shoeBaseKmInput")?.value, 0));
+          const maxKm = Math.max(100, sanitizeNumber(document.getElementById("shoeMaxKmInput")?.value, 650));
+          if (!model) return;
 
-        const importJsonInput = document.getElementById("importAccountJsonInput");
-        if (importJsonInput) {
-          importJsonInput.addEventListener("change", (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function (ev) {
-              try {
-                const parsed = JSON.parse(String(ev.target?.result || "{}"));
-                const d = parsed.data || parsed;
-                if (Array.isArray(d.sessions) && d.sessions.length) appState.sessions = d.sessions;
-                if (d.activeSessionId) appState.activeSessionId = d.activeSessionId;
-                if (Array.isArray(d.shoes)) appState.shoes = d.shoes;
-                if (d.planMeta) appState.planMeta = d.planMeta;
-                if (Array.isArray(d.weeklyPlan)) appState.weeklyPlan = d.weeklyPlan;
-                if (d.telegram) appState.telegram = { ...appState.telegram, ...d.telegram };
-                persistCurrentState();
-                renderAll();
-                closeAuthModal();
-                showToast(currentLang === "en" ? "Data restored from .JSON!" : "Data berhasil dipulihkan dari file .JSON!", "success");
-              } catch (err) {
-                showToast(currentLang === "en" ? "Invalid backup JSON file." : "Format file backup JSON tidak valid.", "error");
-              }
-            };
-            reader.readAsText(file);
-          });
-        }
-
-        const addShoeBtn = document.getElementById("addShoeBtn");
-        const closeShoeBtn = document.getElementById("closeShoeModalBtn");
-        const cancelShoeBtn = document.getElementById("cancelShoeModalBtn");
-        const shoeBackdrop = document.getElementById("shoeModalBackdrop");
-        const shoeForm = document.getElementById("shoeModalForm");
-        const detailShoeSel = document.getElementById("detailShoeSelect");
-
-        if (addShoeBtn) addShoeBtn.addEventListener("click", () => openShoeModal(null));
-        if (closeShoeBtn) closeShoeBtn.addEventListener("click", closeShoeModal);
-        if (cancelShoeBtn) cancelShoeBtn.addEventListener("click", closeShoeModal);
-        if (shoeBackdrop) {
-          shoeBackdrop.addEventListener("click", (e) => {
-            if (e.target === shoeBackdrop) closeShoeModal();
-          });
-        }
-
-        if (shoeForm) {
-          shoeForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            const editId = document.getElementById("shoeEditIdInput")?.value || "";
-            const brand = document.getElementById("shoeBrandInput")?.value || "Nike";
-            const category = document.getElementById("shoeCategoryInput")?.value || "Daily Trainer";
-            const model = (document.getElementById("shoeModelInput")?.value || "").trim();
-            const baseKm = Math.max(0, sanitizeNumber(document.getElementById("shoeBaseKmInput")?.value, 0));
-            const maxKm = Math.max(100, sanitizeNumber(document.getElementById("shoeMaxKmInput")?.value, 650));
-
-            if (!model) {
-              showToast("Masukkan nama model sepatu.", "error");
-              return;
+          if (editId) {
+            const idx = appState.shoes.findIndex((s) => s.id === editId);
+            if (idx !== -1) {
+              appState.shoes[idx] = { ...appState.shoes[idx], brand, category, model, name: `${brand} ${model}`, baseKm, currentKm: baseKm, maxKm };
             }
+          } else {
+            appState.shoes.push({ id: "shoe-" + Date.now(), brand, category, model, name: `${brand} ${model}`, baseKm, currentKm: baseKm, maxKm });
+          }
 
-            if (editId) {
-              const idx = appState.shoes.findIndex((s) => s.id === editId);
-              if (idx !== -1) {
-                appState.shoes[idx] = {
-                  ...appState.shoes[idx],
-                  brand,
-                  model,
-                  category,
-                  name: `${brand} ${model}`,
-                  baseKm,
-                  maxKm
-                };
-              }
-              showToast(`Sepatu "${brand} ${model}" berhasil diperbarui!`, "success");
-            } else {
-              const newShoe = {
-                id: "shoe-" + Date.now(),
-                brand,
-                model,
-                category,
-                name: `${brand} ${model}`,
-                baseKm,
-                currentKm: baseKm,
-                maxKm
-              };
-              appState.shoes.push(newShoe);
-              showToast(`Sepatu "${brand} ${model}" ditambahkan!`, "success");
-            }
+          persistCurrentState();
+          renderShoesList();
+          renderActiveSessionDetail();
+          closeShoeModal();
+        });
 
-            persistCurrentState();
-            renderShoesList();
-            renderSessionsList();
-            renderActiveSessionDetail();
-            closeShoeModal();
-          });
-        }
-
-        if (detailShoeSel) {
-          detailShoeSel.addEventListener("change", () => {
-            const activeSess = appState.sessions.find((s) => s.id === appState.activeSessionId);
-            if (!activeSess) return;
-            activeSess.shoeId = detailShoeSel.value;
-            persistCurrentState();
-            renderShoesList();
-            renderSessionsList();
-            const chosen = appState.shoes.find((sh) => sh.id === activeSess.shoeId);
-            showToast(
-              chosen
-                ? `Sepatu "${getShoeDisplayName(chosen)}" dipilih untuk sesi ini (+${activeSess.distanceKm.toFixed(1)} km tercatat otomatis).`
-                : "Sepatu dilepas dari aktivitas ini.",
-              "success"
-            );
-          });
-        }
-
-        const mainLocateBtn = document.getElementById("mainLocateMeBtn");
-        if (mainLocateBtn) mainLocateBtn.addEventListener("click", () => locateUserOnMap("main"));
+        document.getElementById("detailShoeSelect")?.addEventListener("change", (e) => {
+          const sess = appState.sessions.find((s) => s.id === appState.activeSessionId);
+          if (!sess) return;
+          sess.shoeId = e.target.value;
+          persistCurrentState();
+          renderShoesList();
+        });
 
         document.querySelectorAll(".metric-heatmap-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const mode = btn.getAttribute("data-heatmap-mode") || "default";
-            setMapHeatmapMode(mode);
-          });
+          btn.addEventListener("click", () => applyHeatmapMode(btn.getAttribute("data-heatmap-mode") || "default"));
         });
 
         document.querySelectorAll(".main-basemap-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const style = btn.getAttribute("data-main-basemap") || "dark";
-            setMainMapBasemap(style);
-          });
+          btn.addEventListener("click", () => setMainMapBasemap(btn.getAttribute("data-main-basemap") || "dark"));
         });
 
         document.querySelectorAll(".basemap-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const style = btn.getAttribute("data-basemap") || "dark";
-            setStudioBasemap(style);
-          });
+          btn.addEventListener("click", () => setStudioBasemap(btn.getAttribute("data-basemap") || "dark"));
         });
 
-        const searchBtn = document.getElementById("studioSearchPlaceBtn");
-        const studioLocateBtn = document.getElementById("studioLocateMeBtn");
-        const undoBtn = document.getElementById("studioUndoPointBtn");
-        const clearBtn = document.getElementById("studioClearPointsBtn");
-        const exportGpxBtn = document.getElementById("studioDownloadStravaGpxBtn");
-        const paceInput = document.getElementById("studioTargetPace");
-
-        if (searchBtn) searchBtn.addEventListener("click", searchStudioPlace);
-        if (studioLocateBtn) studioLocateBtn.addEventListener("click", () => locateUserOnMap("studio"));
-        if (undoBtn) {
-          undoBtn.addEventListener("click", () => {
-            studioPoints.pop();
-            redrawStudioBuilder();
-          });
-        }
-        if (clearBtn) {
-          clearBtn.addEventListener("click", () => {
-            studioPoints = [];
-            redrawStudioBuilder();
-          });
-        }
-        if (exportGpxBtn) exportGpxBtn.addEventListener("click", exportStravaGpxFile);
-        if (paceInput) paceInput.addEventListener("input", redrawStudioBuilder);
-
-        const coachForm = document.getElementById("coachChatForm");
-        if (coachForm) {
-          coachForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            const input = document.getElementById("coachChatInput");
-            if (!input) return;
-            const text = input.value;
-            input.value = "";
-            handleCoachSubmit(text);
-          });
-        }
+        document.getElementById("mainLocateMeBtn")?.addEventListener("click", () => locateUserOnMap("main"));
+        document.getElementById("studioLocateMeBtn")?.addEventListener("click", () => locateUserOnMap("studio"));
+        document.getElementById("studioSearchPlaceBtn")?.addEventListener("click", searchPlaceOnStudioMap);
+        document.getElementById("studioUndoPointBtn")?.addEventListener("click", () => { studioPoints.pop(); redrawStudioBuilder(); });
+        document.getElementById("studioClearPointsBtn")?.addEventListener("click", () => { studioPoints = []; redrawStudioBuilder(); });
+        document.getElementById("studioDownloadStravaGpxBtn")?.addEventListener("click", exportStudioGpxFile);
 
         document.querySelectorAll(".quick-coach-prompt").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const prompt = btn.getAttribute("data-prompt") || "";
-            handleCoachSubmit(prompt);
+            const p = btn.getAttribute("data-prompt") || "";
+            appState.chatMessages.push({ role: "user", text: p });
+            appState.chatMessages.push({ role: "coach", text: `Rencana adaptif untuk ${document.getElementById("coachGoalInput")?.value || "10K Sub-1:15"} telah diterapkan ke jadwal mingguan Anda.` });
+            applyCoachPlanToWeeklySchedule();
+            renderCoachChat();
           });
         });
 
-        const regenPlanBtn = document.getElementById("regeneratePlanBtn");
-        const weekSelector = document.getElementById("planWeekSelector");
-        const coachGoalSel = document.getElementById("coachGoalInput");
-        const coachFreqSel = document.getElementById("coachFreqInput");
-        const coachWeeksSel = document.getElementById("coachWeeksInput");
+        document.getElementById("coachChatForm")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const input = document.getElementById("coachChatInput");
+          if (!input || !input.value.trim()) return;
+          const q = input.value.trim();
+          input.value = "";
+          appState.chatMessages.push({ role: "user", text: q });
+          appState.chatMessages.push({ role: "coach", text: "Jadwal latihan adaptif telah diperbarui sesuai target & riwayat Anda." });
+          applyCoachPlanToWeeklySchedule();
+          renderCoachChat();
+        });
 
-        if (regenPlanBtn) {
-          regenPlanBtn.addEventListener("click", () => {
-            applyCoachPlanToWeeklySchedule();
-            showToast(currentLang === "en" ? "Weekly schedule synced with AI Coach!" : "Jadwal Latihan Adaptif Mingguan disinkronkan dengan AI Coach!", "success");
-          });
-        }
-        if (weekSelector) {
-          weekSelector.addEventListener("change", () => {
-            applyCoachPlanToWeeklySchedule({ currentWeek: weekSelector.value });
-          });
-        }
-        if (coachGoalSel) coachGoalSel.addEventListener("change", () => applyCoachPlanToWeeklySchedule());
-        if (coachFreqSel) coachFreqSel.addEventListener("change", () => applyCoachPlanToWeeklySchedule());
-        if (coachWeeksSel) coachWeeksSel.addEventListener("change", () => applyCoachPlanToWeeklySchedule());
+        document.getElementById("planWeekSelector")?.addEventListener("change", () => applyCoachPlanToWeeklySchedule());
+        document.getElementById("regeneratePlanBtn")?.addEventListener("click", () => {
+          applyCoachPlanToWeeklySchedule();
+          showToast("Jadwal mingguan disinkronkan!", "success");
+        });
 
-        const tgConfigForm = document.getElementById("telegramConfigForm");
-        if (tgConfigForm) {
-          tgConfigForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            appState.telegram.botToken = (document.getElementById("tgBotTokenInput")?.value || "").trim();
-            appState.telegram.chatId = (document.getElementById("tgChatIdInput")?.value || "").trim();
-            appState.telegram.customEndpoint = (document.getElementById("tgCustomEndpointInput")?.value || "https://api.telegram.org").trim();
-            appState.telegram.autoSendOnImport = Boolean(document.getElementById("tgAutoSendToggle")?.checked);
-            persistCurrentState();
-            renderTelegramBridge();
-            showToast("Konfigurasi Telegram Bot berhasil disimpan.", "success");
-          });
-        }
+        document.getElementById("telegramConfigForm")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          appState.telegram = {
+            botToken: (document.getElementById("tgBotTokenInput")?.value || "").trim(),
+            chatId: (document.getElementById("tgChatIdInput")?.value || "").trim(),
+            customEndpoint: (document.getElementById("tgCustomEndpointInput")?.value || "https://api.telegram.org").trim(),
+            autoSendOnImport: Boolean(document.getElementById("tgAutoSendToggle")?.checked)
+          };
+          persistCurrentState();
+          showToast("Konfigurasi Telegram Bot disimpan!", "success");
+        });
 
-        const tgDetectBtn = document.getElementById("tgAutoDetectChatIdBtn");
-        if (tgDetectBtn) {
-          tgDetectBtn.addEventListener("click", detectTelegramChatIdFromUpdates);
-        }
+        document.getElementById("tgFillSessionBtn")?.addEventListener("click", () => {
+          const box = document.getElementById("tgMessageTextarea");
+          if (box) box.value = buildSessionTelegramText();
+        });
 
-        const tgTestBtn = document.getElementById("tgTestPingBtn");
-        if (tgTestBtn) {
-          tgTestBtn.addEventListener("click", () => {
-            dispatchTelegramMessage("✅ STRIDE//PLAN PRO: Koneksi Telegram Bot Bridge aktif!");
-          });
-        }
+        document.getElementById("tgFillPlanBtn")?.addEventListener("click", () => {
+          const box = document.getElementById("tgMessageTextarea");
+          if (box) box.value = buildPlanTelegramText();
+        });
 
-        const tgFillSessionBtn = document.getElementById("tgFillSessionBtn");
-        const tgFillPlanBtn = document.getElementById("tgFillPlanBtn");
-        const tgMsgArea = document.getElementById("tgMessageTextarea");
-        if (tgFillSessionBtn && tgMsgArea) {
-          tgFillSessionBtn.addEventListener("click", () => {
-            tgMsgArea.value = buildTelegramSessionReportText();
-          });
-        }
-        if (tgFillPlanBtn && tgMsgArea) {
-          tgFillPlanBtn.addEventListener("click", () => {
-            tgMsgArea.value = buildTelegramPlanReportText();
-          });
-        }
+        document.getElementById("tgCopyTextBtn")?.addEventListener("click", () => {
+          const box = document.getElementById("tgMessageTextarea");
+          if (!box) return;
+          box.select();
+          document.execCommand("copy");
+          showToast("Teks laporan disalin ke clipboard.", "info");
+        });
 
-        const tgCopyBtn = document.getElementById("tgCopyTextBtn");
-        if (tgCopyBtn && tgMsgArea) {
-          tgCopyBtn.addEventListener("click", () => {
-            tgMsgArea.select();
-            document.execCommand("copy");
-            showToast("Teks laporan berhasil disalin ke clipboard!", "success");
-          });
-        }
+        document.getElementById("tgShareDirectBtn")?.addEventListener("click", () => {
+          const txt = encodeURIComponent(document.getElementById("tgMessageTextarea")?.value || "");
+          window.open(`https://t.me/share/url?url=&text=${txt}`, "_blank", "noopener,noreferrer");
+        });
 
-        const tgShareDirectBtn = document.getElementById("tgShareDirectBtn");
-        if (tgShareDirectBtn && tgMsgArea) {
-          tgShareDirectBtn.addEventListener("click", () => {
-            const txt = encodeURIComponent(tgMsgArea.value.trim());
-            window.open(`https://t.me/share/url?url=${encodeURIComponent("https://strava.com")}&text=${txt}`, "_blank", "noopener");
-          });
-        }
+        document.getElementById("tgSendNowBtn")?.addEventListener("click", () => sendTelegramMessage());
 
-        const tgSendNowBtn = document.getElementById("tgSendNowBtn");
-        if (tgSendNowBtn) {
-          tgSendNowBtn.addEventListener("click", () => dispatchTelegramMessage());
-        }
-
-        const fileInput = document.getElementById("activityFileInput");
-        if (fileInput) {
-          fileInput.addEventListener("change", (e) => {
-            const files = Array.from(e.target.files || []);
-            files.forEach((f) => handleActivityFileImport(f));
-            e.target.value = "";
-          });
-        }
+        document.getElementById("activityFileInput")?.addEventListener("change", (e) => {
+          Array.from(e.target.files || []).forEach(handleActivityFileImport);
+          e.target.value = "";
+        });
       }
 
       function renderAll() {
@@ -4105,13 +3013,30 @@ ${trkptsXml}    </trkseg>
         renderTelegramBridge();
       }
 
-      window.addEventListener("DOMContentLoaded", function () {
+      window.addEventListener("DOMContentLoaded", async function () {
         restorePersistedState();
         applyLanguage(currentLang);
         bindAllEvents();
         renderAll();
         initStudioBuilder();
         switchTab("overview");
+
+        const client = initSupabaseClient();
+        if (client) {
+          const { data } = await client.auth.getSession();
+          if (data?.session?.user) {
+            await pullAccountFromSupabase(data.session.user, false);
+          }
+          client.auth.onAuthStateChange(async (_event, session) => {
+            if (session?.user) {
+              await pullAccountFromSupabase(session.user, false);
+            } else {
+              appState.currentUser = null;
+              updateAuthUI();
+            }
+          });
+        }
+        updateAuthUI();
       });
     })();
   </script>
