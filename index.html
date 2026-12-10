@@ -1103,7 +1103,6 @@
             : "nav-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-semibold cursor-pointer transition";
         });
 
-        // Recalculate Leaflet map container sizes when their tab becomes visible
         setTimeout(() => {
           if (mainMap) {
             mainMap.invalidateSize();
@@ -1866,20 +1865,17 @@
       function getHeatmapColorForRatio(ratio, mode) {
         const r = Math.max(0, Math.min(1, ratio));
         if (mode === "elevation") {
-          // Cyan (low) -> Emerald -> Amber -> Violet/Rose (high)
           if (r < 0.33) return "#22d3ee";
           if (r < 0.66) return "#34d399";
           if (r < 0.85) return "#fbbf24";
           return "#f43f5e";
         }
         if (mode === "hr") {
-          // Z1/Z2 Cyan -> Z3 Emerald -> Z4 Amber -> Z5 Rose
           if (r < 0.35) return "#38bdf8";
           if (r < 0.6) return "#10b981";
           if (r < 0.82) return "#f59e0b";
           return "#ef4444";
         }
-        // Pace heatmap: Blue/Cyan (easy) -> Emerald (steady) -> Amber -> Rose (fast surge)
         if (r < 0.3) return "#38bdf8";
         if (r < 0.6) return "#10b981";
         if (r < 0.82) return "#f59e0b";
@@ -1920,7 +1916,6 @@
         setElText("detailElevText", `+${session.elevationGain} m`);
         setElText("detailCoordsCount", `${(session.coords || []).length} GPS pts`);
 
-        // Populate Per-Activity Shoe Selector
         const detailShoeSel = document.getElementById("detailShoeSelect");
         if (detailShoeSel) {
           detailShoeSel.innerHTML = `<option value="" class="bg-slate-900 text-slate-300">${currentLang === "en" ? "-- Select Shoe --" : "-- Pilih Sepatu --"}</option>`;
@@ -1934,7 +1929,6 @@
           });
         }
 
-        // Update Heatmap Badge & Legend UI
         const modeBadge = document.getElementById("activeHeatmapBadge");
         const legendBox = document.getElementById("mapHeatmapLegend");
         const legendTitle = document.getElementById("heatmapLegendTitle");
@@ -1949,7 +1943,6 @@
         const minHr = hrValues.length ? Math.min(...hrValues) : 120;
         const maxHr = hrValues.length ? Math.max(...hrValues) : 180;
 
-        // Calculate segment paces (sec/km) from timestamps (c[4]) or realistic variation around session pace
         const segSecPerKm = [];
         for (let i = 1; i < rawCoords.length; i++) {
           const dKm = haversineKm(rawCoords[i - 1][0], rawCoords[i - 1][1], rawCoords[i][0], rawCoords[i][1]);
@@ -1987,7 +1980,7 @@
             if (legendMin) legendMin.textContent = `${Math.round(minHr)} bpm`;
             if (legendMax) legendMax.textContent = `${Math.round(maxHr)} bpm`;
           } else if (mainHeatmapMode === "elevation") {
-            modeBadge.textContent = currentLang === "en" ? "Heatmap: Elevation" : "Heatmap: Elevasi";
+            modeBadge.textContent = "Heatmap: Elevation";
             modeBadge.className = "px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[10px] font-bold";
             legendBox.classList.remove("hidden");
             if (legendTitle) legendTitle.textContent = currentLang === "en" ? "Elevation Profile Heatmap (m)" : "Heatmap Ketinggian / Elevasi (m)";
@@ -1996,7 +1989,6 @@
           }
         }
 
-        // Render Main Map
         const mapEl = document.getElementById("mainRouteMap");
         if (mapEl && typeof L !== "undefined") {
           if (!mainMap) {
@@ -2014,7 +2006,6 @@
               opacity: mainHeatmapMode === "default" ? 0.92 : 0.25
             }).addTo(mainRouteLayerGroup);
 
-            // Draw colored heatmap segments with interactive popups for Pace, HR & Elevation
             if (mainHeatmapMode !== "default") {
               for (let i = 1; i < rawCoords.length; i++) {
                 const p0 = rawCoords[i - 1];
@@ -2074,7 +2065,6 @@
           }
         }
 
-        // Render Telemetry Chart
         const telCanvas = document.getElementById("sessionTelemetryChart");
         if (telCanvas && typeof Chart !== "undefined") {
           if (telemetryChartInstance) telemetryChartInstance.destroy();
@@ -2119,7 +2109,6 @@
           });
         }
 
-        // Render HR Zones
         const hrContainer = document.getElementById("hrZonesContainer");
         if (hrContainer) {
           hrContainer.innerHTML = "";
@@ -2138,7 +2127,6 @@
           });
         }
 
-        // Render Splits Table
         const splitsBody = document.getElementById("splitsTableBody");
         if (splitsBody) {
           splitsBody.innerHTML = "";
@@ -2626,7 +2614,6 @@ ${trkptsXml}    </trkseg>
                 const timeText = pt.querySelector("time")?.textContent || "";
                 const timeMs = timeText ? Date.parse(timeText) : NaN;
 
-                // Support Garmin/Strava GPX TrackPointExtension heart rate (<hr> or <gpxtpx:hr>)
                 const hrNode = pt.querySelector("hr") || pt.getElementsByTagNameNS("*", "hr")[0];
                 const hrVal = hrNode ? parseInt(hrNode.textContent || "0", 10) : NaN;
 
@@ -2741,10 +2728,9 @@ ${trkptsXml}    </trkseg>
       }
 
       // =========================================================================
-      // 9. EVENT LISTENERS & BOOTSTRAP
+      // 8. EVENT LISTENERS & BOOTSTRAP
       // =========================================================================
       function bindAllEvents() {
-        // Sub-menu Tab Navigation
         document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             const tab = btn.getAttribute("data-tab") || "overview";
@@ -2752,7 +2738,6 @@ ${trkptsXml}    </trkseg>
           });
         });
 
-        // Language Switcher (ID / EN)
         const langIdBtn = document.getElementById("langIdBtn");
         const langEnBtn = document.getElementById("langEnBtn");
         if (langIdBtn) {
@@ -2768,7 +2753,6 @@ ${trkptsXml}    </trkseg>
           });
         }
 
-        // Open / Close Account Modal
         const openAuthBtn = document.getElementById("openAuthModalBtn");
         const openBannerBtn = document.getElementById("openAccountFromBannerBtn");
         const closeAuthBtn = document.getElementById("closeAuthModalBtn");
@@ -2783,7 +2767,6 @@ ${trkptsXml}    </trkseg>
           });
         }
 
-        // Login / Register Tabs
         const tabLogin = document.getElementById("tabLoginBtn");
         const tabRegister = document.getElementById("tabRegisterBtn");
         const nameField = document.getElementById("registerNameField");
@@ -2807,7 +2790,6 @@ ${trkptsXml}    </trkseg>
           });
         }
 
-        // Auth Form Submit
         const authForm = document.getElementById("authSubmitForm");
         if (authForm) {
           authForm.addEventListener("submit", (e) => {
@@ -2883,7 +2865,6 @@ ${trkptsXml}    </trkseg>
           });
         }
 
-        // Demo Account Button
         const demoBtn = document.getElementById("demoAccountLoginBtn");
         if (demoBtn) {
           demoBtn.addEventListener("click", () => {
@@ -2907,7 +2888,6 @@ ${trkptsXml}    </trkseg>
           });
         }
 
-        // Save Profile Changes & Logout
         const saveProfileBtn = document.getElementById("saveProfileChangesBtn");
         if (saveProfileBtn) {
           saveProfileBtn.addEventListener("click", () => {
@@ -2931,7 +2911,6 @@ ${trkptsXml}    </trkseg>
           });
         }
 
-        // Quick Sync & JSON Backup Export/Import
         const quickSyncBtn = document.getElementById("quickSyncNowBtn");
         if (quickSyncBtn) {
           quickSyncBtn.addEventListener("click", () => {
@@ -2995,7 +2974,6 @@ ${trkptsXml}    </trkseg>
           });
         }
 
-        // Add / Edit Shoe Modal & Per-Activity Shoe Selector
         const addShoeBtn = document.getElementById("addShoeBtn");
         const closeShoeBtn = document.getElementById("closeShoeModalBtn");
         const cancelShoeBtn = document.getElementById("cancelShoeModalBtn");
@@ -3082,7 +3060,6 @@ ${trkptsXml}    </trkseg>
           });
         }
 
-        // Main Map Basemap Buttons & Locate Me
         const mainLocateBtn = document.getElementById("mainLocateMeBtn");
         if (mainLocateBtn) mainLocateBtn.addEventListener("click", () => locateUserOnMap("main"));
 
@@ -3100,7 +3077,6 @@ ${trkptsXml}    </trkseg>
           });
         });
 
-        // Studio Basemap Buttons
         document.querySelectorAll(".basemap-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             const style = btn.getAttribute("data-basemap") || "dark";
@@ -3108,7 +3084,6 @@ ${trkptsXml}    </trkseg>
           });
         });
 
-        // Studio Controls
         const searchBtn = document.getElementById("studioSearchPlaceBtn");
         const studioLocateBtn = document.getElementById("studioLocateMeBtn");
         const undoBtn = document.getElementById("studioUndoPointBtn");
@@ -3133,7 +3108,6 @@ ${trkptsXml}    </trkseg>
         if (exportGpxBtn) exportGpxBtn.addEventListener("click", exportStravaGpxFile);
         if (paceInput) paceInput.addEventListener("input", redrawStudioBuilder);
 
-        // AI Coach Form & Quick Prompts
         const coachForm = document.getElementById("coachChatForm");
         if (coachForm) {
           coachForm.addEventListener("submit", (e) => {
@@ -3153,7 +3127,6 @@ ${trkptsXml}    </trkseg>
           });
         });
 
-        // Regenerate & Sync Weekly Plan with AI Coach
         const regenPlanBtn = document.getElementById("regeneratePlanBtn");
         const weekSelector = document.getElementById("planWeekSelector");
         const coachGoalSel = document.getElementById("coachGoalInput");
@@ -3175,7 +3148,6 @@ ${trkptsXml}    </trkseg>
         if (coachFreqSel) coachFreqSel.addEventListener("change", () => applyCoachPlanToWeeklySchedule());
         if (coachWeeksSel) coachWeeksSel.addEventListener("change", () => applyCoachPlanToWeeklySchedule());
 
-        // Import Activity File Input
         const fileInput = document.getElementById("activityFileInput");
         if (fileInput) {
           fileInput.addEventListener("change", (e) => {
