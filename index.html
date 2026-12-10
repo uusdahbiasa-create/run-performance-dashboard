@@ -182,7 +182,7 @@
             </svg>
             <span data-i18n="importBtn">Import GPX/TCX</span>
           </label>
-          <input id="activityFileInput" type="file" accept=".gpx,.tcx,.json" multiple class="hidden" />
+          <input id="activityFileInput" type="file" accept=".gpx,.tcx,.xml,application/gpx+xml,text/xml" multiple class="hidden" />
 
           <!-- Auth / Sync Trigger -->
           <button
@@ -276,40 +276,58 @@
 
     <!-- TAB GROUP 1: OVERVIEW & FITNESS ANALYTICS -->
     <div id="panel-overview" class="tab-section space-y-6">
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-sm">
-          <div class="flex items-center justify-between text-xs text-slate-400">
-            <span data-i18n="kpiDistLabel">Jarak Mingguan</span>
-            <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 font-mono text-[11px]">RUN</span>
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Weekly Distance Card with Monday-Sunday Week Selector -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-400">
+              <span data-i18n="kpiDistLabel" class="font-medium">Jarak Mingguan</span>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 font-mono text-[10px] font-bold">RUN</span>
+            </div>
+            <div class="mt-1.5">
+              <select
+                id="weeklyDistanceWeekSelect"
+                aria-label="Pilih Minggu Aktivitas"
+                class="w-full px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700/90 text-[11px] font-semibold text-emerald-300 focus:outline-none focus:border-emerald-500 cursor-pointer"
+              >
+                <option value="current">Minggu Ini (Sen - Min)</option>
+              </select>
+            </div>
+            <div id="kpiWeeklyDistance" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">0.0 km</div>
           </div>
-          <div id="kpiWeeklyDistance" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">0.0 km</div>
-          <div id="kpiWeeklyElevation" class="text-xs text-slate-400 mt-1">Elevasi: +0 m</div>
+          <div id="kpiWeeklyElevation" class="text-[11px] text-slate-400 mt-1">Elevasi: +0 m • 0 sesi</div>
         </div>
 
-        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-sm">
-          <div class="flex items-center justify-between text-xs text-slate-400">
-            <span>Fitness / Fatigue (CTL/ATL)</span>
-            <span id="kpiFormBadge" class="px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 font-mono text-[11px]">TSB +4</span>
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Fitness / Fatigue (CTL/ATL)</span>
+              <span id="kpiFormBadge" class="px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 font-mono text-[11px]">TSB +4</span>
+            </div>
+            <div id="kpiCtlAtl" class="text-2xl sm:text-3xl font-extrabold text-white mt-3 font-mono">54 / 50</div>
           </div>
-          <div id="kpiCtlAtl" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">54 / 50</div>
           <div data-i18n="kpiFitnessSub" class="text-xs text-slate-400 mt-1">Zona Kebugaran Optimal</div>
         </div>
 
-        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-sm">
-          <div class="flex items-center justify-between text-xs text-slate-400">
-            <span data-i18n="kpiVo2Label">Estimasi VO2 Max</span>
-            <span class="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-300 font-mono text-[11px]">Superior</span>
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span data-i18n="kpiVo2Label">Estimasi VO2 Max</span>
+              <span class="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-300 font-mono text-[11px]">Superior</span>
+            </div>
+            <div id="kpiVo2Max" class="text-2xl sm:text-3xl font-extrabold text-white mt-3 font-mono">53.8</div>
           </div>
-          <div id="kpiVo2Max" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">53.8</div>
           <div id="kpiRacePred" class="text-xs text-slate-400 mt-1">Prediksi 10K: 41:15</div>
         </div>
 
-        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-sm">
-          <div class="flex items-center justify-between text-xs text-slate-400">
-            <span data-i18n="kpiPolLabel">Polarisasi Intensitas 80/20</span>
-            <span data-i18n="kpiBalanced" class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 font-mono text-[11px]">Seimbang</span>
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span data-i18n="kpiPolLabel">Polarisasi Intensitas 80/20</span>
+              <span data-i18n="kpiBalanced" class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 font-mono text-[11px]">Seimbang</span>
+            </div>
+            <div id="kpiPolarization" class="text-2xl sm:text-3xl font-extrabold text-white mt-3 font-mono">81% / 19%</div>
           </div>
-          <div id="kpiPolarization" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">81% / 19%</div>
           <div class="w-full h-2 rounded-full bg-slate-800 mt-2 overflow-hidden flex">
             <div id="barLowIntensity" class="bg-emerald-400 h-full" style="width: 81%"></div>
             <div id="barHighIntensity" class="bg-rose-500 h-full" style="width: 19%"></div>
@@ -1215,6 +1233,7 @@
       let cloudSaveTimer = null;
       let reminderIntervalId = null;
       let pendingDeleteSessionId = null;
+      let selectedWeeklyStartMs = null;
 
       function getSupabaseConfig() {
         const urlEl = document.getElementById("supabaseUrlInput");
@@ -1597,7 +1616,7 @@
             shoeId: "shoe-1",
             date: formatShortIdDate(d3),
             timestampMs: d3.getTime(),
-            isUploaded: false,
+            isUploaded: true,
             distanceKm: 10.4,
             durationSec: 2787,
             pace: "4:28 /km",
@@ -1644,7 +1663,7 @@
             shoeId: "shoe-2",
             date: formatShortIdDate(d1),
             timestampMs: d1.getTime(),
-            isUploaded: false,
+            isUploaded: true,
             distanceKm: 7.2,
             durationSec: 2563,
             pace: "5:56 /km",
@@ -1744,7 +1763,7 @@
         setTimeout(() => {
           toast.style.opacity = "0";
           setTimeout(() => toast.remove(), 300);
-        }, 3200);
+        }, 3400);
       }
 
       function sanitizeNumber(val, fallback = 0) {
@@ -1932,7 +1951,7 @@
       }
 
       // =========================================================================
-      // 5. SHOE ROTATION, SESSION MODAL & WEEKLY KPI RENDERING
+      // 5. SHOE ROTATION, SESSION MODAL & WEEKLY KPI WITH WEEK SELECTOR
       // =========================================================================
       function getShoeDisplayName(shoe) {
         if (!shoe) return "Tanpa Sepatu";
@@ -1948,7 +1967,16 @@
         return Number((base + loggedFromActivities).toFixed(1));
       }
 
-      function getCurrentWeekStartMondayMs(referenceMs = Date.now()) {
+      function parseSessionTimestampMs(session) {
+        if (!session) return Date.now();
+        if (Number.isFinite(session.timestampMs) && session.timestampMs > 0) {
+          return session.timestampMs;
+        }
+        const parsed = Date.parse(session.date || "");
+        return Number.isFinite(parsed) ? parsed : Date.now();
+      }
+
+      function getWeekStartMondayMs(referenceMs = Date.now()) {
         const refDate = new Date(referenceMs);
         const day = refDate.getDay();
         const diffToMonday = day === 0 ? -6 : 1 - day;
@@ -1963,40 +1991,83 @@
         ).getTime();
       }
 
+      function formatWeekRangeLabel(mondayMs, isCurrentWeek = false) {
+        const start = new Date(mondayMs);
+        const end = new Date(mondayMs + 6 * 24 * 60 * 60 * 1000);
+        const locale = currentLang === "en" ? "en-US" : "id-ID";
+        const startStr = start.toLocaleDateString(locale, { day: "2-digit", month: "short" });
+        const endStr = end.toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric" });
+        if (isCurrentWeek) {
+          return currentLang === "en"
+            ? `This Week (${startStr} – ${endStr})`
+            : `Minggu Ini (${startStr} – ${endStr})`;
+        }
+        return `${startStr} – ${endStr}`;
+      }
+
       function renderWeeklyDistanceKpi() {
         const distEl = document.getElementById("kpiWeeklyDistance");
         const elevEl = document.getElementById("kpiWeeklyElevation");
+        const weekSelect = document.getElementById("weeklyDistanceWeekSelect");
         if (!distEl) return;
 
-        const weekStartMs = getCurrentWeekStartMondayMs();
-        const uploadedCurrentWeekRuns = (appState.sessions || []).filter((s) => {
-          if (!s || !s.isUploaded) return false;
-          const sportUpper = String(s.sport || "RUN").toUpperCase();
-          const isRun = sportUpper.includes("RUN") || sportUpper.includes("LARI");
-          if (!isRun) return false;
-          const ts = Number.isFinite(s.timestampMs) ? s.timestampMs : Date.now();
-          return ts >= weekStartMs;
+        const currentWeekMondayMs = getWeekStartMondayMs(Date.now());
+        const weekSet = new Set([currentWeekMondayMs]);
+
+        (appState.sessions || []).forEach((s) => {
+          if (!s) return;
+          const ts = parseSessionTimestampMs(s);
+          weekSet.add(getWeekStartMondayMs(ts));
         });
 
-        const totalKm = uploadedCurrentWeekRuns.reduce(
+        const sortedWeeks = Array.from(weekSet).sort((a, b) => b - a);
+
+        if (!selectedWeeklyStartMs || !weekSet.has(selectedWeeklyStartMs)) {
+          selectedWeeklyStartMs = currentWeekMondayMs;
+        }
+
+        if (weekSelect) {
+          weekSelect.innerHTML = "";
+          sortedWeeks.forEach((wkMondayMs) => {
+            const opt = document.createElement("option");
+            opt.value = String(wkMondayMs);
+            opt.textContent = formatWeekRangeLabel(wkMondayMs, wkMondayMs === currentWeekMondayMs);
+            if (wkMondayMs === selectedWeeklyStartMs) opt.selected = true;
+            weekSelect.appendChild(opt);
+          });
+        }
+
+        const weekStartMs = selectedWeeklyStartMs;
+        const weekEndMs = weekStartMs + 7 * 24 * 60 * 60 * 1000 - 1;
+
+        const matchingRuns = (appState.sessions || []).filter((s) => {
+          if (!s) return false;
+          if (s.isUploaded === false) return false;
+          const sportUpper = String(s.sport || "RUN").toUpperCase();
+          const isRun = sportUpper.includes("RUN") || sportUpper.includes("LARI") || sportUpper.includes("TRAIL");
+          if (!isRun) return false;
+          const ts = parseSessionTimestampMs(s);
+          return ts >= weekStartMs && ts <= weekEndMs;
+        });
+
+        const totalKm = matchingRuns.reduce(
           (sum, s) => sum + Math.max(0, sanitizeNumber(s.distanceKm, 0)),
           0
         );
-        const totalElev = uploadedCurrentWeekRuns.reduce(
+        const totalElev = matchingRuns.reduce(
           (sum, s) => sum + Math.max(0, sanitizeNumber(s.elevationGain, 0)),
           0
         );
 
         distEl.textContent = `${totalKm.toFixed(1)} km`;
         if (elevEl) {
-          const mondayLabel = new Date(weekStartMs).toLocaleDateString(
-            currentLang === "en" ? "en-US" : "id-ID",
-            { weekday: "short", day: "2-digit", month: "short" }
-          );
+          const countLabel = currentLang === "en"
+            ? `${matchingRuns.length} ${matchingRuns.length === 1 ? "run" : "runs"}`
+            : `${matchingRuns.length} sesi lari`;
           elevEl.textContent =
             currentLang === "en"
-              ? `Since ${mondayLabel} • Elev: +${Math.round(totalElev)} m`
-              : `Sejak ${mondayLabel} • Elevasi: +${Math.round(totalElev)} m`;
+              ? `Elev: +${Math.round(totalElev)} m • ${countLabel}`
+              : `Elevasi: +${Math.round(totalElev)} m • ${countLabel}`;
         }
       }
 
@@ -2075,13 +2146,13 @@
           if (idInput) idInput.value = sessionToEdit.id;
           if (titleInput) titleInput.value = sessionToEdit.title || "";
           if (sportInput) sportInput.value = (sessionToEdit.sport || "RUN").toUpperCase();
-          if (dateInput) dateInput.value = toIsoDateInputString(sessionToEdit.timestampMs);
+          if (dateInput) dateInput.value = toIsoDateInputString(parseSessionTimestampMs(sessionToEdit));
           if (distInput) distInput.value = Number(sessionToEdit.distanceKm || 0).toFixed(2);
           if (paceInput) paceInput.value = String(sessionToEdit.pace || "5:30").replace(/\s*\/km/i, "").trim();
           if (hrInput) hrInput.value = sessionToEdit.avgHr || 152;
           if (elevInput) elevInput.value = sessionToEdit.elevationGain || 0;
           if (shoeSel) shoeSel.value = sessionToEdit.shoeId || "";
-          if (weeklyCheck) weeklyCheck.checked = Boolean(sessionToEdit.isUploaded);
+          if (weeklyCheck) weeklyCheck.checked = sessionToEdit.isUploaded !== false;
         } else {
           if (titleModalEl) titleModalEl.textContent = currentLang === "en" ? "Add Manual Activity" : "Tambah Aktivitas Manual";
           if (idInput) idInput.value = "";
@@ -3112,69 +3183,219 @@
       }
 
       // =========================================================================
-      // 9. GPX/TCX IMPORT & EVENT BINDINGS
+      // 9. ROBUST GPX / TCX IMPORTER (trkpt, rtept, wpt, TCX Trackpoint)
       // =========================================================================
+      function downsampleTrackPoints(points, maxPoints = 500) {
+        if (!Array.isArray(points) || points.length <= maxPoints) return points;
+        const step = (points.length - 1) / (maxPoints - 1);
+        const sampled = [];
+        for (let i = 0; i < maxPoints; i++) {
+          sampled.push(points[Math.round(i * step)]);
+        }
+        return sampled;
+      }
+
+      function computeSplitsFromTrackPoints(rawPoints, fallbackPaceStr, fallbackHr) {
+        if (!Array.isArray(rawPoints) || rawPoints.length < 2) {
+          return buildDefaultSessions()[0].splits;
+        }
+        const splits = [];
+        let accKm = 0;
+        let kmStartIdx = 0;
+        let currentKmNum = 1;
+
+        for (let i = 1; i < rawPoints.length; i++) {
+          const segKm = haversineKm(
+            rawPoints[i - 1].lat,
+            rawPoints[i - 1].lon,
+            rawPoints[i].lat,
+            rawPoints[i].lon
+          );
+          accKm += segKm;
+          if (accKm >= currentKmNum) {
+            const pStart = rawPoints[kmStartIdx];
+            const pEnd = rawPoints[i];
+            const hasTimes = Number.isFinite(pStart.timeMs) && Number.isFinite(pEnd.timeMs) && pEnd.timeMs > pStart.timeMs;
+            const splitPace = hasTimes
+              ? formatPaceFromSecPerKm((pEnd.timeMs - pStart.timeMs) / 1000).replace(/\s*\/km/i, "")
+              : String(fallbackPaceStr || "5:30").replace(/\s*\/km/i, "");
+            const elevDiff = Math.round((pEnd.ele || 0) - (pStart.ele || 0));
+            const hrs = rawPoints
+              .slice(kmStartIdx, i + 1)
+              .map((p) => p.hr)
+              .filter((h) => Number.isFinite(h) && h > 30);
+            const avgSplitHr = hrs.length
+              ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length)
+              : fallbackHr;
+
+            splits.push({
+              km: currentKmNum,
+              pace: splitPace,
+              elev: `${elevDiff >= 0 ? "+" : ""}${elevDiff}m`,
+              hr: avgSplitHr
+            });
+            kmStartIdx = i;
+            currentKmNum++;
+          }
+        }
+        return splits.length > 0 ? splits : buildDefaultSessions()[0].splits;
+      }
+
       function handleActivityFileImport(file) {
         if (!file) return;
         const reader = new FileReader();
         reader.onload = function (ev) {
           try {
-            const xml = new DOMParser().parseFromString(String(ev.target?.result || ""), "text/xml");
-            const trkpts = Array.from(xml.querySelectorAll("trkpt"));
-            if (trkpts.length < 2) {
-              showToast("File GPX tidak memiliki cukup titik koordinat.", "error");
+            const content = String(ev.target?.result || "");
+            const xml = new DOMParser().parseFromString(content, "text/xml");
+
+            // Support GPX (<trkpt>, <rtept>, <wpt>) and TCX (<Trackpoint>)
+            let nodes = Array.from(xml.getElementsByTagName("trkpt"));
+            if (nodes.length < 2) nodes = Array.from(xml.getElementsByTagName("rtept"));
+            if (nodes.length < 2) nodes = Array.from(xml.getElementsByTagName("wpt"));
+            const isTcx = nodes.length < 2 && xml.getElementsByTagName("Trackpoint").length >= 2;
+            if (isTcx) {
+              nodes = Array.from(xml.getElementsByTagName("Trackpoint"));
+            }
+
+            if (nodes.length < 2) {
+              showToast(`File "${file.name}" tidak memiliki cukup titik koordinat GPS (<trkpt>/<rtept>).`, "error");
               return;
             }
-            const rawPoints = trkpts.map((pt) => {
-              const lat = parseFloat(pt.getAttribute("lat") || "0");
-              const lon = parseFloat(pt.getAttribute("lon") || "0");
-              const ele = parseFloat(pt.querySelector("ele")?.textContent || "120");
-              const timeText = pt.querySelector("time")?.textContent || "";
-              const timeMs = timeText ? Date.parse(timeText) : NaN;
-              const hrNode = pt.querySelector("hr") || pt.getElementsByTagNameNS("*", "hr")[0];
-              const hrVal = hrNode ? parseInt(hrNode.textContent || "0", 10) : NaN;
-              return { lat, lon, ele, timeMs, hr: Number.isFinite(hrVal) && hrVal > 30 ? hrVal : null };
+
+            const rawPoints = [];
+            nodes.forEach((pt) => {
+              let lat = NaN;
+              let lon = NaN;
+              let ele = 120;
+              let timeText = "";
+              let hrVal = NaN;
+
+              if (isTcx) {
+                const latNode = pt.getElementsByTagName("LatitudeDegrees")[0];
+                const lonNode = pt.getElementsByTagName("LongitudeDegrees")[0];
+                lat = parseFloat(latNode?.textContent || "NaN");
+                lon = parseFloat(lonNode?.textContent || "NaN");
+                const altNode = pt.getElementsByTagName("AltitudeMeters")[0];
+                ele = parseFloat(altNode?.textContent || "120");
+                const tNode = pt.getElementsByTagName("Time")[0];
+                timeText = tNode?.textContent || "";
+                const hrBpm = pt.getElementsByTagName("HeartRateBpm")[0];
+                const hrV = hrBpm?.getElementsByTagName("Value")[0];
+                hrVal = hrV ? parseInt(hrV.textContent || "0", 10) : NaN;
+              } else {
+                lat = parseFloat(pt.getAttribute("lat") || "NaN");
+                lon = parseFloat(pt.getAttribute("lon") || "NaN");
+                const eleNode = pt.getElementsByTagName("ele")[0];
+                ele = parseFloat(eleNode?.textContent || "120");
+                const timeNode = pt.getElementsByTagName("time")[0];
+                timeText = timeNode?.textContent || "";
+                const hrNode = pt.getElementsByTagName("hr")[0] || pt.getElementsByTagNameNS("*", "hr")[0];
+                hrVal = hrNode ? parseInt(hrNode.textContent || "0", 10) : NaN;
+              }
+
+              if (Number.isFinite(lat) && Number.isFinite(lon) && (lat !== 0 || lon !== 0)) {
+                const timeMs = timeText ? Date.parse(timeText.trim()) : NaN;
+                rawPoints.push({
+                  lat,
+                  lon,
+                  ele: Number.isFinite(ele) ? ele : 120,
+                  timeMs,
+                  hr: Number.isFinite(hrVal) && hrVal > 30 ? hrVal : null
+                });
+              }
             });
+
+            if (rawPoints.length < 2) {
+              showToast(`Koordinat GPS di "${file.name}" tidak valid.`, "error");
+              return;
+            }
 
             let totalKm = 0;
             let elevationGain = 0;
             for (let i = 1; i < rawPoints.length; i++) {
               totalKm += haversineKm(rawPoints[i - 1].lat, rawPoints[i - 1].lon, rawPoints[i].lat, rawPoints[i].lon);
               const diff = rawPoints[i].ele - rawPoints[i - 1].ele;
-              if (diff > 0) elevationGain += diff;
+              if (diff > 0.5) elevationGain += diff;
             }
 
-            const startMs = rawPoints[0].timeMs;
-            const endMs = rawPoints[rawPoints.length - 1].timeMs;
-            const hasTime = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs;
-            const durationSec = hasTime ? Math.round((endMs - startMs) / 1000) : Math.round(totalKm * 360);
+            const metadataTimeText = xml.getElementsByTagName("metadata")[0]?.getElementsByTagName("time")[0]?.textContent || "";
+            const metadataTimeMs = metadataTimeText ? Date.parse(metadataTimeText.trim()) : NaN;
+            const firstValidTimePt = rawPoints.find((p) => Number.isFinite(p.timeMs));
+            const lastValidTimePt = [...rawPoints].reverse().find((p) => Number.isFinite(p.timeMs));
+
+            const startMs = firstValidTimePt
+              ? firstValidTimePt.timeMs
+              : Number.isFinite(metadataTimeMs)
+                ? metadataTimeMs
+                : Date.now();
+            const endMs = lastValidTimePt ? lastValidTimePt.timeMs : NaN;
+            const hasTimeSpan = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs;
+
+            const durationSec = hasTimeSpan
+              ? Math.round((endMs - startMs) / 1000)
+              : Math.max(60, Math.round(totalKm * 360));
             const calculatedPace = formatPaceFromSecPerKm(totalKm > 0.01 ? durationSec / totalKm : 360);
             const validHrs = rawPoints.map((p) => p.hr).filter((h) => h !== null);
             const avgHr = validHrs.length > 0 ? Math.round(validHrs.reduce((a, b) => a + b, 0) / validHrs.length) : 152;
 
+            // Extract track name from <trk><name> or filename
+            const trkNameText =
+              xml.getElementsByTagName("trk")[0]?.getElementsByTagName("name")[0]?.textContent?.trim() ||
+              xml.getElementsByTagName("rte")[0]?.getElementsByTagName("name")[0]?.textContent?.trim() ||
+              "";
+            const cleanTitle = trkNameText || file.name.replace(/\.(gpx|tcx|xml)$/i, "");
+
+            // Detect sport type
+            const rawSportText = (
+              xml.getElementsByTagName("trk")[0]?.getElementsByTagName("type")[0]?.textContent ||
+              xml.getElementsByTagName("Activity")[0]?.getAttribute("Sport") ||
+              "RUN"
+            ).toUpperCase();
+            const sport = rawSportText.includes("CYCL") || rawSportText.includes("BIKE")
+              ? "CYCLING"
+              : rawSportText.includes("TRAIL")
+                ? "TRAIL"
+                : "RUN";
+
+            const sampledPoints = downsampleTrackPoints(rawPoints, 450);
+            const splits = computeSplitsFromTrackPoints(rawPoints, calculatedPace, avgHr);
+
             const newSess = {
-              id: "sess-" + Date.now(),
-              title: file.name.replace(/\.(gpx|tcx)$/i, ""),
-              sport: "RUN",
+              id: "sess-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+              title: cleanTitle,
+              sport,
               shoeId: appState.shoes[0]?.id || "",
-              date: new Date(hasTime ? startMs : Date.now()).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
-              timestampMs: hasTime ? startMs : Date.now(),
+              date: new Date(startMs).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
+              timestampMs: startMs,
               isUploaded: true,
-              distanceKm: Math.max(0.1, totalKm),
+              distanceKm: Math.max(0.05, Number(totalKm.toFixed(2))),
               durationSec,
               pace: calculatedPace,
               avgHr,
               elevationGain: Math.round(elevationGain),
-              coords: rawPoints.map((p) => [p.lat, p.lon, p.ele, p.hr || avgHr, p.timeMs]),
+              coords: sampledPoints.map((p) => [
+                Number(p.lat.toFixed(6)),
+                Number(p.lon.toFixed(6)),
+                Math.round(p.ele),
+                p.hr || avgHr,
+                Number.isFinite(p.timeMs) ? p.timeMs : startMs
+              ]),
               hrZones: buildDefaultSessions()[0].hrZones,
-              splits: buildDefaultSessions()[0].splits
+              splits
             };
 
             appState.sessions.unshift(newSess);
             appState.activeSessionId = newSess.id;
+            selectedWeeklyStartMs = getWeekStartMondayMs(startMs);
+
             persistCurrentState();
             renderAll();
-            showToast(`Berhasil mengupload "${newSess.title}" (${newSess.distanceKm.toFixed(1)} km) & menyinkronkan!`, "success");
+            switchTab("telemetry");
+            showToast(
+              `Aktivitas "${newSess.title}" (${newSess.distanceKm.toFixed(2)} km) berhasil ditambahkan ke Riwayat Aktivitas!`,
+              "success"
+            );
 
             if (appState.telegram?.autoSendOnImport) {
               const summaryMsg = buildSessionTelegramText(newSess);
@@ -3187,8 +3408,11 @@
               });
             }
           } catch (e) {
-            showToast("Gagal membaca file GPX/TCX.", "error");
+            showToast(`Gagal memproses file "${file.name}": ${e.message || "Format tidak dikenali"}`, "error");
           }
+        };
+        reader.onerror = function () {
+          showToast(`Gagal membaca file "${file.name}" dari perangkat.`, "error");
         };
         reader.readAsText(file);
       }
@@ -3196,6 +3420,14 @@
       function bindAllEvents() {
         document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
           btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab") || "overview"));
+        });
+
+        document.getElementById("weeklyDistanceWeekSelect")?.addEventListener("change", (e) => {
+          const val = parseInt(e.target.value, 10);
+          if (Number.isFinite(val)) {
+            selectedWeeklyStartMs = val;
+            renderWeeklyDistanceKpi();
+          }
         });
 
         document.getElementById("langIdBtn")?.addEventListener("click", () => applyLanguage("id"));
@@ -3452,6 +3684,7 @@
                 isUploaded
               };
               appState.activeSessionId = editId;
+              selectedWeeklyStartMs = getWeekStartMondayMs(validTs);
               showToast(`Riwayat "${title}" berhasil diperbarui!`, "success");
             }
           } else {
@@ -3474,6 +3707,7 @@
               splits: buildDefaultSessions()[0].splits
             });
             appState.activeSessionId = newId;
+            selectedWeeklyStartMs = getWeekStartMondayMs(validTs);
             showToast(`Aktivitas "${title}" berhasil ditambahkan!`, "success");
           }
 
