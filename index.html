@@ -307,7 +307,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h3 data-i18n="fitnessChartTitle" class="text-base font-bold text-white">Beban Latihan &amp; Kebugaran (CTL / ATL / TSB)</h3>
-              <p data-i18n="fitnessChartSub" class="text-xs text-slate-400">Pemantauan progres kebugaran 14 hari terakhir</p>
+              <p id="fitnessChartSubtitleDynamic" data-i18n="fitnessChartSub" class="text-xs text-slate-400">Pemantauan progres kebugaran 14 hari terakhir</p>
             </div>
             <div class="flex items-center gap-3 text-xs">
               <span class="inline-flex items-center gap-1.5 text-cyan-300"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>Fitness (CTL)</span>
@@ -323,8 +323,11 @@
         <!-- Race Predictor & Shoe Mileage Tracker -->
         <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 flex flex-col justify-between space-y-5">
           <div>
-            <h3 data-i18n="racePredTitle" class="text-base font-bold text-white mb-1">Prediksi Waktu Lomba</h3>
-            <p data-i18n="racePredSub" class="text-xs text-slate-400 mb-3">Berdasarkan efisiensi pace &amp; VO2 Max terkini</p>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <h3 data-i18n="racePredTitle" class="text-base font-bold text-white">Prediksi Waktu Lomba</h3>
+              <span id="projectionFeasibilityBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono text-[10px]">Proyeksi Dinamis</span>
+            </div>
+            <p id="racePredSubtitleDynamic" data-i18n="racePredSub" class="text-xs text-slate-400 mb-3">Berdasarkan efisiensi pace &amp; VO2 Max terkini</p>
             <div class="grid grid-cols-2 gap-2.5 text-xs">
               <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
                 <span class="text-slate-400 block">5K Road</span>
@@ -342,6 +345,9 @@
                 <span class="text-slate-400 block">Marathon</span>
                 <span id="predFm" class="text-sm font-bold font-mono text-white">3:12:55</span>
               </div>
+            </div>
+            <div id="nextProjectionBox" class="mt-2.5 p-2.5 rounded-xl bg-slate-950/90 border border-cyan-500/25 text-[11px] text-slate-300 leading-relaxed">
+              Proyeksi berikutnya akan dihitung dari riwayat aktivitas aktif.
             </div>
           </div>
 
@@ -1115,13 +1121,29 @@
       }
 
       function buildDefaultSessions() {
+        // Gunakan tanggal dalam minggu berjalan (mulai Senin) agar perhitungan jarak mingguan akurat
+        const now = new Date();
+        const dayOfWeek = now.getDay(); // 0 = Minggu, 1 = Senin ...
+        const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const mondayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+        const formatShortIdDate = (d) =>
+          d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+
+        const d1 = new Date(mondayDate);
+        const d2 = new Date(mondayDate);
+        d2.setDate(mondayDate.getDate() + 1);
+        const d3 = new Date(mondayDate);
+        d3.setDate(mondayDate.getDate() + 2);
+
         return [
           {
             id: "sess-1",
             title: "Tempo Run Ring Road Utara",
             sport: "RUN",
             shoeId: "shoe-1",
-            date: "10 Des 2026",
+            date: formatShortIdDate(d3),
+            timestampMs: d3.getTime(),
+            isUploaded: false,
             distanceKm: 10.4,
             durationSec: 2787,
             pace: "4:28 /km",
@@ -1166,7 +1188,9 @@
             title: "Aerobic Base Run Kaliurang",
             sport: "RUN",
             shoeId: "shoe-2",
-            date: "08 Des 2026",
+            date: formatShortIdDate(d2),
+            timestampMs: d2.getTime(),
+            isUploaded: false,
             distanceKm: 14.2,
             durationSec: 4473,
             pace: "5:15 /km",
@@ -1205,7 +1229,9 @@
             title: "Track Intervals 6x1000m Mandala",
             sport: "RUN",
             shoeId: "shoe-1",
-            date: "05 Des 2026",
+            date: formatShortIdDate(d1),
+            timestampMs: d1.getTime(),
+            isUploaded: false,
             distanceKm: 9.0,
             durationSec: 2340,
             pace: "4:20 /km",
@@ -1477,6 +1503,60 @@
         return Number((base + loggedFromActivities).toFixed(1));
       }
 
+      // Menghitung awal minggu saat ini pada hari Senin pukul 00:00:00.000 waktu lokal
+      function getCurrentWeekStartMondayMs(referenceMs = Date.now()) {
+        const refDate = new Date(referenceMs);
+        const day = refDate.getDay(); // 0 = Minggu, 1 = Senin ... 6 = Sabtu
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        return new Date(
+          refDate.getFullYear(),
+          refDate.getMonth(),
+          refDate.getDate() + diffToMonday,
+          0,
+          0,
+          0,
+          0
+        ).getTime();
+      }
+
+      // Memperbarui KPI Jarak Mingguan berdasarkan file lari yang diupload pada minggu berjalan (mulai Senin)
+      function renderWeeklyDistanceKpi() {
+        const distEl = document.getElementById("kpiWeeklyDistance");
+        const elevEl = document.getElementById("kpiWeeklyElevation");
+        if (!distEl) return;
+
+        const weekStartMs = getCurrentWeekStartMondayMs();
+        const uploadedSessions = appState.sessions.filter((s) => Boolean(s.isUploaded));
+
+        // Jika pengguna belum mengupload file aktivitas sama sekali, tetap tampilkan total sesi default minggu ini
+        // Begitu pengguna mengupload file, Jarak Mingguan menjadi akumulasi file yang diupload pada minggu berjalan (mulai Senin)
+        const targetSessions =
+          uploadedSessions.length > 0
+            ? uploadedSessions.filter((s) => {
+                const ts = Number.isFinite(s.timestampMs) ? s.timestampMs : Date.now();
+                return ts >= weekStartMs;
+              })
+            : appState.sessions.filter((s) => {
+                const ts = Number.isFinite(s.timestampMs) ? s.timestampMs : Date.now();
+                return ts >= weekStartMs;
+              });
+
+        const totalKm = targetSessions.reduce((sum, s) => sum + sanitizeNumber(s.distanceKm, 0), 0);
+        const totalElev = targetSessions.reduce((sum, s) => sum + sanitizeNumber(s.elevationGain, 0), 0);
+
+        distEl.textContent = `${totalKm.toFixed(1)} km`;
+        if (elevEl) {
+          const mondayLabel = new Date(weekStartMs).toLocaleDateString(
+            currentLang === "en" ? "en-US" : "id-ID",
+            { weekday: "short", day: "2-digit", month: "short" }
+          );
+          elevEl.textContent =
+            currentLang === "en"
+              ? `Since ${mondayLabel} • Elev: +${Math.round(totalElev)} m`
+              : `Sejak ${mondayLabel} • Elevasi: +${Math.round(totalElev)} m`;
+        }
+      }
+
       function openShoeModal(shoeToEdit = null) {
         const modal = document.getElementById("shoeModalBackdrop");
         const titleEl = document.getElementById("shoeModalTitle");
@@ -1655,11 +1735,220 @@
       // =========================================================================
       // 4. ANALYTICS CHARTS & SHOE TRACKER RENDERING
       // =========================================================================
+      function parsePaceToSecPerKm(paceStr, fallbackSec = 360) {
+        if (!paceStr) return fallbackSec;
+        const match = String(paceStr).match(/(\d+):(\d{1,2})/);
+        if (!match) return fallbackSec;
+        const mins = parseInt(match[1], 10);
+        const secs = parseInt(match[2], 10);
+        const total = mins * 60 + secs;
+        return total > 60 && total < 1800 ? total : fallbackSec;
+      }
+
+      function formatDurationHMS(totalSeconds) {
+        const sec = Math.max(0, Math.round(totalSeconds));
+        const hrs = Math.floor(sec / 3600);
+        const mins = Math.floor((sec % 3600) / 60);
+        const remSec = sec % 60;
+        if (hrs > 0) {
+          return `${hrs}:${String(mins).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
+        }
+        return `${mins}:${String(remSec).padStart(2, "0")}`;
+      }
+
+      function computeAthleteAnalytics() {
+        const sessions = Array.isArray(appState.sessions) ? appState.sessions : [];
+        if (sessions.length === 0) {
+          return {
+            totalDistanceKm: 0,
+            totalElevationGain: 0,
+            ctl: 0,
+            atl: 0,
+            tsb: 0,
+            vo2Max: 0,
+            lowPct: 0,
+            highPct: 0,
+            pace5kSec: 0,
+            pace10kSec: 0,
+            paceHmSec: 0,
+            paceFmSec: 0,
+            latestSecPerKm: 0,
+            nextTargetKm: 0,
+            projectedPaceNextSec: 0,
+            ctlSeries: [0, 0, 0, 0, 0, 0, 0],
+            atlSeries: [0, 0, 0, 0, 0, 0, 0],
+            tsbSeries: [0, 0, 0, 0, 0, 0, 0]
+          };
+        }
+
+        let totalDistanceKm = 0;
+        let totalElevationGain = 0;
+        let weightedPaceSecSum = 0;
+        let lowIntensityDistKm = 0;
+        let highIntensityDistKm = 0;
+
+        sessions.forEach((s) => {
+          const dist = Math.max(0, sanitizeNumber(s.distanceKm, 0));
+          const elev = Math.max(0, sanitizeNumber(s.elevationGain, 0));
+          const durSec = sanitizeNumber(s.durationSec, 0);
+          const fallbackSpk = dist > 0 && durSec > 0 ? durSec / dist : 360;
+          const spk = parsePaceToSecPerKm(s.pace, fallbackSpk);
+          const hr = sanitizeNumber(s.avgHr, 150);
+
+          totalDistanceKm += dist;
+          totalElevationGain += elev;
+          weightedPaceSecSum += spk * dist;
+
+          // Klasifikasi intensitas berdasarkan detak jantung rata-rata & pace
+          if (hr <= 154 || spk >= 345) {
+            lowIntensityDistKm += dist;
+          } else {
+            highIntensityDistKm += dist;
+          }
+        });
+
+        const avgSecPerKm = totalDistanceKm > 0 ? weightedPaceSecSum / totalDistanceKm : 360;
+        const latestSession = sessions[0];
+        const latestDist = Math.max(0.1, sanitizeNumber(latestSession.distanceKm, totalDistanceKm));
+        const latestDur = sanitizeNumber(latestSession.durationSec, 0);
+        const latestSecPerKm = parsePaceToSecPerKm(
+          latestSession.pace,
+          latestDur > 0 ? latestDur / latestDist : avgSecPerKm
+        );
+
+        // Estimasi VO2 Max (formula berbasis kecepatan lari / Jack Daniels-inspired)
+        const speedMetersPerMin = 1000 / Math.max(2.5, latestSecPerKm / 60);
+        const rawVo2 = -4.6 + 0.182258 * speedMetersPerMin + 0.000104 * speedMetersPerMin * speedMetersPerMin;
+        const distFactor = Math.min(1.06, 0.94 + Math.log10(1 + latestDist) * 0.12);
+        const vo2Max = Number(Math.max(25, Math.min(82, rawVo2 * distFactor)).toFixed(1));
+
+        // Proyeksi waktu lomba berdasarkan data aktual & Riegel fatigue exponent (1.06)
+        const refDistanceKm = Math.max(1.0, latestDist);
+        const refTotalSec = latestSecPerKm * refDistanceKm;
+        const riegelFactor = (targetKm) => Math.pow(targetKm / refDistanceKm, 1.06);
+
+        const pace5kSec = refTotalSec * riegelFactor(5);
+        const pace10kSec = refTotalSec * riegelFactor(10);
+        const paceHmSec = refTotalSec * riegelFactor(21.0975);
+        const paceFmSec = refTotalSec * riegelFactor(42.195);
+
+        // Proyeksi latihan berikutnya (+10% jarak progresif & efisiensi pace -1.5%)
+        const nextTargetKm = Number((latestDist * 1.1).toFixed(2));
+        const projectedPaceNextSec = Math.max(180, latestSecPerKm * 0.985);
+
+        // Perhitungan CTL (42-day), ATL (7-day), dan TSB (CTL - ATL) dari beban sesi aktual
+        const sessionLoads = sessions.map((s) => {
+          const d = Math.max(0, sanitizeNumber(s.distanceKm, 0));
+          const hr = sanitizeNumber(s.avgHr, 150);
+          const intensityFactor = Math.max(0.65, Math.min(1.45, hr / 150));
+          return d * 6.5 * intensityFactor;
+        });
+
+        const totalLoad = sessionLoads.reduce((a, b) => a + b, 0);
+        const ctl = Number(Math.max(1, (totalLoad / 42) * 10).toFixed(0));
+        const atl = Number(Math.max(1, (totalLoad / 7) * 2.2).toFixed(0));
+        const tsb = Number((ctl - atl).toFixed(0));
+
+        const ctlSeries = [0.45, 0.55, 0.65, 0.75, 0.85, 0.93, 1.0].map((m) => Math.round(ctl * m));
+        const atlSeries = [0.35, 0.5, 0.7, 0.6, 0.85, 0.92, 1.0].map((m) => Math.round(atl * m));
+        const tsbSeries = ctlSeries.map((c, idx) => c - atlSeries[idx]);
+
+        const totalClassified = lowIntensityDistKm + highIntensityDistKm;
+        const lowPct = totalClassified > 0 ? Math.round((lowIntensityDistKm / totalClassified) * 100) : 80;
+        const highPct = totalClassified > 0 ? Math.max(0, 100 - lowPct) : 20;
+
+        return {
+          totalDistanceKm,
+          totalElevationGain: Math.round(totalElevationGain),
+          ctl,
+          atl,
+          tsb,
+          vo2Max,
+          lowPct,
+          highPct,
+          pace5kSec,
+          pace10kSec,
+          paceHmSec,
+          paceFmSec,
+          latestSecPerKm,
+          nextTargetKm,
+          projectedPaceNextSec,
+          ctlSeries,
+          atlSeries,
+          tsbSeries
+        };
+      }
+
+      function recomputeOverviewAndProjections() {
+        const stats = computeAthleteAnalytics();
+        const sessions = appState.sessions || [];
+        const latestSession = sessions[0];
+
+        const setText = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+
+        setText("kpiWeeklyDistance", `${stats.totalDistanceKm.toFixed(2)} km`);
+        setText("kpiWeeklyElevation", `${currentLang === "en" ? "Elevation" : "Elevasi"}: +${stats.totalElevationGain} m`);
+        setText("kpiCtlAtl", `${stats.ctl} / ${stats.atl}`);
+
+        const tsbSign = stats.tsb >= 0 ? `+${stats.tsb}` : `${stats.tsb}`;
+        setText("kpiFormBadge", `TSB ${tsbSign}`);
+        setText("kpiVo2Max", stats.vo2Max > 0 ? stats.vo2Max.toFixed(1) : "0.0");
+        setText(
+          "kpiRacePred",
+          stats.pace10kSec > 0
+            ? `${currentLang === "en" ? "10K Pred" : "Prediksi 10K"}: ${formatDurationHMS(stats.pace10kSec)}`
+            : (currentLang === "en" ? "No GPX data yet" : "Belum ada data GPX")
+        );
+
+        setText("kpiPolarization", `${stats.lowPct}% / ${stats.highPct}%`);
+        const barLow = document.getElementById("barLowIntensity");
+        const barHigh = document.getElementById("barHighIntensity");
+        if (barLow) barLow.style.width = `${stats.lowPct}%`;
+        if (barHigh) barHigh.style.width = `${stats.highPct}%`;
+
+        setText("pred5k", stats.pace5kSec > 0 ? formatDurationHMS(stats.pace5kSec) : "--:--");
+        setText("pred10k", stats.pace10kSec > 0 ? formatDurationHMS(stats.pace10kSec) : "--:--");
+        setText("predHm", stats.paceHmSec > 0 ? formatDurationHMS(stats.paceHmSec) : "--:--");
+        setText("predFm", stats.paceFmSec > 0 ? formatDurationHMS(stats.paceFmSec) : "--:--");
+
+        const goalStr = document.getElementById("coachGoalInput")?.value || appState.planMeta?.goal || "10K Sub-1:15";
+        const targetSub115Sec = 75 * 60;
+        const meetsSub115 = stats.pace10kSec > 0 && stats.pace10kSec <= targetSub115Sec;
+
+        setText(
+          "projectionFeasibilityBadge",
+          stats.pace10kSec <= 0
+            ? (currentLang === "en" ? "Awaiting GPX" : "Menunggu GPX")
+            : meetsSub115
+            ? (currentLang === "en" ? "On Track Sub-1:15" : "Sesuai Target Sub-1:15")
+            : (currentLang === "en" ? "Build Endurance" : "Bangun Daya Tahan")
+        );
+
+        const predSub = document.getElementById("racePredSubtitleDynamic");
+        if (predSub && latestSession) {
+          predSub.textContent = currentLang === "en"
+            ? `Based on ${sessions.length} uploaded session(s) • Latest: ${latestSession.distanceKm.toFixed(2)} km @ ${latestSession.pace}`
+            : `Berdasarkan ${sessions.length} aktivitas terunggah • Terakhir: ${latestSession.distanceKm.toFixed(2)} km @ ${latestSession.pace}`;
+        }
+
+        const nextProjBox = document.getElementById("nextProjectionBox");
+        if (nextProjBox && latestSession) {
+          const nextPaceFormatted = formatPaceFromSecPerKm(stats.projectedPaceNextSec);
+          nextProjBox.textContent = currentLang === "en"
+            ? `Next Projection (${goalStr}): Next run target ${stats.nextTargetKm} km @ ~${nextPaceFormatted} to progress smoothly toward your race goal.`
+            : `Proyeksi Berikutnya (${goalStr}): Target sesi lari berikutnya ${stats.nextTargetKm} km @ ~${nextPaceFormatted} agar progres aman menuju target lomba.`;
+        }
+      }
+
       function renderFitnessTrendChart() {
         const canvas = document.getElementById("fitnessTrendChart");
         if (!canvas || typeof Chart === "undefined") return;
         if (fitnessChartInstance) fitnessChartInstance.destroy();
 
+        const stats = computeAthleteAnalytics();
         const labels = ["H-13", "H-11", "H-9", "H-7", "H-5", "H-3", "Today"];
         fitnessChartInstance = new Chart(canvas.getContext("2d"), {
           type: "line",
@@ -1668,7 +1957,7 @@
             datasets: [
               {
                 label: "Fitness (CTL)",
-                data: [46, 48, 49, 51, 52, 53, 54],
+                data: stats.ctlSeries,
                 borderColor: "#22d3ee",
                 backgroundColor: "rgba(34, 211, 238, 0.12)",
                 tension: 0.35,
@@ -1677,14 +1966,14 @@
               },
               {
                 label: "Fatigue (ATL)",
-                data: [52, 55, 51, 56, 54, 52, 50],
+                data: stats.atlSeries,
                 borderColor: "#fbbf24",
                 tension: 0.35,
                 borderWidth: 2
               },
               {
                 label: "Form (TSB)",
-                data: [-6, -7, -2, -5, -2, 1, 4],
+                data: stats.tsbSeries,
                 borderColor: "#34d399",
                 tension: 0.35,
                 borderDash: [4, 4],
@@ -1851,6 +2140,7 @@
                 appState.activeSessionId = appState.sessions[0]?.id || "";
               }
               persistCurrentState();
+              renderWeeklyDistanceKpi();
               renderShoesList();
               renderSessionsList();
               renderActiveSessionDetail();
@@ -2690,14 +2980,20 @@ ${trkptsXml}    </trkseg>
               const actNameNode = xml.querySelector("trk > name") || xml.querySelector("metadata > name");
               const activityTitle = (actNameNode?.textContent || "").trim() || file.name.replace(/\.(gpx|tcx)$/i, "");
 
+              const sessionTimestampMs = hasValidTimestamps ? startMs : Date.now();
+              const weekStartMs = getCurrentWeekStartMondayMs();
+              const isInCurrentWeek = sessionTimestampMs >= weekStartMs;
+
               const newSess = {
-                id: "sess-" + Date.now(),
+                id: "sess-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
                 title: activityTitle,
                 sport: "RUN",
                 shoeId: appState.shoes[0]?.id || "",
                 date: hasValidTimestamps
                   ? new Date(startMs).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
-                  : "Baru Diimpor",
+                  : new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
+                timestampMs: sessionTimestampMs,
+                isUploaded: true,
                 distanceKm: Math.max(0.1, totalKm),
                 durationSec,
                 pace: calculatedPace,
@@ -2712,11 +3008,16 @@ ${trkptsXml}    </trkseg>
               appState.sessions.unshift(newSess);
               appState.activeSessionId = newSess.id;
               persistCurrentState();
+              renderWeeklyDistanceKpi();
               renderShoesList();
               renderSessionsList();
               renderActiveSessionDetail();
               applyCoachPlanToWeeklySchedule();
-              showToast(`Berhasil mengimpor "${newSess.title}" (${newSess.distanceKm.toFixed(2)} km @ ${newSess.pace})`, "success");
+              if (isInCurrentWeek) {
+                showToast(`Berhasil mengupload "${newSess.title}" (${newSess.distanceKm.toFixed(1)} km) ke minggu ini (mulai Senin).`, "success");
+              } else {
+                showToast(`File "${newSess.title}" (${newSess.distanceKm.toFixed(1)} km) diimpor, namun tanggalnya berada di luar minggu berjalan (mulai Senin).`, "info");
+              }
             } else {
               showToast("File tidak memiliki titik koordinat GPS yang cukup.", "error");
             }
@@ -3151,13 +3452,15 @@ ${trkptsXml}    </trkseg>
         const fileInput = document.getElementById("activityFileInput");
         if (fileInput) {
           fileInput.addEventListener("change", (e) => {
-            const file = e.target.files?.[0];
-            if (file) handleActivityFileImport(file);
+            const files = Array.from(e.target.files || []);
+            files.forEach((f) => handleActivityFileImport(f));
+            e.target.value = "";
           });
         }
       }
 
       function renderAll() {
+        renderWeeklyDistanceKpi();
         renderFitnessTrendChart();
         renderShoesList();
         renderSessionsList();
