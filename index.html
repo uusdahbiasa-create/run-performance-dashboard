@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="id" class="dark">
 <head>
@@ -559,7 +558,7 @@
         <div class="lg:col-span-5 bg-slate-900/85 border border-slate-800 rounded-2xl p-5 space-y-4">
           <div>
             <h2 class="text-base font-extrabold text-white">Cari &amp; Tambah Teman</h2>
-            <p class="text-xs text-slate-400">Tambahkan teman via Email atau User ID (terhubung ke profil Supabase &amp; lokal).</p>
+            <p class="text-xs text-slate-400">Tambahkan teman via Email atau User ID (terhubung ke profil Supabase &amp; sesi).</p>
           </div>
 
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
@@ -715,7 +714,7 @@
       <div class="border-t border-slate-800 pt-4 space-y-3 text-xs">
         <div class="flex items-center justify-between">
           <span class="font-bold text-cyan-300">Autentikasi Cloud Supabase (Lintas Perangkat)</span>
-          <span id="authStatusBadge" class="font-mono text-[11px] text-slate-400">Mode Profil Langsung</span>
+          <span id="authStatusBadge" class="font-mono text-[11px] text-slate-400">Mode Profil Aktif</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input id="authEmailInput" type="email" placeholder="Email Supabase..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
@@ -865,15 +864,14 @@
 
       const SUPABASE_URL = 'https://umjxnidrpmzkrqcnohaf.supabase.co';
       const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVtanhuaWRycG16a3JxY25vaGFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MTQ3NjIsImV4cCI6MjA5MTI5MDc2Mn0.8b35a0J8-M12j56w9r2g8N2q7L8z-w4C2-e3k4-a8v9';
-      const STORAGE_KEY = 'strideplan_pro_athlete_data_v6';
 
       let supabaseClient = null;
       try {
-        if (window.supabase) {
+        if (window.supabase && typeof window.supabase.createClient === 'function') {
           supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         }
       } catch (err) {
-        console.warn('Supabase init warning:', err);
+        console.warn('Supabase init notice:', err);
       }
 
       const DEFAULT_PROFILE = {
@@ -896,15 +894,15 @@
       }
 
       function buildSampleTrack(baseLat, baseLon, distKm, baseHr, baseElev, baseCad, basePower) {
-        const steps = 40;
+        const steps = 42;
         const pts = [];
         let cumKm = 0;
         const paceSecPerKm = 345;
         for (let i = 0; i <= steps; i++) {
           const t = i / steps;
           const angle = t * Math.PI * 1.75;
-          const lat = baseLat + Math.sin(angle) * (0.0085 * (distKm / 6));
-          const lon = baseLon + (Math.cos(angle) - 1) * (0.011 * (distKm / 6)) + t * 0.004;
+          const lat = baseLat + Math.sin(angle) * (0.0085 * Math.max(0.4, distKm / 6));
+          const lon = baseLon + (Math.cos(angle) - 1) * (0.011 * Math.max(0.4, distKm / 6)) + t * 0.004;
           if (i > 0) {
             cumKm += haversineMeters(pts[i - 1].lat, pts[i - 1].lon, lat, lon) / 1000;
           }
@@ -1101,11 +1099,10 @@
         }
       ];
 
-      // 100% Keyless Map Basemaps — OpenStreetMap Standard is Default; carto.com is completely removed
+      // 100% Keyless Map Basemaps — OpenStreetMap Standard is Default; zero carto.com URLs
       const KEYLESS_TILES = {
         osm_standard: {
           url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          fallbackUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
           opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }
         },
         osm_hot: {
@@ -1170,21 +1167,21 @@
       // =====================================================================
       // TOAST & FORMATTING HELPERS
       // =====================================================================
-      function showToast(msg, tone = 'success') {
+      function showToast(message, type = 'success') {
         const container = document.getElementById('toastContainer');
         if (!container) return;
-        const styles = {
-          success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
-          error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
-          info: 'bg-slate-900/95 border-cyan-500/50 text-cyan-200'
-        };
-        const toast = document.createElement('div');
-        toast.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold backdrop-blur-md transition ${styles[tone] || styles.success}`;
-        toast.textContent = msg;
-        container.appendChild(toast);
+        const el = document.createElement('div');
+        const palette = type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+          : type === 'info'
+          ? 'bg-slate-900/95 border-cyan-500/50 text-cyan-200'
+          : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200';
+        el.className = `pointer-events-auto border rounded-xl px-4 py-2.5 text-xs font-semibold shadow-xl transition ${palette}`;
+        el.textContent = message;
+        container.appendChild(el);
         setTimeout(() => {
-          toast.style.opacity = '0';
-          setTimeout(() => toast.remove(), 250);
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 250);
         }, 3200);
       }
 
@@ -1192,462 +1189,538 @@
         const s = Math.max(0, Math.round(Number(sec) || 0));
         const h = Math.floor(s / 3600);
         const m = Math.floor((s % 3600) / 60);
-        const r = s % 60;
-        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        const rem = s % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+        return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
       }
 
-      function formatPace(distKm, durSec) {
+      function formatPace(distKm, durationSec) {
         const d = Number(distKm) || 0;
-        const s = Number(durSec) || 0;
-        if (d <= 0.05 || s <= 0) return '--:-- /km';
-        const spk = s / d;
-        const m = Math.floor(spk / 60);
-        const r = Math.round(spk % 60);
-        return `${m}:${String(r % 60).padStart(2, '0')} /km`;
+        const t = Number(durationSec) || 0;
+        if (d <= 0.01 || t <= 0) return '--:-- /km';
+        const spk = t / d;
+        const min = Math.floor(spk / 60);
+        const sec = Math.round(spk % 60);
+        return `${min}:${String(sec).padStart(2, '0')} /km`;
       }
 
-      // 5-point smoothing + >= 2.0m hysteresis elevation filter
-      function computeFilteredElevation(points, hysteresis = 2.0) {
-        if (!Array.isArray(points) || points.length < 2) return { gain: 0, loss: 0 };
-        const raw = points.map(p => Number(p.ele));
-        if (raw.some(v => isNaN(v))) return { gain: 0, loss: 0 };
+      function formatRaceTimeFromSec(totalSec) {
+        const s = Math.max(60, Math.round(totalSec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const rem = s % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+        return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+      }
 
-        const smoothed = raw.map((_, i) => {
-          const slice = raw.slice(Math.max(0, i - 2), Math.min(raw.length, i + 3));
-          return slice.reduce((a, b) => a + b, 0) / slice.length;
+      // 5-point smoothing + >=2.0m hysteresis elevation gain/loss filter
+      function computeFilteredElevation(points, hysteresisMeters = 2.0) {
+        if (!Array.isArray(points) || points.length < 2) return { gain: 0, loss: 0 };
+        const rawEle = points.map(p => Number(p.ele));
+        if (rawEle.some(v => isNaN(v))) return { gain: 0, loss: 0 };
+
+        const smoothed = rawEle.map((_, idx) => {
+          const from = Math.max(0, idx - 2);
+          const to = Math.min(rawEle.length - 1, idx + 2);
+          let sum = 0;
+          for (let j = from; j <= to; j++) sum += rawEle[j];
+          return sum / (to - from + 1);
         });
 
-        let anchor = smoothed[0];
         let gain = 0;
         let loss = 0;
+        let anchor = smoothed[0];
+        let dir = 0; // 1 = ascending, -1 = descending
+
         for (let i = 1; i < smoothed.length; i++) {
           const delta = smoothed[i] - anchor;
-          if (delta >= hysteresis) {
+          if (dir >= 0 && delta >= hysteresisMeters) {
             gain += delta;
             anchor = smoothed[i];
-          } else if (delta <= -hysteresis) {
-            loss += Math.abs(delta);
+            dir = 1;
+          } else if (dir <= 0 && -delta >= hysteresisMeters) {
+            loss += -delta;
+            anchor = smoothed[i];
+            dir = -1;
+          } else if (dir === 1 && smoothed[i] > anchor) {
+            gain += smoothed[i] - anchor;
+            anchor = smoothed[i];
+          } else if (dir === -1 && smoothed[i] < anchor) {
+            loss += anchor - smoothed[i];
             anchor = smoothed[i];
           }
         }
         return { gain: Math.round(gain), loss: Math.round(loss) };
       }
 
-      function estimateRunningPower(paceSecPerKm, gradeDec, weightKg, hr) {
+      function estimateRunningPower(secPerKm, grade, weightKg, avgHr) {
         const w = Number(weightKg) || 69;
-        const speedMps = paceSecPerKm > 0 ? 1000 / paceSecPerKm : 2.8;
-        const g = Math.max(-0.18, Math.min(0.25, Number(gradeDec) || 0));
-        const cost = 3.6 + 18 * g + 4.2 * (g * g);
-        const hrMod = hr ? Math.max(0.88, Math.min(1.15, hr / 155)) : 1;
-        return Math.round(Math.max(95, Math.min(540, w * Math.max(2.2, cost) * speedMps * 0.28 * hrMod)));
-      }
-
-      function computePerKmSplits(session) {
-        const totalKm = Number(session.distanceKm) || 0;
-        const totalSec = Number(session.durationSec) || 0;
-        const pts = Array.isArray(session.points) ? session.points : [];
-        if (totalKm <= 0) return [];
-
-        if (pts.length >= 2) {
-          let cum = 0;
-          for (let i = 1; i < pts.length; i++) {
-            cum += haversineMeters(pts[i - 1].lat, pts[i - 1].lon, pts[i].lat, pts[i].lon) / 1000;
-            if (!pts[i].distKm) pts[i].distKm = Number(cum.toFixed(4));
-          }
-        }
-
-        const splits = [];
-        const fullKms = Math.floor(totalKm);
-        for (let km = 1; km <= fullKms; km++) {
-          const seg = pts.filter(p => (p.distKm || 0) >= km - 1 && (p.distKm || 0) <= km);
-          const avgHr = seg.length ? Math.round(seg.reduce((a, b) => a + (b.hr || session.avgHr || 152), 0) / seg.length) : (session.avgHr || 152);
-          const avgCad = seg.length ? Math.round(seg.reduce((a, b) => a + (b.cad || session.avgCadence || 168), 0) / seg.length) : (session.avgCadence || 168);
-          const avgPow = seg.length ? Math.round(seg.reduce((a, b) => a + (b.pow || session.avgPower || 224), 0) / seg.length) : (session.avgPower || 224);
-          const dEle = seg.length >= 2 ? Math.round((seg[seg.length - 1].ele || 0) - (seg[0].ele || 0)) : 0;
-          const segSec = Math.max(120, Math.round(totalSec / totalKm));
-          splits.push({
-            kmLabel: `${km}`,
-            pace: formatPace(1, segSec),
-            elev: `${dEle >= 0 ? '+' : ''}${dEle}m`,
-            hr: avgHr,
-            cadPow: `${avgCad} / ${avgPow}W`
-          });
-        }
-
-        const rem = Number((totalKm - fullKms).toFixed(2));
-        if (rem >= 0.05) {
-          const remSec = Math.max(15, Math.round((rem / totalKm) * totalSec));
-          splits.push({
-            kmLabel: `${fullKms + 1} (${rem}k)`,
-            pace: formatPace(rem, remSec),
-            elev: '0m',
-            hr: session.avgHr || 152,
-            cadPow: `${session.avgCadence || 168} / ${session.avgPower || 224}W`
-          });
-        }
-        return splits;
+        const speedMs = secPerKm > 0 ? 1000 / secPerKm : 2.8;
+        const g = Math.max(-0.15, Math.min(0.25, Number(grade) || 0));
+        const costPerKg = Math.max(3.2, 3.6 + g * 14 + (avgHr ? Math.max(0, (avgHr - 145) * 0.012) : 0));
+        return Math.max(120, Math.round(w * costPerKg * speedMs * 0.24));
       }
 
       // =====================================================================
-      // LOCAL STORAGE & CROSS-DEVICE SUPABASE PULL-BEFORE-PUSH SYNC
+      // MONDAY - SUNDAY WEEK BUCKET HELPER
       // =====================================================================
+      function getMondayOfDate(dateStr) {
+        const parts = String(dateStr || '2026-12-13').split('-').map(Number);
+        const dt = new Date(Date.UTC(parts[0] || 2026, (parts[1] || 12) - 1, parts[2] || 13));
+        const day = dt.getUTCDay(); // 0=Sun..6=Sat
+        const diffToMon = day === 0 ? -6 : 1 - day;
+        dt.setUTCDate(dt.getUTCDate() + diffToMon);
+        return dt;
+      }
+
+      function formatShortDayMonth(dt) {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+        return `${dt.getUTCDate()} ${months[dt.getUTCMonth()]}`;
+      }
+
+      function getWeekKeyFromDate(dateStr) {
+        const mon = getMondayOfDate(dateStr);
+        return mon.toISOString().slice(0, 10);
+      }
+
+      function getWeekLabelFromMondayKey(monKey) {
+        const [y, m, d] = monKey.split('-').map(Number);
+        const mon = new Date(Date.UTC(y, m - 1, d));
+        const sun = new Date(Date.UTC(y, m - 1, d + 6));
+        return `Sen ${formatShortDayMonth(mon)} – Min ${formatShortDayMonth(sun)}`;
+      }
+
+      function buildWeekBuckets() {
+        const map = new Map();
+        const anchorKeys = ['2026-12-07', '2026-11-30'];
+        appState.sessions.forEach(s => {
+          const wk = getWeekKeyFromDate(s.date);
+          if (!map.has(wk)) map.set(wk, []);
+          map.get(wk).push(s);
+        });
+        anchorKeys.forEach(wk => {
+          if (!map.has(wk)) map.set(wk, []);
+        });
+        return [...map.entries()]
+          .sort((a, b) => b[0].localeCompare(a[0]))
+          .map(([monKey, list]) => {
+            const km = list.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0);
+            const elev = list.reduce((acc, s) => acc + (Number(s.elevationGain) || 0), 0);
+            return {
+              key: monKey,
+              label: getWeekLabelFromMondayKey(monKey),
+              sessions: list,
+              km: Number(km.toFixed(2)),
+              elev: Math.round(elev)
+            };
+          });
+      }
+
+      // =====================================================================
+      // SUPABASE NON-DESTRUCTIVE SYNC (NEVER WIPES PREVIEW/LOCAL DATA)
+      // =====================================================================
+      let cloudSyncTimer = null;
+      let isHydratingFromCloud = false;
+
       function setCloudBadge(text, status = 'ready') {
         const txt = document.getElementById('cloudSyncText');
         const dot = document.getElementById('cloudSyncDot');
         if (txt) txt.textContent = text;
         if (dot) {
           if (status === 'syncing') dot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse';
-          else if (status === 'error') dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+          else if (status === 'error') dot.className = 'w-2 h-2 rounded-full bg-amber-400';
           else dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
         }
       }
 
-      function loadLocalState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== 'object') return;
-          if (parsed.profile) appState.profile = { ...DEFAULT_PROFILE, ...parsed.profile };
-          if (Array.isArray(parsed.shoes) && parsed.shoes.length) appState.shoes = parsed.shoes;
-          if (Array.isArray(parsed.sessions) && parsed.sessions.length) appState.sessions = parsed.sessions;
-          if (Array.isArray(parsed.weeklyPlan) && parsed.weeklyPlan.length) appState.weeklyPlan = parsed.weeklyPlan;
-          if (parsed.planMeta) appState.planMeta = { ...appState.planMeta, ...parsed.planMeta };
-          if (Array.isArray(parsed.friends) && parsed.friends.length) appState.friends = parsed.friends;
-          if (Array.isArray(parsed.likedActivityIds)) appState.likedActivityIds = parsed.likedActivityIds;
-          appState.telemetryBasemap = sanitizeBasemapKey(parsed.telemetryBasemap);
-          appState.studioBasemap = sanitizeBasemapKey(parsed.studioBasemap);
-          if (parsed.telegram) appState.telegram = { ...appState.telegram, ...parsed.telegram };
-          if (typeof parsed.geminiApiKey === 'string') appState.geminiApiKey = parsed.geminiApiKey;
-          if (typeof parsed.updatedAt === 'number') appState.updatedAt = parsed.updatedAt;
-          if (parsed.activeSessionId && appState.sessions.some(s => s.id === parsed.activeSessionId)) {
-            appState.activeSessionId = parsed.activeSessionId;
-          } else if (appState.sessions.length) {
-            appState.activeSessionId = appState.sessions[0].id;
-          }
-        } catch (err) {
-          console.warn('Local state load warning:', err);
+      function syncAuthStatusUI(authUser) {
+        const badge = document.getElementById('authStatusBadge');
+        const logoutBtn = document.getElementById('supabaseLogoutBtn');
+        if (authUser) {
+          if (badge) badge.textContent = `Terhubung: ${authUser.email || authUser.id}`;
+          if (logoutBtn) logoutBtn.classList.remove('hidden');
+        } else {
+          if (badge) badge.textContent = 'Data Siap • Login untuk Simpan Cloud';
+          if (logoutBtn) logoutBtn.classList.add('hidden');
         }
       }
 
-      function saveLocalOnly() {
+      function applyRemoteSnapshot(profRow, dataRow) {
+        isHydratingFromCloud = true;
         try {
-          const snapshot = {
-            profile: appState.profile,
-            shoes: appState.shoes,
-            sessions: appState.sessions,
-            activeSessionId: appState.activeSessionId,
-            weeklyPlan: appState.weeklyPlan,
-            planMeta: appState.planMeta,
-            friends: appState.friends,
-            likedActivityIds: appState.likedActivityIds,
-            telemetryBasemap: sanitizeBasemapKey(appState.telemetryBasemap),
-            studioBasemap: sanitizeBasemapKey(appState.studioBasemap),
-            telegram: appState.telegram,
-            geminiApiKey: appState.geminiApiKey,
-            updatedAt: appState.updatedAt
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-        } catch (err) {
-          console.warn('Local storage write warning:', err);
-        }
-      }
+          const remotePayload = dataRow && dataRow.payload && typeof dataRow.payload === 'object'
+            ? dataRow.payload
+            : null;
 
-      function mergeByNewestId(localItems, remoteItems) {
-        const map = new Map();
-        (Array.isArray(remoteItems) ? remoteItems : []).forEach(it => {
-          if (it && it.id) map.set(it.id, { ...it });
-        });
-        (Array.isArray(localItems) ? localItems : []).forEach(it => {
-          if (!it || !it.id) return;
-          const existing = map.get(it.id);
-          if (!existing) {
-            map.set(it.id, { ...it });
-          } else {
-            const lTs = it._updatedAt || 0;
-            const rTs = existing._updatedAt || 0;
-            map.set(it.id, lTs > rTs ? { ...existing, ...it } : { ...it, ...existing });
+          if (profRow) {
+            appState.profile = {
+              ...appState.profile,
+              userId: profRow.user_id ? `USR-${String(profRow.user_id).slice(0, 8).toUpperCase()}` : appState.profile.userId,
+              authUid: profRow.user_id || appState.profile.authUid,
+              full_name: profRow.full_name || appState.profile.full_name,
+              email: profRow.email || appState.profile.email,
+              weight_kg: profRow.weight_kg != null ? Number(profRow.weight_kg) : appState.profile.weight_kg,
+              race_goal: profRow.race_goal || appState.profile.race_goal,
+              avatar_url: profRow.avatar_url || appState.profile.avatar_url
+            };
           }
-        });
-        return Array.from(map.values());
+
+          if (remotePayload) {
+            if (remotePayload.profile && typeof remotePayload.profile === 'object') {
+              appState.profile = {
+                ...appState.profile,
+                ...remotePayload.profile,
+                authUid: profRow?.user_id || appState.profile.authUid
+              };
+            }
+            if (Array.isArray(remotePayload.shoes) && remotePayload.shoes.length > 0) {
+              appState.shoes = remotePayload.shoes;
+            }
+            if (Array.isArray(remotePayload.sessions) && remotePayload.sessions.length > 0) {
+              appState.sessions = [...remotePayload.sessions].sort((a, b) =>
+                String(b.date || '').localeCompare(String(a.date || ''))
+              );
+            }
+            if (Array.isArray(remotePayload.weeklyPlan) && remotePayload.weeklyPlan.length > 0) {
+              appState.weeklyPlan = remotePayload.weeklyPlan;
+            }
+            if (remotePayload.planMeta && typeof remotePayload.planMeta === 'object') {
+              appState.planMeta = { ...appState.planMeta, ...remotePayload.planMeta };
+            }
+            if (Array.isArray(remotePayload.friends) && remotePayload.friends.length > 0) {
+              appState.friends = remotePayload.friends;
+            } else if (Array.isArray(profRow?.friends) && profRow.friends.length > 0) {
+              appState.friends = profRow.friends;
+            }
+            if (Array.isArray(remotePayload.likedActivityIds)) {
+              appState.likedActivityIds = remotePayload.likedActivityIds;
+            }
+            if (remotePayload.telemetryBasemap) {
+              appState.telemetryBasemap = sanitizeBasemapKey(remotePayload.telemetryBasemap);
+            }
+            if (remotePayload.studioBasemap) {
+              appState.studioBasemap = sanitizeBasemapKey(remotePayload.studioBasemap);
+            }
+            if (remotePayload.telegram && typeof remotePayload.telegram === 'object') {
+              appState.telegram = { ...appState.telegram, ...remotePayload.telegram };
+            }
+            if (typeof remotePayload.geminiApiKey === 'string') {
+              appState.geminiApiKey = remotePayload.geminiApiKey;
+            }
+            if (remotePayload.activeSessionId && appState.sessions.some(s => s.id === remotePayload.activeSessionId)) {
+              appState.activeSessionId = remotePayload.activeSessionId;
+            } else if (appState.sessions.length > 0) {
+              appState.activeSessionId = appState.sessions[0].id;
+            }
+            if (typeof remotePayload.updatedAt === 'number') {
+              appState.updatedAt = remotePayload.updatedAt;
+            }
+          }
+        } finally {
+          isHydratingFromCloud = false;
+        }
       }
 
       async function pullAndMergeFromSupabase(notify = false) {
-        if (!supabaseClient) return false;
-        setCloudBadge('Menarik Cloud...', 'syncing');
+        if (!supabaseClient) {
+          setCloudBadge('Preview Lokal Aktif', 'ready');
+          if (notify) showToast('Mode pratinjau aktif dengan data atlet lengkap.');
+          return false;
+        }
+
+        setCloudBadge('Sinkronisasi...', 'syncing');
         try {
           const { data: sessionRes } = await supabaseClient.auth.getSession();
           const authUser = sessionRes && sessionRes.session ? sessionRes.session.user : null;
-          if (authUser) {
-            appState.profile.authUid = authUser.id;
-            if (authUser.email) appState.profile.email = authUser.email;
-          }
+          syncAuthStatusUI(authUser);
 
           let profRow = null;
           let dataRow = null;
 
           if (authUser) {
+            appState.profile.authUid = authUser.id;
+            if (authUser.email) appState.profile.email = authUser.email;
+
             const [p1, d1] = await Promise.all([
               supabaseClient.from('athlete_profiles').select('*').eq('user_id', authUser.id).maybeSingle(),
               supabaseClient.from('athlete_data').select('*').eq('user_id', authUser.id).maybeSingle()
             ]);
-            profRow = p1.data || null;
-            dataRow = d1.data || null;
-          }
+            if (!p1.error) profRow = p1.data || null;
+            if (!d1.error) dataRow = d1.data || null;
 
-          if (!profRow && appState.profile.email) {
-            const pByEmail = await supabaseClient.from('athlete_profiles').select('*').eq('email', appState.profile.email).maybeSingle();
-            if (pByEmail.data) {
-              profRow = pByEmail.data;
-              if (!dataRow && profRow.user_id) {
-                const dByUid = await supabaseClient.from('athlete_data').select('*').eq('user_id', profRow.user_id).maybeSingle();
-                dataRow = dByUid.data || null;
+            if (!profRow && !dataRow) {
+              await persistAndPushCloud(true);
+              refreshAllUI();
+              setCloudBadge('Server Tersinkron', 'ready');
+              if (notify) showToast('Profil & data atlet berhasil disinkronkan ke Supabase!');
+              return true;
+            }
+          } else {
+            const { data: pubData } = await supabaseClient
+              .from('athlete_data')
+              .select('*')
+              .order('updated_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (pubData) {
+              dataRow = pubData;
+              if (pubData.user_id) {
+                const { data: pubProf } = await supabaseClient
+                  .from('athlete_profiles')
+                  .select('*')
+                  .eq('user_id', pubData.user_id)
+                  .maybeSingle();
+                profRow = pubProf || null;
               }
             }
           }
 
-          const remotePayload = dataRow && dataRow.payload ? dataRow.payload : null;
-          const remoteProfTs = profRow && profRow.updated_at ? Date.parse(profRow.updated_at) : 0;
-          const remoteDataTs = (remotePayload && typeof remotePayload.updatedAt === 'number' ? remotePayload.updatedAt : 0) ||
-            (dataRow && dataRow.updated_at ? Date.parse(dataRow.updated_at) : 0);
-          const newestRemoteTs = Math.max(remoteProfTs, remoteDataTs);
-          const remoteIsNewer = newestRemoteTs >= (appState.updatedAt || 0);
-
-          if (profRow) {
-            appState.profile = {
-              ...appState.profile,
-              full_name: (remoteIsNewer && profRow.full_name) ? profRow.full_name : (appState.profile.full_name || profRow.full_name),
-              email: (remoteIsNewer && profRow.email) ? profRow.email : (appState.profile.email || profRow.email),
-              weight_kg: (remoteIsNewer && profRow.weight_kg) ? Number(profRow.weight_kg) : appState.profile.weight_kg,
-              race_goal: (remoteIsNewer && profRow.race_goal) ? profRow.race_goal : appState.profile.race_goal,
-              avatar_url: (remoteIsNewer && profRow.avatar_url) ? profRow.avatar_url : (appState.profile.avatar_url || profRow.avatar_url)
-            };
-            if (Array.isArray(profRow.friends) && profRow.friends.length) {
-              appState.friends = mergeByNewestId(
-                appState.friends,
-                profRow.friends.map((f, i) => ({ ...f, id: f.id || f.userId || `fr-${i}` }))
-              );
-            }
+          if (profRow || dataRow) {
+            applyRemoteSnapshot(profRow, dataRow);
           }
 
-          if (remotePayload && typeof remotePayload === 'object') {
-            if (Array.isArray(remotePayload.sessions) && remotePayload.sessions.length) {
-              appState.sessions = mergeByNewestId(appState.sessions, remotePayload.sessions)
-                .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-            }
-            if (Array.isArray(remotePayload.shoes) && remotePayload.shoes.length) {
-              appState.shoes = mergeByNewestId(appState.shoes, remotePayload.shoes);
-            }
-            if (Array.isArray(remotePayload.friends) && remotePayload.friends.length) {
-              appState.friends = mergeByNewestId(
-                appState.friends,
-                remotePayload.friends.map((f, i) => ({ ...f, id: f.id || f.userId || `fr-${i}` }))
-              );
-            }
-            if (Array.isArray(remotePayload.likedActivityIds)) {
-              appState.likedActivityIds = Array.from(new Set([...appState.likedActivityIds, ...remotePayload.likedActivityIds]));
-            }
-            if (remotePayload.telegram && (remoteIsNewer || !appState.telegram.botToken)) {
-              appState.telegram = { ...appState.telegram, ...remotePayload.telegram };
-            }
-            if (remoteIsNewer && remotePayload.activeSessionId && appState.sessions.some(s => s.id === remotePayload.activeSessionId)) {
-              appState.activeSessionId = remotePayload.activeSessionId;
-            }
-          }
-
-          if (newestRemoteTs > appState.updatedAt) {
-            appState.updatedAt = newestRemoteTs;
-          }
-
-          saveLocalOnly();
           refreshAllUI();
-          setCloudBadge(authUser ? 'Cloud Tersinkron' : 'Supabase Ready', 'ready');
-          if (notify) showToast('Sinkronisasi lintas perangkat berhasil!');
+          setCloudBadge(authUser ? 'Server Tersinkron' : 'Data Siap', 'ready');
+          if (notify) {
+            showToast(
+              authUser
+                ? 'Data berhasil ditarik & disamakan dari Supabase!'
+                : 'Data atlet diperbarui. Login di menu Akun untuk menyimpan perubahan ke server.',
+              authUser ? 'success' : 'info'
+            );
+          }
           return true;
         } catch (err) {
-          console.warn('Pull from Supabase warning:', err);
-          setCloudBadge('Offline / Lokal', 'error');
-          if (notify) showToast('Menggunakan cache lokal (periksa koneksi / login Supabase).', 'info');
+          console.warn('Supabase pull notice:', err);
+          refreshAllUI();
+          setCloudBadge('Data Siap', 'ready');
+          if (notify) showToast('Data aktif tetap aman ditampilkan.', 'info');
           return false;
         }
       }
 
-      async function persistAndPushCloud() {
+      async function persistAndPushCloud(forceNow = false) {
+        if (isHydratingFromCloud) return false;
         appState.updatedAt = Date.now();
-        saveLocalOnly();
-        if (!supabaseClient) return;
+        refreshAllUI();
 
-        try {
-          const { data: sessionRes } = await supabaseClient.auth.getSession();
-          const authUser = sessionRes && sessionRes.session ? sessionRes.session.user : null;
-          if (!authUser) {
-            setCloudBadge('Tersimpan Lokal', 'ready');
-            return;
-          }
-          setCloudBadge('Menyimpan Cloud...', 'syncing');
-          const tsIso = new Date(appState.updatedAt).toISOString();
-          const payload = {
-            sessions: appState.sessions,
-            shoes: appState.shoes,
-            activeSessionId: appState.activeSessionId,
-            weeklyPlan: appState.weeklyPlan,
-            planMeta: appState.planMeta,
-            friends: appState.friends,
-            likedActivityIds: appState.likedActivityIds,
-            telegram: appState.telegram,
-            updatedAt: appState.updatedAt
-          };
+        if (!supabaseClient) {
+          setCloudBadge('Data Siap', 'ready');
+          return false;
+        }
 
-          await Promise.all([
-            supabaseClient.from('athlete_profiles').upsert({
-              user_id: authUser.id,
-              email: appState.profile.email,
-              full_name: appState.profile.full_name,
-              weight_kg: Number(appState.profile.weight_kg) || 69,
-              race_goal: appState.profile.race_goal,
-              avatar_url: appState.profile.avatar_url,
+        const runPush = async () => {
+          try {
+            const { data: sessionRes } = await supabaseClient.auth.getSession();
+            const authUser = sessionRes && sessionRes.session ? sessionRes.session.user : null;
+
+            if (!authUser) {
+              setCloudBadge('Data Siap', 'ready');
+              return false;
+            }
+
+            setCloudBadge('Menyimpan...', 'syncing');
+            const tsIso = new Date(appState.updatedAt).toISOString();
+            const payload = {
+              profile: {
+                userId: `USR-${String(authUser.id).slice(0, 8).toUpperCase()}`,
+                full_name: appState.profile.full_name,
+                email: authUser.email || appState.profile.email,
+                weight_kg: Number(appState.profile.weight_kg) || 69,
+                race_goal: appState.profile.race_goal,
+                avatar_url: appState.profile.avatar_url
+              },
+              sessions: appState.sessions,
+              shoes: appState.shoes,
+              activeSessionId: appState.activeSessionId,
+              weeklyPlan: appState.weeklyPlan,
+              planMeta: appState.planMeta,
               friends: appState.friends,
-              updated_at: tsIso
-            }),
-            supabaseClient.from('athlete_data').upsert({
-              user_id: authUser.id,
-              payload,
-              updated_at: tsIso
-            })
-          ]);
-          setCloudBadge('Cloud Tersinkron', 'ready');
-        } catch (err) {
-          console.warn('Push to Supabase warning:', err);
-          setCloudBadge('Tersimpan Lokal', 'ready');
+              likedActivityIds: appState.likedActivityIds,
+              telemetryBasemap: sanitizeBasemapKey(appState.telemetryBasemap),
+              studioBasemap: sanitizeBasemapKey(appState.studioBasemap),
+              telegram: appState.telegram,
+              geminiApiKey: appState.geminiApiKey,
+              updatedAt: appState.updatedAt
+            };
+
+            const [profRes, dataRes] = await Promise.all([
+              supabaseClient.from('athlete_profiles').upsert({
+                user_id: authUser.id,
+                email: authUser.email || appState.profile.email,
+                full_name: appState.profile.full_name,
+                weight_kg: Number(appState.profile.weight_kg) || 69,
+                race_goal: appState.profile.race_goal,
+                avatar_url: appState.profile.avatar_url,
+                friends: appState.friends,
+                updated_at: tsIso
+              }),
+              supabaseClient.from('athlete_data').upsert({
+                user_id: authUser.id,
+                payload,
+                updated_at: tsIso
+              })
+            ]);
+
+            if (profRes.error) throw profRes.error;
+            if (dataRes.error) throw dataRes.error;
+
+            setCloudBadge('Server Tersinkron', 'ready');
+            return true;
+          } catch (err) {
+            console.warn('Supabase push notice:', err);
+            setCloudBadge('Data Siap', 'ready');
+            return false;
+          }
+        };
+
+        if (forceNow) {
+          clearTimeout(cloudSyncTimer);
+          return runPush();
         }
+
+        clearTimeout(cloudSyncTimer);
+        return new Promise(resolve => {
+          cloudSyncTimer = setTimeout(async () => {
+            resolve(await runPush());
+          }, 250);
+        });
       }
 
       // =====================================================================
-      // NAVIGATION & HEADER UI
+      // HEADER & TAB NAVIGATION
       // =====================================================================
-      function switchTab(tabId) {
-        document.querySelectorAll('.tab-panel').forEach(p => {
-          p.classList.toggle('hidden', p.id !== `panel-${tabId}`);
-        });
-        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
-          const active = btn.getAttribute('data-tab') === tabId;
-          btn.className = active
-            ? 'nav-tab-btn active px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-            : 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer bg-slate-900/80 text-slate-300 hover:bg-slate-800 border border-slate-800';
-        });
-
-        if (tabId === 'overview') renderOverviewTab();
-        if (tabId === 'telemetry') {
-          renderTelemetryTab();
-          setTimeout(() => { if (telemetryMap) telemetryMap.invalidateSize(); }, 120);
-        }
-        if (tabId === 'studio') {
-          initOrRenderStudioTab();
-          setTimeout(() => { if (studioMap) studioMap.invalidateSize(); }, 120);
-        }
-        if (tabId === 'coach') {
-          renderWorkoutScheduleList();
-          initCoachWelcome();
-        }
-        if (tabId === 'community') renderCommunityTab();
-        if (tabId === 'telegram') renderTelegramTab();
-      }
-
       function updateHeaderUI() {
         const p = appState.profile;
-        document.getElementById('headerAvatarImg').src = p.avatar_url || DEFAULT_PROFILE.avatar_url;
-        document.getElementById('headerAthleteName').textContent = p.full_name || DEFAULT_PROFILE.full_name;
-        document.getElementById('headerAthleteMeta').textContent = `${p.userId} • ${p.weight_kg} kg`;
-        document.getElementById('communityMyUserId').textContent = p.userId;
+        const nameEl = document.getElementById('headerAthleteName');
+        const metaEl = document.getElementById('headerAthleteMeta');
+        const avEl = document.getElementById('headerAvatarImg');
+        const commIdEl = document.getElementById('communityMyUserId');
+
+        if (nameEl) nameEl.textContent = p.full_name || 'Antonius Susilo';
+        if (metaEl) metaEl.textContent = `${p.userId || 'USR-ANTONIUS-01'} • ${p.weight_kg || 69} kg`;
+        if (avEl) {
+          avEl.src = p.avatar_url || DEFAULT_PROFILE.avatar_url;
+          avEl.onerror = () => { avEl.src = 'https://placehold.co/120x120/0f172a/10b981?text=AS'; };
+        }
+        if (commIdEl) commIdEl.textContent = p.userId || 'USR-ANTONIUS-01';
+      }
+
+      function switchTab(tabName) {
+        const valid = ['overview', 'telemetry', 'studio', 'coach', 'community', 'telegram'];
+        const target = valid.includes(tabName) ? tabName : 'overview';
+
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          const isActive = btn.getAttribute('data-tab') === target;
+          btn.classList.toggle('active', isActive);
+          if (isActive) {
+            btn.className = 'nav-tab-btn active px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20';
+          } else {
+            btn.className = 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer bg-slate-900/80 text-slate-300 hover:bg-slate-800 border border-slate-800';
+          }
+        });
+
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `panel-${target}`);
+        });
+
+        try {
+          if (target === 'overview') {
+            renderOverviewTab();
+          } else if (target === 'telemetry') {
+            renderTelemetryTab();
+            setTimeout(() => { if (telemetryMap) telemetryMap.invalidateSize(); }, 120);
+          } else if (target === 'studio') {
+            initOrRenderStudioTab();
+            setTimeout(() => { if (studioMap) studioMap.invalidateSize(); }, 120);
+          } else if (target === 'coach') {
+            renderWorkoutScheduleList();
+            initCoachWelcome();
+          } else if (target === 'community') {
+            renderCommunityTab();
+          } else if (target === 'telegram') {
+            renderTelegramTab();
+          }
+        } catch (err) {
+          console.error('Tab render error:', err);
+        }
       }
 
       // =====================================================================
       // TAB 1: RINGKASAN & KEBUGARAN
       // =====================================================================
-      function getMondayIso(dateStr) {
-        const d = dateStr ? new Date(dateStr + 'T12:00:00') : new Date('2026-12-13T12:00:00');
-        if (isNaN(d.getTime())) return '2026-12-07';
-        const day = d.getDay();
-        const diff = (day + 6) % 7;
-        d.setDate(d.getDate() - diff);
-        return d.toISOString().slice(0, 10);
-      }
-
-      function populateWeekDropdown() {
-        const sel = document.getElementById('weeklyRangeSelector');
-        if (!sel) return;
-        const prev = sel.value;
-        const weeks = new Set([getMondayIso('2026-12-13')]);
-        appState.sessions.forEach(s => { if (s.date) weeks.add(getMondayIso(s.date)); });
-        const sorted = Array.from(weeks).sort((a, b) => b.localeCompare(a));
-        sel.innerHTML = sorted.map((mon, idx) => {
-          const sun = new Date(mon + 'T12:00:00');
-          sun.setDate(sun.getDate() + 6);
-          const lbl = idx === 0 ? `Minggu Ini (${mon.slice(5)})` : `${mon.slice(5)} s/d ${sun.toISOString().slice(5, 10)}`;
-          return `<option value="${mon}">${lbl}</option>`;
-        }).join('');
-        sel.value = prev && sorted.includes(prev) ? prev : sorted[0];
-      }
-
       function renderOverviewTab() {
-        populateWeekDropdown();
+        const buckets = buildWeekBuckets();
         const sel = document.getElementById('weeklyRangeSelector');
-        const activeMon = sel ? sel.value : getMondayIso('2026-12-13');
+        if (sel) {
+          const prevVal = sel.value;
+          sel.innerHTML = buckets.map(b => `<option value="${b.key}">${b.label}</option>`).join('');
+          if (prevVal && buckets.some(b => b.key === prevVal)) {
+            sel.value = prevVal;
+          } else if (buckets.length > 0) {
+            sel.value = buckets[0].key;
+          }
+        }
 
-        const weekSessions = appState.sessions.filter(s => getMondayIso(s.date) === activeMon);
-        const weekKm = weekSessions.reduce((a, b) => a + (Number(b.distanceKm) || 0), 0);
-        const weekElev = weekSessions.reduce((a, b) => a + (Number(b.elevationGain) || 0), 0);
+        const activeKey = sel ? sel.value : (buckets[0]?.key || '2026-12-07');
+        const activeBucket = buckets.find(b => b.key === activeKey) || { km: 0, elev: 0, sessions: [] };
 
-        document.getElementById('kpiWeeklyKm').textContent = `${weekKm.toFixed(1)} km`;
-        document.getElementById('kpiWeeklyMeta').textContent = `Elevasi: +${Math.round(weekElev)} m • ${weekSessions.length} sesi`;
+        const kpiKm = document.getElementById('kpiWeeklyKm');
+        const kpiMeta = document.getElementById('kpiWeeklyMeta');
+        if (kpiKm) kpiKm.textContent = `${activeBucket.km.toFixed(1)} km`;
+        if (kpiMeta) kpiMeta.textContent = `Elevasi: +${activeBucket.elev} m • ${activeBucket.sessions.length} sesi`;
 
-        const totalKm = appState.sessions.reduce((a, b) => a + (Number(b.distanceKm) || 0), 0);
-        const ctl = Number((42.5 + totalKm * 0.55).toFixed(1));
-        const atl = Number((weekKm * 2.25 + 14).toFixed(1));
+        const totalKmAll = appState.sessions.reduce((sum, s) => sum + (Number(s.distanceKm) || 0), 0);
+        const ctl = Number((42 + totalKmAll * 0.42).toFixed(1));
+        const atl = Number((ctl + (activeBucket.km - 14) * 0.45).toFixed(1));
         const tsb = Number((ctl - atl).toFixed(1));
-        const acwr = ctl > 0 ? (atl / ctl).toFixed(2) : '1.00';
+        const acwr = ctl > 0 ? Number((atl / ctl).toFixed(2)) : 1.0;
 
         document.getElementById('kpiCtlValue').textContent = ctl.toFixed(1);
         document.getElementById('kpiAtlTsbValue').textContent = `ATL: ${atl.toFixed(1)} • TSB: ${tsb >= 0 ? '+' : ''}${tsb.toFixed(1)}`;
+        document.getElementById('kpiAcwrBadge').textContent = `ACWR ${acwr.toFixed(2)}`;
 
-        const vo2 = (45.8 + Math.min(12, totalKm * 0.12)).toFixed(1);
-        document.getElementById('kpiVo2Value').textContent = vo2;
-        document.getElementById('kpiAcwrBadge').textContent = `ACWR ${acwr}`;
+        const vo2 = Number((45.2 + Math.min(8, totalKmAll * 0.11)).toFixed(1));
+        document.getElementById('kpiVo2Value').textContent = vo2.toFixed(1);
         document.getElementById('kpiVo2Sub').textContent = `Target Lomba: ${appState.profile.race_goal || '10K Sub-1:15'}`;
 
-        const bestSpk = appState.sessions.reduce((best, s) => {
-          if (!s.distanceKm || !s.durationSec) return best;
-          const spk = s.durationSec / s.distanceKm;
-          return spk < best ? spk : best;
-        }, 392);
-        const p10k = Math.round(bestSpk * 10 * 1.05);
-        const p5k = Math.round(p10k * 0.478);
-        const phm = Math.round(p10k * 2.21);
-        const pfm = Math.round(p10k * 4.62);
-        document.getElementById('kpiRace10k').textContent = `10K: ${formatDuration(p10k)}`;
-        document.getElementById('kpiRaceOthers').textContent = `5K: ${formatDuration(p5k)} • HM: ${formatDuration(phm)} • FM: ${formatDuration(pfm)}`;
+        // Riegel Race Time Predictor anchored on recent session
+        const ref = appState.sessions[0] || { distanceKm: 6.06, durationSec: 2916 };
+        const d1 = Math.max(1, Number(ref.distanceKm) || 6.06);
+        const t1 = Math.max(300, Number(ref.durationSec) || 2916);
+        const t5k = t1 * Math.pow(5 / d1, 1.06);
+        const t10k = t1 * Math.pow(10 / d1, 1.06);
+        const tHm = t1 * Math.pow(21.0975 / d1, 1.06);
+        const tFm = t1 * Math.pow(42.195 / d1, 1.06);
 
-        renderOverviewCharts(ctl, atl);
+        document.getElementById('kpiRace10k').textContent = `10K: ${formatRaceTimeFromSec(t10k)}`;
+        document.getElementById('kpiRaceOthers').textContent =
+          `5K: ${formatRaceTimeFromSec(t5k)} • HM: ${formatRaceTimeFromSec(tHm)} • FM: ${formatRaceTimeFromSec(tFm)}`;
+
+        renderOverviewCharts(buckets, ctl, atl, tsb);
         renderShoesGrid();
       }
 
-      function renderOverviewCharts(ctl, atl) {
+      function renderOverviewCharts(buckets, ctl, atl, tsb) {
+        if (!window.Chart) return;
         const pmcEl = document.getElementById('pmcTrendChart');
-        if (pmcEl && window.Chart) {
+        const barEl = document.getElementById('weeklyDistanceBarChart');
+
+        if (pmcEl) {
           if (pmcChart) pmcChart.destroy();
-          const labels = ['W-5', 'W-4', 'W-3', 'W-2', 'W-1', 'Saat Ini'];
-          const cData = [ctl - 8, ctl - 6.5, ctl - 5, ctl - 3, ctl - 1.5, ctl];
-          const aData = [atl - 10, atl - 4, atl + 3, atl - 6, atl + 2, atl];
-          const tData = cData.map((c, i) => Number((c - aData[i]).toFixed(1)));
+          const labels = ['W-5', 'W-4', 'W-3', 'W-2', 'W-1', 'Minggu Ini'];
+          const ctlSeries = [ctl - 7, ctl - 5.4, ctl - 3.8, ctl - 2.1, ctl - 0.9, ctl].map(v => Number(v.toFixed(1)));
+          const atlSeries = [atl - 6, atl - 4, atl - 8, atl + 2, atl - 3, atl].map(v => Number(v.toFixed(1)));
+          const tsbSeries = ctlSeries.map((c, i) => Number((c - atlSeries[i]).toFixed(1)));
+
           pmcChart = new Chart(pmcEl, {
             type: 'line',
             data: {
               labels,
               datasets: [
-                { label: 'CTL', data: cData, borderColor: '#22d3ee', tension: 0.35, borderWidth: 2.5 },
-                { label: 'ATL', data: aData, borderColor: '#fb7185', tension: 0.35, borderWidth: 2.5 },
-                { label: 'TSB', data: tData, borderColor: '#34d399', tension: 0.35, borderWidth: 2 }
+                { label: 'CTL', data: ctlSeries, borderColor: '#22d3ee', backgroundColor: 'rgba(34,211,238,0.12)', tension: 0.35, borderWidth: 2.5 },
+                { label: 'ATL', data: atlSeries, borderColor: '#fb7185', backgroundColor: 'rgba(251,113,133,0.08)', tension: 0.35, borderWidth: 2 },
+                { label: 'TSB', data: tsbSeries, borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.1)', tension: 0.35, borderWidth: 2, borderDash: [4, 4] }
               ]
             },
             options: {
@@ -1655,30 +1728,24 @@
               maintainAspectRatio: false,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.3)' } },
-                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.3)' } }
+                x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.3)' } },
+                y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.3)' } }
               }
             }
           });
         }
 
-        const barEl = document.getElementById('weeklyDistanceBarChart');
-        if (barEl && window.Chart) {
+        if (barEl) {
           if (weeklyBarChart) weeklyBarChart.destroy();
-          const weekMap = new Map();
-          appState.sessions.forEach(s => {
-            const mon = getMondayIso(s.date);
-            weekMap.set(mon, (weekMap.get(mon) || 0) + (Number(s.distanceKm) || 0));
-          });
-          const keys = Array.from(weekMap.keys()).sort();
+          const ordered = [...buckets].reverse().slice(-6);
           weeklyBarChart = new Chart(barEl, {
             type: 'bar',
             data: {
-              labels: keys.map(k => k.slice(5)),
+              labels: ordered.map(b => b.label),
               datasets: [{
                 label: 'Jarak (km)',
-                data: keys.map(k => Number(weekMap.get(k).toFixed(1))),
-                backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                data: ordered.map(b => b.km),
+                backgroundColor: 'rgba(16, 185, 129, 0.72)',
                 borderColor: '#34d399',
                 borderWidth: 1.5,
                 borderRadius: 8
@@ -1689,8 +1756,8 @@
               maintainAspectRatio: false,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
-                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.3)' } }
+                x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+                y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.3)' } }
               }
             }
           });
@@ -1700,31 +1767,35 @@
       function renderShoesGrid() {
         const grid = document.getElementById('shoeRotationGrid');
         if (!grid) return;
+
         grid.innerHTML = appState.shoes.map(shoe => {
-          const logged = appState.sessions
+          const linkedKm = appState.sessions
             .filter(s => s.shoeId === shoe.id)
             .reduce((sum, s) => sum + (Number(s.distanceKm) || 0), 0);
-          const total = Number(((Number(shoe.baseKm) || 0) + logged).toFixed(1));
-          const max = Number(shoe.maxKm) || 600;
-          const pct = Math.min(100, Math.round((total / max) * 100));
+          const totalKm = Number(((Number(shoe.baseKm) || 0) + linkedKm).toFixed(1));
+          const maxKm = Number(shoe.maxKm) || 600;
+          const pct = Math.min(100, Math.round((totalKm / maxKm) * 100));
+
           return `
-            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <div class="text-sm font-extrabold text-white">${shoe.name}</div>
-                  <div class="text-[11px] text-slate-400">${shoe.brand || 'Running'} • ${shoe.type || 'Trainer'}</div>
+                  <span class="text-[10px] font-mono uppercase font-bold text-cyan-400">${shoe.type || 'Running Shoe'}</span>
+                  <h3 class="text-sm font-extrabold text-white mt-0.5">${shoe.name}</h3>
                 </div>
-                <div class="flex items-center gap-2 text-xs">
-                  <button type="button" data-edit-shoe="${shoe.id}" class="text-cyan-400 hover:underline font-bold cursor-pointer">Edit</button>
-                  <button type="button" data-del-shoe="${shoe.id}" class="text-rose-400 hover:underline font-bold cursor-pointer">Hapus</button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-edit-shoe="${shoe.id}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 cursor-pointer">Edit</button>
+                  <button type="button" data-del-shoe="${shoe.id}" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-[11px] font-bold text-rose-300 cursor-pointer">Hapus</button>
                 </div>
               </div>
-              <div class="flex justify-between text-xs font-mono text-slate-300">
-                <span>${total} / ${max} km</span>
-                <span class="${pct > 85 ? 'text-rose-400' : 'text-emerald-400'}">${pct}%</span>
+
+              <div class="flex items-baseline justify-between text-xs font-mono">
+                <span class="text-emerald-400 font-bold">${totalKm.toFixed(1)} km</span>
+                <span class="text-slate-400">/ ${maxKm} km (${pct}%)</span>
               </div>
+
               <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                <div class="h-full rounded-full ${pct > 85 ? 'bg-rose-500' : 'bg-emerald-400'}" style="width:${pct}%"></div>
+                <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400" style="width:${pct}%"></div>
               </div>
             </div>
           `;
@@ -1732,39 +1803,8 @@
       }
 
       // =====================================================================
-      // TAB 2: TELEMETRI & 100% KEYLESS OSM MAP (GREY BASE + HEATMAP)
+      // TAB 2: TELEMETRI, LEAFLET MAP (100% KEYLESS + #64748b BASE), SPLITS
       // =====================================================================
-      function applyKeylessBasemap(map, key, slot) {
-        const chosenKey = sanitizeBasemapKey(key);
-        if (slot === 'telemetry') appState.telemetryBasemap = chosenKey;
-        if (slot === 'studio') appState.studioBasemap = chosenKey;
-
-        const cfg = KEYLESS_TILES[chosenKey] || KEYLESS_TILES.osm_standard;
-        if (slot === 'telemetry' && telemetryBaseLayer) map.removeLayer(telemetryBaseLayer);
-        if (slot === 'studio' && studioBaseLayer) map.removeLayer(studioBaseLayer);
-
-        const layer = L.tileLayer(cfg.url, cfg.opts);
-        let fallbackTriggered = false;
-        layer.on('tileerror', () => {
-          if (fallbackTriggered) return;
-          fallbackTriggered = true;
-          if (chosenKey === 'osm_standard' && cfg.fallbackUrl) {
-            const mirror = L.tileLayer(cfg.fallbackUrl, cfg.opts);
-            mirror.addTo(map);
-            if (slot === 'telemetry') telemetryBaseLayer = mirror;
-            if (slot === 'studio') studioBaseLayer = mirror;
-          } else if (chosenKey !== 'osm_standard') {
-            const selId = slot === 'telemetry' ? 'telemetryBasemapSelect' : 'studioBasemapSelect';
-            const selEl = document.getElementById(selId);
-            if (selEl) selEl.value = 'osm_standard';
-            applyKeylessBasemap(map, 'osm_standard', slot);
-          }
-        });
-        layer.addTo(map);
-        if (slot === 'telemetry') telemetryBaseLayer = layer;
-        if (slot === 'studio') studioBaseLayer = layer;
-      }
-
       function getCurrentTelemetrySession() {
         if (appState.inspectingFriendSession) return appState.inspectingFriendSession;
         return appState.sessions.find(s => s.id === appState.activeSessionId) || appState.sessions[0] || null;
@@ -1773,135 +1813,213 @@
       function renderActivityHistoryList() {
         const listEl = document.getElementById('activityHistoryList');
         if (!listEl) return;
+
+        const activeId = appState.inspectingFriendSession ? null : appState.activeSessionId;
         listEl.innerHTML = appState.sessions.map(s => {
-          const isSelected = !appState.inspectingFriendSession && s.id === appState.activeSessionId;
+          const isSel = s.id === activeId;
           return `
-            <div data-session-card="${s.id}" class="p-3 rounded-xl border transition cursor-pointer ${
-              isSelected
-                ? 'bg-emerald-500/12 border-emerald-500/50 shadow-sm'
-                : 'bg-slate-950/85 border-slate-800 hover:border-slate-700'
+            <div data-session-card="${s.id}" class="p-3.5 rounded-xl border transition cursor-pointer ${
+              isSel
+                ? 'bg-emerald-500/12 border-emerald-500/50 shadow-md shadow-emerald-500/5'
+                : 'bg-slate-950/80 border-slate-800 hover:border-slate-700 hover:bg-slate-900'
             }">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  <div class="text-xs font-extrabold text-white truncate">${s.title}</div>
-                  <div class="text-[11px] font-mono text-slate-400 mt-0.5">${s.date} • ${s.sport || 'RUN'}</div>
+                  <div class="flex items-center gap-1.5 text-[10px] font-mono text-slate-400">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold">${s.sport || 'RUN'}</span>
+                    <span>${s.date || ''}</span>
+                  </div>
+                  <div class="text-sm font-extrabold text-white truncate mt-1">${s.title}</div>
                 </div>
-                <span class="text-xs font-mono font-extrabold text-emerald-400 shrink-0">${Number(s.distanceKm || 0).toFixed(2)} km</span>
+                <div class="text-right shrink-0 font-mono">
+                  <div class="text-sm font-black text-emerald-400">${Number(s.distanceKm || 0).toFixed(2)} km</div>
+                  <div class="text-[11px] text-cyan-300">${formatPace(s.distanceKm, s.durationSec)}</div>
+                </div>
               </div>
-              <div class="flex items-center justify-between text-[11px] font-mono text-slate-300 mt-2">
-                <span>${formatPace(s.distanceKm, s.durationSec)}</span>
-                <span>❤️ ${s.avgHr || '--'} bpm</span>
-                <span>⛰️ +${Math.round(s.elevationGain || 0)}m</span>
-              </div>
-              <div class="flex items-center justify-end gap-1.5 mt-2.5 pt-2 border-t border-slate-800/80">
-                <button type="button" data-card-share="${s.id}" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-[10px] font-bold text-emerald-300 cursor-pointer">Share IG</button>
-                <button type="button" data-card-edit="${s.id}" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-[10px] font-bold text-cyan-300 cursor-pointer">Edit</button>
-                <button type="button" data-card-del="${s.id}" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-[10px] font-bold text-rose-300 cursor-pointer">Hapus</button>
+
+              <div class="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-800/80 text-[11px] font-mono text-slate-400">
+                <span>HR ${s.avgHr || '--'} • +${Math.round(s.elevationGain || 0)}m</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-card-share="${s.id}" class="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold cursor-pointer" title="Share ke Instagram">IG</button>
+                  <button type="button" data-card-edit="${s.id}" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold cursor-pointer">Edit</button>
+                  <button type="button" data-card-del="${s.id}" class="px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-bold cursor-pointer">×</button>
+                </div>
               </div>
             </div>
           `;
         }).join('');
       }
 
-      function computeHeatmapColor(metric, val, minV, maxV) {
-        const t = maxV > minV ? Math.max(0, Math.min(1, (val - minV) / (maxV - minV))) : 0.5;
-        if (metric === 'hr') return t > 0.72 ? '#f43f5e' : t > 0.42 ? '#f59e0b' : '#10b981';
-        if (metric === 'elev') return t > 0.66 ? '#a855f7' : t > 0.33 ? '#06b6d4' : '#10b981';
-        if (metric === 'cadence') return t > 0.66 ? '#34d399' : t > 0.33 ? '#fbbf24' : '#38bdf8';
-        if (metric === 'power') return t > 0.66 ? '#fb7185' : t > 0.33 ? '#22d3ee' : '#10b981';
-        return t > 0.66 ? '#22d3ee' : t > 0.33 ? '#10b981' : '#f59e0b';
+      function computePerKmSplits(session) {
+        const pts = Array.isArray(session?.points) ? session.points : [];
+        const totalKm = Number(session?.distanceKm) || 0;
+        const totalSec = Number(session?.durationSec) || 0;
+        if (totalKm <= 0) return [];
+
+        const fullKms = Math.max(1, Math.ceil(totalKm));
+        const rows = [];
+        for (let k = 1; k <= fullKms; k++) {
+          const startKm = k - 1;
+          const endKm = Math.min(k, totalKm);
+          const segKm = Math.max(0.05, endKm - startKm);
+          const segRatio = segKm / totalKm;
+          const segSec = totalSec * segRatio;
+          const spk = segSec / segKm;
+          const pMin = Math.floor(spk / 60);
+          const pSec = Math.round(spk % 60);
+
+          const matchingPts = pts.filter(p => (p.distKm || 0) >= startKm && (p.distKm || 0) <= endKm + 0.05);
+          const samplePt = matchingPts[Math.floor(matchingPts.length / 2)] || pts[0] || {};
+          const elevVal = samplePt.ele != null ? `${Math.round(samplePt.ele)} m` : `${Math.round((session.elevationGain || 0) * segRatio)} m`;
+          const hrVal = samplePt.hr != null ? `${Math.round(samplePt.hr)}` : `${session.avgHr || 155}`;
+          const cadVal = samplePt.cad != null ? Math.round(samplePt.cad) : (session.avgCadence || 168);
+          const powVal = samplePt.pow != null ? Math.round(samplePt.pow) : (session.avgPower || 224);
+
+          rows.push({
+            kmLabel: endKm < k ? `${endKm.toFixed(2)}k` : `${k}`,
+            pace: `${pMin}:${String(pSec).padStart(2, '0')}/km`,
+            elev: elevVal,
+            hr: `${hrVal} bpm`,
+            cadPow: `${cadVal} spm / ${powVal}W`
+          });
+        }
+        return rows;
+      }
+
+      function applyKeylessBasemap(mapInstance, key, scope) {
+        if (!mapInstance || !window.L) return;
+        const cleanKey = sanitizeBasemapKey(key);
+        const cfg = KEYLESS_TILES[cleanKey] || KEYLESS_TILES.osm_standard;
+
+        if (scope === 'telemetry' && telemetryBaseLayer) {
+          mapInstance.removeLayer(telemetryBaseLayer);
+        }
+        if (scope === 'studio' && studioBaseLayer) {
+          mapInstance.removeLayer(studioBaseLayer);
+        }
+
+        const layer = L.tileLayer(cfg.url, cfg.opts);
+        layer.addTo(mapInstance);
+
+        if (scope === 'telemetry') telemetryBaseLayer = layer;
+        if (scope === 'studio') studioBaseLayer = layer;
+      }
+
+      function getHeatmapColor(metric, val, minVal, maxVal) {
+        const span = Math.max(0.0001, maxVal - minVal);
+        const ratio = Math.max(0, Math.min(1, (val - minVal) / span));
+        if (metric === 'pace') {
+          if (ratio < 0.35) return '#10b981';
+          if (ratio < 0.7) return '#22d3ee';
+          return '#f59e0b';
+        }
+        if (metric === 'hr') {
+          if (ratio < 0.4) return '#10b981';
+          if (ratio < 0.75) return '#f59e0b';
+          return '#f43f5e';
+        }
+        if (ratio < 0.35) return '#22d3ee';
+        if (ratio < 0.7) return '#10b981';
+        return '#a855f7';
       }
 
       function renderTelemetryMap() {
-        const canvasEl = document.getElementById('telemetryMapCanvas');
-        if (!canvasEl || !window.L) return;
+        const mapEl = document.getElementById('telemetryMapCanvas');
+        if (!mapEl || !window.L) return;
 
-        const baseKey = sanitizeBasemapKey(
-          document.getElementById('telemetryBasemapSelect')?.value || appState.telemetryBasemap || 'osm_standard'
-        );
-        const selEl = document.getElementById('telemetryBasemapSelect');
-        if (selEl) selEl.value = baseKey;
+        const session = getCurrentTelemetrySession();
+        const pts = Array.isArray(session?.points) && session.points.length >= 2
+          ? session.points
+          : buildSampleTrack(-7.8135, 110.9255, session?.distanceKm || 6, session?.avgHr || 155, session?.elevationGain || 60, session?.avgCadence || 168, session?.avgPower || 220);
+
+        const basemapSelect = document.getElementById('telemetryBasemapSelect');
+        const chosenBase = sanitizeBasemapKey(basemapSelect?.value || appState.telemetryBasemap || 'osm_standard');
+        if (basemapSelect) basemapSelect.value = chosenBase;
 
         if (!telemetryMap) {
-          telemetryMap = L.map('telemetryMapCanvas', { zoomControl: true }).setView([-7.8135, 110.9255], 14);
-          applyKeylessBasemap(telemetryMap, baseKey, 'telemetry');
+          telemetryMap = L.map('telemetryMapCanvas', { zoomControl: true }).setView([pts[0].lat, pts[0].lon], 14);
+          applyKeylessBasemap(telemetryMap, chosenBase, 'telemetry');
           telemetryRouteGroup = L.layerGroup().addTo(telemetryMap);
         }
 
         telemetryRouteGroup.clearLayers();
-        const session = getCurrentTelemetrySession();
-        if (!session || !Array.isArray(session.points) || session.points.length < 2) return;
+        const latLngs = pts.map(p => [p.lat, p.lon]);
 
-        const pts = session.points;
-        const metric = document.getElementById('heatmapMetricSelect')?.value || 'pace';
-
-        const metricValues = pts.map((p, i) => {
-          if (metric === 'hr') return Number(p.hr || session.avgHr || 155);
-          if (metric === 'elev') return Number(p.ele || 120);
-          if (metric === 'cadence') return Number(p.cad || session.avgCadence || 168);
-          if (metric === 'power') return Number(p.pow || session.avgPower || 224);
-          if (i > 0) {
-            const distM = haversineMeters(pts[i - 1].lat, pts[i - 1].lon, p.lat, p.lon);
-            const dt = Math.max(1, (p.sec || i * 8) - (pts[i - 1].sec || (i - 1) * 8));
-            return (distM / dt) * 3.6;
-          }
-          return 10.2;
-        });
-
-        const minV = Math.min(...metricValues);
-        const maxV = Math.max(...metricValues);
-        const coords = pts.map(p => [p.lat, p.lon]);
-
-        // Persistent grey (#64748b) base route track underneath colored metric heatmap segments
-        L.polyline(coords, {
+        // 1. Always preserve continuous grey (#64748b) base route polyline underneath heatmap segments
+        L.polyline(latLngs, {
           color: '#64748b',
-          weight: 6,
-          opacity: 0.88
+          weight: 7,
+          opacity: 0.85,
+          lineCap: 'round',
+          lineJoin: 'round'
         }).addTo(telemetryRouteGroup);
 
+        // 2. Metric heatmap segments on top
+        const metric = document.getElementById('heatmapMetricSelect')?.value || 'pace';
+        const values = pts.map((p, idx) => {
+          if (metric === 'hr') return Number(p.hr) || 155;
+          if (metric === 'elev') return Number(p.ele) || 125;
+          if (metric === 'cadence') return Number(p.cad) || 168;
+          if (metric === 'power') return Number(p.pow) || 220;
+          const prev = idx > 0 ? pts[idx - 1] : p;
+          const dKm = Math.max(0.002, (p.distKm || 0) - (prev.distKm || 0));
+          const dSec = Math.max(1, (p.sec || 0) - (prev.sec || 0));
+          return dSec / dKm;
+        });
+
+        const minV = Math.min(...values);
+        const maxV = Math.max(...values);
+
         for (let i = 1; i < pts.length; i++) {
-          const segColor = computeHeatmapColor(metric, metricValues[i], minV, maxV);
-          L.polyline(
-            [[pts[i - 1].lat, pts[i - 1].lon], [pts[i].lat, pts[i].lon]],
-            { color: segColor, weight: 4.5, opacity: 0.95 }
-          ).addTo(telemetryRouteGroup);
+          const segColor = getHeatmapColor(metric, values[i], minV, maxV);
+          L.polyline([[pts[i - 1].lat, pts[i - 1].lon], [pts[i].lat, pts[i].lon]], {
+            color: segColor,
+            weight: 4.5,
+            opacity: 0.95,
+            lineCap: 'round'
+          }).addTo(telemetryRouteGroup);
         }
 
-        L.circleMarker(coords[0], { radius: 6, color: '#060b14', weight: 2, fillColor: '#10b981', fillOpacity: 1 })
+        L.circleMarker(latLngs[0], { radius: 6, color: '#060b14', weight: 2, fillColor: '#10b981', fillOpacity: 1 })
           .bindTooltip('Start').addTo(telemetryRouteGroup);
-        L.circleMarker(coords[coords.length - 1], { radius: 6, color: '#060b14', weight: 2, fillColor: '#f43f5e', fillOpacity: 1 })
+        L.circleMarker(latLngs[latLngs.length - 1], { radius: 6, color: '#060b14', weight: 2, fillColor: '#f43f5e', fillOpacity: 1 })
           .bindTooltip('Finish').addTo(telemetryRouteGroup);
 
-        telemetryMap.fitBounds(coords, { padding: [26, 26] });
+        telemetryMap.fitBounds(L.latLngBounds(latLngs).pad(0.12));
       }
 
       function renderTelemetryProfileChart(session) {
-        const ctx = document.getElementById('telemetryProfileChart');
-        if (!ctx || !window.Chart) return;
+        const el = document.getElementById('telemetryProfileChart');
+        if (!el || !window.Chart || !session) return;
         if (telemetryChart) telemetryChart.destroy();
 
-        const pts = (session && Array.isArray(session.points)) ? session.points : [];
+        const pts = Array.isArray(session.points) && session.points.length > 0
+          ? session.points
+          : buildSampleTrack(-7.8135, 110.9255, session.distanceKm || 6, session.avgHr || 155, session.elevationGain || 60, session.avgCadence || 168, session.avgPower || 220);
+
         const mode = document.getElementById('telemetryChartModeSelect')?.value || 'elev_hr';
-        const labels = pts.map((p, idx) => p.distKm ? `${Number(p.distKm).toFixed(1)}k` : `${idx + 1}`);
+        const labels = pts.map(p => `${Number(p.distKm || 0).toFixed(1)}k`);
 
-        const dsPrimary = mode === 'elev_hr'
-          ? { label: 'Elevasi (m)', data: pts.map(p => p.ele || 120), borderColor: '#22d3ee', backgroundColor: 'rgba(34,211,238,0.12)', tension: 0.3, fill: true }
-          : { label: 'Cadence (spm)', data: pts.map(p => p.cad || session.avgCadence || 168), borderColor: '#fbbf24', tension: 0.3 };
+        const ds1 = mode === 'elev_hr'
+          ? { label: 'Elevasi (m)', data: pts.map(p => Number(p.ele) || 125), borderColor: '#22d3ee', backgroundColor: 'rgba(34,211,238,0.12)', fill: true, tension: 0.35, yAxisID: 'y' }
+          : { label: 'Cadence (spm)', data: pts.map(p => Number(p.cad) || 168), borderColor: '#fbbf24', backgroundColor: 'rgba(251,191,36,0.12)', fill: true, tension: 0.35, yAxisID: 'y' };
 
-        const dsSecondary = mode === 'elev_hr'
-          ? { label: 'Heart Rate (bpm)', data: pts.map(p => p.hr || session.avgHr || 155), borderColor: '#fb7185', tension: 0.3 }
-          : { label: 'Power (W)', data: pts.map(p => p.pow || session.avgPower || 224), borderColor: '#34d399', tension: 0.3 };
+        const ds2 = mode === 'elev_hr'
+          ? { label: 'Heart Rate (bpm)', data: pts.map(p => Number(p.hr) || 155), borderColor: '#fb7185', tension: 0.35, yAxisID: 'y1' }
+          : { label: 'Power (W)', data: pts.map(p => Number(p.pow) || 224), borderColor: '#34d399', tension: 0.35, yAxisID: 'y1' };
 
-        telemetryChart = new Chart(ctx, {
+        telemetryChart = new Chart(el, {
           type: 'line',
-          data: { labels, datasets: [dsPrimary, dsSecondary] },
+          data: { labels, datasets: [ds1, ds2] },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             elements: { point: { radius: 0 } },
+            plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } } } },
             scales: {
-              x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 }, grid: { color: 'rgba(51,65,85,0.3)' } },
-              y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.3)' } }
+              x: { ticks: { color: '#94a3b8', maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
+              y: { position: 'left', ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(51,65,85,0.3)' } },
+              y1: { position: 'right', ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } }
             }
           }
         });
@@ -2413,7 +2531,6 @@
         ctx.arc(cx, cy, 24, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Lightning bolt
         ctx.fillStyle = '#10b981';
         ctx.beginPath();
         ctx.moveTo(28, 20);
@@ -2425,7 +2542,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Runner figure
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 3.4;
         ctx.lineCap = 'round';
@@ -2446,7 +2562,6 @@
         ctx.lineTo(23, 58);
         ctx.stroke();
 
-        // Wordmark: STRIDE // PLAN PRO
         ctx.font = '900 34px Inter, sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.fillText('STRIDE', 86, 36);
@@ -2471,7 +2586,6 @@
         canvas.width = 1920;
         canvas.height = 1080;
 
-        // 100% transparent background (zero opaque backdrop box)
         ctx.clearRect(0, 0, 1920, 1080);
 
         ctx.save();
@@ -2482,7 +2596,6 @@
 
         const runnerName = athleteNameOverride || session.friendName || appState.profile.full_name || 'Antonius Susilo';
 
-        // Clean Header (NO '16:9 STRAVA TELEMETRY SHARE')
         ctx.font = '900 28px Inter, sans-serif';
         ctx.fillStyle = '#34d399';
         ctx.fillText('STRIDE//PLAN PRO', 88, 92);
@@ -2495,7 +2608,6 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillText(String(session.title || 'Running Session').slice(0, 44), 88, 202);
 
-        // 6 Telemetry Metrics (Jarak, Pace, Heart Rate, Cadence, Power, Elevasi)
         const spk = session.distanceKm > 0 ? session.durationSec / session.distanceKm : 350;
         const gain = Math.round(session.elevationGain || 0);
         const cad = session.avgCadence || 168;
@@ -2525,7 +2637,6 @@
           ctx.fillText(m.val, x, y + 104);
         });
 
-        // GPS Route Polyline Track on Right
         const boxX = 1210;
         const boxY = 260;
         const boxW = 620;
@@ -2551,7 +2662,6 @@
             y: boxY + boxH / 2 + 16 - (p.lat - (minLat + maxLat) / 2) * scale
           });
 
-          // Grey base route track
           ctx.strokeStyle = '#64748b';
           ctx.lineWidth = 9;
           ctx.lineCap = 'round';
@@ -2564,7 +2674,6 @@
           });
           ctx.stroke();
 
-          // Emerald active route track
           ctx.strokeStyle = '#10b981';
           ctx.lineWidth = 5.5;
           ctx.beginPath();
@@ -2576,7 +2685,6 @@
           ctx.stroke();
         }
 
-        // Bottom-Left STRIDE//PLAN PRO Emblem (NO #10KTraining, NO Target, NO 16:9 ATHLETE TELEMETRY)
         if (appState.customShareLogo) {
           ctx.drawImage(appState.customShareLogo, 88, 892, 260, 96);
         } else {
@@ -2696,743 +2804,745 @@
       }
 
       function refreshAllUI() {
-        updateHeaderUI();
-        renderOverviewTab();
-        renderTelemetryTab();
-        renderCommunityTab();
-        renderTelegramTab();
+        try { updateHeaderUI(); } catch (e) { console.warn('Header render error:', e); }
+        try { renderOverviewTab(); } catch (e) { console.warn('Overview render error:', e); }
+        try { renderTelemetryTab(); } catch (e) { console.warn('Telemetry render error:', e); }
+        try { renderCommunityTab(); } catch (e) { console.warn('Community render error:', e); }
+        try { renderTelegramTab(); } catch (e) { console.warn('Telegram render error:', e); }
       }
 
       // =====================================================================
-      // BIND ALL EVENTS SAFELY
+      // BIND ALL EVENTS SAFELY INSIDE TRY/CATCH BLOCKS
       // =====================================================================
       function bindAllEvents() {
-        // Navigation Tabs
-        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
-          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
-        });
+        try {
+          document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+          });
+        } catch (err) { console.warn('Nav tab bind error:', err); }
 
-        // Header Sync & Account
-        document.getElementById('syncNowHeaderBtn')?.addEventListener('click', async () => {
-          await pullAndMergeFromSupabase(true);
-          await persistAndPushCloud();
-        });
-        document.getElementById('openAccountModalBtn')?.addEventListener('click', openAccountModal);
-        document.getElementById('closeAccountModalBtn')?.addEventListener('click', () => {
-          document.getElementById('accountModal').classList.add('hidden');
-        });
-
-        document.getElementById('copyUserIdModalBtn')?.addEventListener('click', () => {
-          try { navigator.clipboard?.writeText(appState.profile.userId); } catch (e) {}
-          showToast(`User ID ${appState.profile.userId} disalin!`);
-        });
-
-        document.getElementById('avatarUploadInput')?.addEventListener('change', e => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          const reader = new FileReader();
-          reader.onload = ev => {
-            const img = new Image();
-            img.onload = () => {
-              const c = document.createElement('canvas');
-              c.width = 160;
-              c.height = 160;
-              c.getContext('2d').drawImage(img, 0, 0, 160, 160);
-              const compressed = c.toDataURL('image/jpeg', 0.82);
-              document.getElementById('modalAvatarImg').src = compressed;
-              appState.profile.avatar_url = compressed;
-            };
-            img.src = ev.target.result;
-          };
-          reader.readAsDataURL(f);
-        });
-
-        document.getElementById('athleteProfileForm')?.addEventListener('submit', async e => {
-          e.preventDefault();
-          appState.profile.full_name = document.getElementById('accNameInput').value.trim() || DEFAULT_PROFILE.full_name;
-          appState.profile.email = document.getElementById('accEmailInput').value.trim() || DEFAULT_PROFILE.email;
-          appState.profile.weight_kg = Number(document.getElementById('accWeightInput').value) || 69;
-          appState.profile.race_goal = document.getElementById('accGoalInput').value.trim() || DEFAULT_PROFILE.race_goal;
-          await persistAndPushCloud();
-          refreshAllUI();
-          document.getElementById('accountModal').classList.add('hidden');
-          showToast('Profil atlet tersimpan & disinkronkan!');
-        });
-
-        document.getElementById('toggleAuthPwdBtn')?.addEventListener('click', () => {
-          const inp = document.getElementById('authPasswordInput');
-          inp.type = inp.type === 'password' ? 'text' : 'password';
-        });
-
-        document.getElementById('supabaseLoginBtn')?.addEventListener('click', async () => {
-          if (!supabaseClient) return;
-          const email = document.getElementById('authEmailInput').value.trim();
-          const password = document.getElementById('authPasswordInput').value;
-          if (!email || !password) {
-            showToast('Masukkan email dan password Supabase.', 'error');
-            return;
-          }
-          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-          if (error) {
-            showToast(`Login gagal: ${error.message}`, 'error');
-            return;
-          }
-          if (data?.user) {
-            appState.profile.authUid = data.user.id;
-            appState.profile.email = data.user.email || email;
-            document.getElementById('authStatusBadge').textContent = `Login: ${appState.profile.email}`;
-            document.getElementById('supabaseLogoutBtn').classList.remove('hidden');
+        try {
+          document.getElementById('syncNowHeaderBtn')?.addEventListener('click', async () => {
             await pullAndMergeFromSupabase(true);
             await persistAndPushCloud();
-          }
-        });
-
-        document.getElementById('supabaseRegisterBtn')?.addEventListener('click', async () => {
-          if (!supabaseClient) return;
-          const email = document.getElementById('authEmailInput').value.trim();
-          const password = document.getElementById('authPasswordInput').value;
-          if (!email || !password) {
-            showToast('Masukkan email dan password baru.', 'error');
-            return;
-          }
-          const { error } = await supabaseClient.auth.signUp({ email, password });
-          if (error) showToast(`Registrasi: ${error.message}`, 'error');
-          else showToast('Registrasi berhasil! Silakan cek email atau klik Login.');
-        });
-
-        document.getElementById('supabaseLogoutBtn')?.addEventListener('click', async () => {
-          if (supabaseClient) await supabaseClient.auth.signOut();
-          appState.profile.authUid = null;
-          document.getElementById('authStatusBadge').textContent = 'Logout';
-          document.getElementById('supabaseLogoutBtn').classList.add('hidden');
-          showToast('Berhasil logout dari Supabase.');
-        });
-
-        // Overview Week Dropdown & Shoes
-        document.getElementById('weeklyRangeSelector')?.addEventListener('change', renderOverviewTab);
-
-        document.getElementById('openAddShoeModalBtn')?.addEventListener('click', () => {
-          const name = prompt('Nama sepatu lari baru:');
-          if (!name || !name.trim()) return;
-          appState.shoes.push({
-            id: 'shoe-' + Date.now(),
-            name: name.trim(),
-            brand: name.trim().split(' ')[0],
-            type: 'Daily Trainer',
-            baseKm: 0,
-            maxKm: 600,
-            _updatedAt: Date.now()
           });
-          persistAndPushCloud();
-          renderShoesGrid();
-          showToast('Sepatu baru ditambahkan.');
-        });
+          document.getElementById('openAccountModalBtn')?.addEventListener('click', openAccountModal);
+          document.getElementById('closeAccountModalBtn')?.addEventListener('click', () => {
+            document.getElementById('accountModal').classList.add('hidden');
+          });
+          document.getElementById('copyUserIdModalBtn')?.addEventListener('click', () => {
+            try { navigator.clipboard?.writeText(appState.profile.userId); } catch (e) {}
+            showToast(`User ID ${appState.profile.userId} disalin!`);
+          });
+          document.getElementById('avatarUploadInput')?.addEventListener('change', e => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+              const img = new Image();
+              img.onload = () => {
+                const c = document.createElement('canvas');
+                c.width = 160;
+                c.height = 160;
+                c.getContext('2d').drawImage(img, 0, 0, 160, 160);
+                const compressed = c.toDataURL('image/jpeg', 0.82);
+                document.getElementById('modalAvatarImg').src = compressed;
+                appState.profile.avatar_url = compressed;
+              };
+              img.src = ev.target.result;
+            };
+            reader.readAsDataURL(f);
+          });
+          document.getElementById('athleteProfileForm')?.addEventListener('submit', async e => {
+            e.preventDefault();
+            appState.profile.full_name = document.getElementById('accNameInput').value.trim() || DEFAULT_PROFILE.full_name;
+            appState.profile.email = document.getElementById('accEmailInput').value.trim() || DEFAULT_PROFILE.email;
+            appState.profile.weight_kg = Number(document.getElementById('accWeightInput').value) || 69;
+            appState.profile.race_goal = document.getElementById('accGoalInput').value.trim() || DEFAULT_PROFILE.race_goal;
+            await persistAndPushCloud();
+            refreshAllUI();
+            document.getElementById('accountModal').classList.add('hidden');
+            showToast('Profil atlet tersimpan & disinkronkan!');
+          });
+          document.getElementById('toggleAuthPwdBtn')?.addEventListener('click', () => {
+            const inp = document.getElementById('authPasswordInput');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+          });
+          document.getElementById('supabaseLoginBtn')?.addEventListener('click', async () => {
+            if (!supabaseClient) return;
+            const email = document.getElementById('authEmailInput').value.trim();
+            const password = document.getElementById('authPasswordInput').value;
+            if (!email || !password) {
+              showToast('Masukkan email dan password Supabase.', 'error');
+              return;
+            }
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) {
+              showToast(`Login gagal: ${error.message}`, 'error');
+              return;
+            }
+            if (data?.user) {
+              appState.profile.authUid = data.user.id;
+              appState.profile.email = data.user.email || email;
+              document.getElementById('authStatusBadge').textContent = `Login: ${appState.profile.email}`;
+              document.getElementById('supabaseLogoutBtn').classList.remove('hidden');
+              await pullAndMergeFromSupabase(true);
+              await persistAndPushCloud();
+            }
+          });
+          document.getElementById('supabaseRegisterBtn')?.addEventListener('click', async () => {
+            if (!supabaseClient) return;
+            const email = document.getElementById('authEmailInput').value.trim();
+            const password = document.getElementById('authPasswordInput').value;
+            if (!email || !password) {
+              showToast('Masukkan email dan password baru.', 'error');
+              return;
+            }
+            const { error } = await supabaseClient.auth.signUp({ email, password });
+            if (error) showToast(`Registrasi: ${error.message}`, 'error');
+            else showToast('Registrasi berhasil! Silakan cek email atau klik Login.');
+          });
+          document.getElementById('supabaseLogoutBtn')?.addEventListener('click', async () => {
+            if (supabaseClient) await supabaseClient.auth.signOut();
+            appState.profile.authUid = null;
+            document.getElementById('authStatusBadge').textContent = 'Logout';
+            document.getElementById('supabaseLogoutBtn').classList.add('hidden');
+            showToast('Berhasil logout dari Supabase.');
+          });
+        } catch (err) { console.warn('Account bind error:', err); }
 
-        document.getElementById('shoeRotationGrid')?.addEventListener('click', e => {
-          const editId = e.target.getAttribute('data-edit-shoe');
-          const delId = e.target.getAttribute('data-del-shoe');
-          if (editId) {
-            const sh = appState.shoes.find(x => x.id === editId);
-            if (!sh) return;
-            const next = prompt('Ubah nama sepatu:', sh.name);
-            if (next && next.trim()) {
-              sh.name = next.trim();
-              sh._updatedAt = Date.now();
+        try {
+          document.getElementById('weeklyRangeSelector')?.addEventListener('change', renderOverviewTab);
+          document.getElementById('openAddShoeModalBtn')?.addEventListener('click', () => {
+            const name = prompt('Nama sepatu lari baru:');
+            if (!name || !name.trim()) return;
+            appState.shoes.push({
+              id: 'shoe-' + Date.now(),
+              name: name.trim(),
+              brand: name.trim().split(' ')[0],
+              type: 'Daily Trainer',
+              baseKm: 0,
+              maxKm: 600,
+              _updatedAt: Date.now()
+            });
+            persistAndPushCloud();
+            renderShoesGrid();
+            showToast('Sepatu baru ditambahkan.');
+          });
+          document.getElementById('shoeRotationGrid')?.addEventListener('click', e => {
+            const editId = e.target.getAttribute('data-edit-shoe');
+            const delId = e.target.getAttribute('data-del-shoe');
+            if (editId) {
+              const sh = appState.shoes.find(x => x.id === editId);
+              if (!sh) return;
+              const next = prompt('Ubah nama sepatu:', sh.name);
+              if (next && next.trim()) {
+                sh.name = next.trim();
+                sh._updatedAt = Date.now();
+                persistAndPushCloud();
+                renderShoesGrid();
+              }
+            } else if (delId) {
+              appState.shoes = appState.shoes.filter(x => x.id !== delId);
               persistAndPushCloud();
               renderShoesGrid();
             }
-          } else if (delId) {
-            appState.shoes = appState.shoes.filter(x => x.id !== delId);
-            persistAndPushCloud();
-            renderShoesGrid();
-          }
-        });
+          });
+        } catch (err) { console.warn('Overview bind error:', err); }
 
-        // Event-Delegated Riwayat Aktivitas List
-        document.getElementById('activityHistoryList')?.addEventListener('click', e => {
-          const shareBtn = e.target.closest('[data-card-share]');
-          if (shareBtn) {
-            e.stopPropagation();
-            const ses = appState.sessions.find(s => s.id === shareBtn.getAttribute('data-card-share'));
-            if (ses) openIgShareOverlay(ses, appState.profile.full_name);
-            return;
-          }
-
-          const editBtn = e.target.closest('[data-card-edit]');
-          if (editBtn) {
-            e.stopPropagation();
-            const ses = appState.sessions.find(s => s.id === editBtn.getAttribute('data-card-edit'));
-            if (ses) openActivityCrudModal(ses);
-            return;
-          }
-
-          const delBtn = e.target.closest('[data-card-del]');
-          if (delBtn) {
-            e.stopPropagation();
-            const id = delBtn.getAttribute('data-card-del');
-            if (appState.sessions.length <= 1) {
-              showToast('Minimal harus ada 1 aktivitas tersisa.', 'info');
+        try {
+          document.getElementById('activityHistoryList')?.addEventListener('click', e => {
+            const shareBtn = e.target.closest('[data-card-share]');
+            if (shareBtn) {
+              e.stopPropagation();
+              const ses = appState.sessions.find(s => s.id === shareBtn.getAttribute('data-card-share'));
+              if (ses) openIgShareOverlay(ses, appState.profile.full_name);
               return;
             }
-            appState.sessions = appState.sessions.filter(s => s.id !== id);
-            if (appState.activeSessionId === id) appState.activeSessionId = appState.sessions[0].id;
+            const editBtn = e.target.closest('[data-card-edit]');
+            if (editBtn) {
+              e.stopPropagation();
+              const ses = appState.sessions.find(s => s.id === editBtn.getAttribute('data-card-edit'));
+              if (ses) openActivityCrudModal(ses);
+              return;
+            }
+            const delBtn = e.target.closest('[data-card-del]');
+            if (delBtn) {
+              e.stopPropagation();
+              const id = delBtn.getAttribute('data-card-del');
+              if (appState.sessions.length <= 1) {
+                showToast('Minimal harus ada 1 aktivitas tersisa.', 'info');
+                return;
+              }
+              appState.sessions = appState.sessions.filter(s => s.id !== id);
+              if (appState.activeSessionId === id) appState.activeSessionId = appState.sessions[0].id;
+              persistAndPushCloud();
+              renderOverviewTab();
+              renderTelemetryTab();
+              showToast('Aktivitas dihapus.');
+              return;
+            }
+            const card = e.target.closest('[data-session-card]');
+            if (card) {
+              appState.inspectingFriendSession = null;
+              appState.activeSessionId = card.getAttribute('data-session-card');
+              persistAndPushCloud();
+              renderTelemetryTab();
+            }
+          });
+
+          document.getElementById('returnToMyActivityBtn')?.addEventListener('click', () => {
+            appState.inspectingFriendSession = null;
+            renderTelemetryTab();
+          });
+
+          document.getElementById('openAddActivityBtn')?.addEventListener('click', () => openActivityCrudModal(null));
+          document.getElementById('editActiveSessionBtn')?.addEventListener('click', () => openActivityCrudModal(getCurrentTelemetrySession()));
+          document.getElementById('deleteActiveSessionBtn')?.addEventListener('click', () => {
+            const cur = getCurrentTelemetrySession();
+            if (!cur || appState.sessions.length <= 1) return;
+            appState.sessions = appState.sessions.filter(s => s.id !== cur.id);
+            appState.activeSessionId = appState.sessions[0].id;
             persistAndPushCloud();
             renderOverviewTab();
             renderTelemetryTab();
-            showToast('Aktivitas dihapus.');
-            return;
-          }
-
-          const card = e.target.closest('[data-session-card]');
-          if (card) {
-            appState.inspectingFriendSession = null;
-            appState.activeSessionId = card.getAttribute('data-session-card');
-            saveLocalOnly();
-            renderTelemetryTab();
-          }
-        });
-
-        document.getElementById('returnToMyActivityBtn')?.addEventListener('click', () => {
-          appState.inspectingFriendSession = null;
-          renderTelemetryTab();
-        });
-
-        // Active Session Header Buttons & Modal
-        document.getElementById('openAddActivityBtn')?.addEventListener('click', () => openActivityCrudModal(null));
-        document.getElementById('editActiveSessionBtn')?.addEventListener('click', () => openActivityCrudModal(getCurrentTelemetrySession()));
-        document.getElementById('deleteActiveSessionBtn')?.addEventListener('click', () => {
-          const cur = getCurrentTelemetrySession();
-          if (!cur || appState.sessions.length <= 1) return;
-          appState.sessions = appState.sessions.filter(s => s.id !== cur.id);
-          appState.activeSessionId = appState.sessions[0].id;
-          persistAndPushCloud();
-          renderOverviewTab();
-          renderTelemetryTab();
-          showToast('Sesi aktivitas dihapus.');
-        });
-        document.getElementById('closeActivityModalBtn')?.addEventListener('click', () => document.getElementById('activityModal').classList.add('hidden'));
-        document.getElementById('cancelActivityModalBtn')?.addEventListener('click', () => document.getElementById('activityModal').classList.add('hidden'));
-
-        document.getElementById('activityCrudForm')?.addEventListener('submit', e => {
-          e.preventDefault();
-          const editId = document.getElementById('editSessionIdInput').value;
-          const title = document.getElementById('sesTitleInput').value.trim() || 'Running Session';
-          const sport = document.getElementById('sesSportInput').value;
-          const date = document.getElementById('sesDateInput').value;
-          const distanceKm = Math.max(0.1, Number(document.getElementById('sesDistInput').value) || 5);
-          const durationSec = Math.max(60, Math.round((Number(document.getElementById('sesDurInput').value) || 30) * 60));
-          const avgHr = Number(document.getElementById('sesHrInput').value) || 155;
-          const elevationGain = Math.max(0, Number(document.getElementById('sesElevInput').value) || 0);
-          const avgCadence = Number(document.getElementById('sesCadInput').value) || 168;
-          const shoeId = document.getElementById('sesShoeInput').value;
-          const notes = document.getElementById('sesNotesInput').value.trim();
-          const avgPower = estimateRunningPower(durationSec / distanceKm, elevationGain / (distanceKm * 1000), appState.profile.weight_kg, avgHr);
-
-          if (editId) {
-            const idx = appState.sessions.findIndex(s => s.id === editId);
-            if (idx >= 0) {
-              appState.sessions[idx] = {
-                ...appState.sessions[idx],
-                title, sport, date, distanceKm, durationSec, avgHr, maxHr: avgHr + 15, elevationGain, avgCadence, avgPower, shoeId, notes,
-                _updatedAt: Date.now()
-              };
-              appState.activeSessionId = editId;
-            }
-          } else {
-            const created = {
-              id: 'ses-' + Date.now(),
-              title, sport, date, distanceKm, durationSec, avgHr, maxHr: avgHr + 15,
-              elevationGain, elevationLoss: elevationGain, avgCadence, avgPower, shoeId, notes,
-              _updatedAt: Date.now(),
-              points: buildSampleTrack(-7.8135, 110.9255, distanceKm, avgHr, elevationGain, avgCadence, avgPower)
-            };
-            appState.sessions.unshift(created);
-            appState.activeSessionId = created.id;
-          }
-
-          appState.inspectingFriendSession = null;
-          persistAndPushCloud();
-          document.getElementById('activityModal').classList.add('hidden');
-          renderOverviewTab();
-          renderTelemetryTab();
-          showToast('Sesi aktivitas tersimpan!');
-        });
-
-        // GPX / TCX File Upload
-        document.getElementById('gpxFileUploadInput')?.addEventListener('change', async e => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          const xml = await f.text();
-          const parsed = parseGpxOrTcxContent(xml, f.name);
-          e.target.value = '';
-          if (!parsed) {
-            showToast('File GPX/TCX tidak valid atau kurang titik koordinat.', 'error');
-            return;
-          }
-          appState.sessions.unshift(parsed);
-          appState.activeSessionId = parsed.id;
-          appState.inspectingFriendSession = null;
-          persistAndPushCloud();
-          renderOverviewTab();
-          renderTelemetryTab();
-          showToast(`Berhasil mengimpor "${parsed.title}" (${parsed.distanceKm} km)!`);
-
-          if (appState.telegram.autoSendOnImport) {
-            sendTelegramMessage(buildTelegramSessionReport(parsed));
-          }
-        });
-
-        // Map Controls
-        document.getElementById('heatmapMetricSelect')?.addEventListener('change', renderTelemetryMap);
-        document.getElementById('telemetryBasemapSelect')?.addEventListener('change', e => {
-          const clean = sanitizeBasemapKey(e.target.value);
-          e.target.value = clean;
-          appState.telemetryBasemap = clean;
-          saveLocalOnly();
-          if (telemetryMap) applyKeylessBasemap(telemetryMap, clean, 'telemetry');
-        });
-        document.getElementById('locateMeBtn')?.addEventListener('click', () => {
-          if (!navigator.geolocation || !telemetryMap) return;
-          navigator.geolocation.getCurrentPosition(pos => {
-            telemetryMap.setView([pos.coords.latitude, pos.coords.longitude], 15);
-            showToast('Peta dipusatkan ke lokasi Anda.');
-          }, () => showToast('Izin lokasi tidak tersedia.', 'error'));
-        });
-        document.getElementById('telemetryChartModeSelect')?.addEventListener('change', () => {
-          renderTelemetryProfileChart(getCurrentTelemetrySession());
-        });
-
-        // Transparent 16:9 Instagram Share Overlay
-        document.getElementById('shareActiveIgBtn')?.addEventListener('click', () => {
-          const cur = getCurrentTelemetrySession();
-          openIgShareOverlay(cur, cur?.friendName || appState.profile.full_name);
-        });
-        document.getElementById('closeIgShareModalBtn')?.addEventListener('click', () => {
-          document.getElementById('igShareModal').classList.add('hidden');
-        });
-        document.getElementById('downloadIgPngBtn')?.addEventListener('click', () => {
-          const canvas = document.getElementById('igOverlayCanvas');
-          if (!canvas) return;
-          const target = appState.activeShareTarget?.session || getCurrentTelemetrySession();
-          const slug = (target?.title || 'stride-run').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-          const a = document.createElement('a');
-          a.download = `${slug}-overlay.png`;
-          a.href = canvas.toDataURL('image/png');
-          a.click();
-          showToast('Overlay PNG transparan berhasil diunduh!');
-        });
-        document.getElementById('copyIgCaptionBtn')?.addEventListener('click', () => {
-          const s = appState.activeShareTarget?.session || getCurrentTelemetrySession();
-          if (!s) return;
-          const caption = `${s.title} — ${Number(s.distanceKm || 0).toFixed(2)} km | Pace ${formatPace(s.distanceKm, s.durationSec)} | HR ${s.avgHr || '--'} bpm | Elev +${Math.round(s.elevationGain || 0)}m | Cad ${s.avgCadence || 168} spm | Power ${s.avgPower || 224}W #STRIDEPLANPRO`;
-          try {
-            if (navigator.clipboard?.writeText) navigator.clipboard.writeText(caption);
-            else {
-              const ta = document.createElement('textarea');
-              ta.value = caption;
-              document.body.appendChild(ta);
-              ta.select();
-              document.execCommand('copy');
-              ta.remove();
-            }
-            showToast('Caption disalin ke clipboard!');
-          } catch (e) {}
-        });
-        document.getElementById('customIgLogoInput')?.addEventListener('change', e => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          const r = new FileReader();
-          r.onload = ev => {
-            const img = new Image();
-            img.onload = () => {
-              appState.customShareLogo = img;
-              const target = appState.activeShareTarget;
-              if (target) drawTransparentIgOverlay(target.session, target.runnerName);
-            };
-            img.src = ev.target.result;
-          };
-          r.readAsDataURL(f);
-        });
-
-        // GPX Studio Controls
-        document.getElementById('studioBasemapSelect')?.addEventListener('change', e => {
-          const clean = sanitizeBasemapKey(e.target.value);
-          e.target.value = clean;
-          appState.studioBasemap = clean;
-          saveLocalOnly();
-          if (studioMap) applyKeylessBasemap(studioMap, clean, 'studio');
-        });
-        document.getElementById('studioSnapRoadCheck')?.addEventListener('change', updateStudioRoute);
-        document.getElementById('studioSearchBtn')?.addEventListener('click', async () => {
-          const q = (document.getElementById('studioSearchInput')?.value || '').trim();
-          if (!q || !studioMap) return;
-          try {
-            const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
-            const arr = await resp.json();
-            if (arr && arr[0]) {
-              studioMap.setView([parseFloat(arr[0].lat), parseFloat(arr[0].lon)], 14);
-              showToast(`Lokasi ditemukan: ${arr[0].display_name.split(',')[0]}`);
-            }
-          } catch (e) {}
-        });
-        document.getElementById('studioLocateBtn')?.addEventListener('click', () => {
-          if (!navigator.geolocation || !studioMap) return;
-          navigator.geolocation.getCurrentPosition(pos => {
-            studioMap.setView([pos.coords.latitude, pos.coords.longitude], 15);
+            showToast('Sesi aktivitas dihapus.');
           });
-        });
-        document.getElementById('studioCloseLoopBtn')?.addEventListener('click', async () => {
-          if (studioWaypoints.length >= 2) {
-            studioWaypoints.push([...studioWaypoints[0]]);
-            await updateStudioRoute();
-          }
-        });
-        document.getElementById('studioOutBackBtn')?.addEventListener('click', async () => {
-          if (studioWaypoints.length >= 2) {
-            const reversed = [...studioWaypoints].slice(0, -1).reverse();
-            studioWaypoints = [...studioWaypoints, ...reversed];
-            await updateStudioRoute();
-          }
-        });
-        document.getElementById('studioUndoBtn')?.addEventListener('click', async () => {
-          studioWaypoints.pop();
-          await updateStudioRoute();
-        });
-        document.getElementById('studioResetBtn')?.addEventListener('click', () => {
-          studioWaypoints = [];
-          studioSnappedPath = [];
-          drawStudioOverlay();
-        });
-        document.getElementById('studioDownloadGpxBtn')?.addEventListener('click', () => {
-          const line = studioSnappedPath.length >= 2 ? studioSnappedPath : studioWaypoints;
-          if (line.length < 2) {
-            showToast('Klik minimal 2 titik pada peta rute terlebih dahulu.', 'error');
-            return;
-          }
-          const name = (document.getElementById('studioRouteNameInput')?.value || 'STRIDE Route').replace(/[<>&]/g, '');
-          const baseTime = Date.now();
-          const trkpts = line.map((pt, idx) => {
-            const ele = (122 + Math.sin(idx * 0.25) * 16).toFixed(1);
-            const iso = new Date(baseTime + idx * 8000).toISOString();
-            return `      <trkpt lat="${pt[0].toFixed(6)}" lon="${pt[1].toFixed(6)}"><ele>${ele}</ele><time>${iso}</time><extensions><cad>170</cad><power>225</power></extensions></trkpt>`;
-          }).join('\n');
+          document.getElementById('closeActivityModalBtn')?.addEventListener('click', () => document.getElementById('activityModal').classList.add('hidden'));
+          document.getElementById('cancelActivityModalBtn')?.addEventListener('click', () => document.getElementById('activityModal').classList.add('hidden'));
 
-          const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="STRIDE//PLAN PRO" xmlns="http://www.topografix.com/GPX/1/1">\n  <trk>\n    <name>${name}</name>\n    <trkseg>\n${trkpts}\n    </trkseg>\n  </trk>\n</gpx>`;
-          const blob = new Blob([xml], { type: 'application/gpx+xml' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.gpx`;
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast('File GPX 1.1 berhasil diunduh!');
-        });
-        document.getElementById('studioSaveToHistoryBtn')?.addEventListener('click', () => {
-          const line = studioSnappedPath.length >= 2 ? studioSnappedPath : studioWaypoints;
-          if (line.length < 2) {
-            showToast('Klik minimal 2 titik pada peta rute terlebih dahulu.', 'error');
-            return;
-          }
-          let distKm = 0;
-          const pts = line.map((pt, idx) => {
-            if (idx > 0) distKm += haversineMeters(line[idx - 1][0], line[idx - 1][1], pt[0], pt[1]) / 1000;
-            return {
-              lat: pt[0],
-              lon: pt[1],
-              ele: Number((122 + Math.sin(idx * 0.25) * 16).toFixed(1)),
-              hr: 155,
-              cad: 170,
-              pow: 225,
-              distKm: Number(distKm.toFixed(4)),
-              sec: idx * 8
-            };
-          });
-          const d = Math.max(0.2, Number(distKm.toFixed(2)));
-          const name = (document.getElementById('studioRouteNameInput')?.value || 'Studio Route').trim();
-          const newSes = {
-            id: 'ses-studio-' + Date.now(),
-            title: name,
-            sport: 'RUN',
-            date: new Date().toISOString().slice(0, 10),
-            distanceKm: d,
-            durationSec: Math.round(d * 345),
-            avgHr: 155,
-            maxHr: 170,
-            elevationGain: Math.round(d * 14),
-            elevationLoss: Math.round(d * 14),
-            avgCadence: 170,
-            avgPower: 225,
-            shoeId: appState.shoes[0] ? appState.shoes[0].id : '',
-            notes: 'Dibuat via Strava GPX 1.1 Route Studio',
-            _updatedAt: Date.now(),
-            points: pts
-          };
-          appState.sessions.unshift(newSes);
-          appState.activeSessionId = newSes.id;
-          appState.inspectingFriendSession = null;
-          persistAndPushCloud();
-          switchTab('telemetry');
-          showToast('Rute Studio disimpan ke Riwayat Aktivitas!');
-        });
+          document.getElementById('activityCrudForm')?.addEventListener('submit', e => {
+            e.preventDefault();
+            const editId = document.getElementById('editSessionIdInput').value;
+            const title = document.getElementById('sesTitleInput').value.trim() || 'Running Session';
+            const sport = document.getElementById('sesSportInput').value;
+            const date = document.getElementById('sesDateInput').value;
+            const distanceKm = Math.max(0.1, Number(document.getElementById('sesDistInput').value) || 5);
+            const durationSec = Math.max(60, Math.round((Number(document.getElementById('sesDurInput').value) || 30) * 60));
+            const avgHr = Number(document.getElementById('sesHrInput').value) || 155;
+            const elevationGain = Math.max(0, Number(document.getElementById('sesElevInput').value) || 0);
+            const avgCadence = Number(document.getElementById('sesCadInput').value) || 168;
+            const shoeId = document.getElementById('sesShoeInput').value;
+            const notes = document.getElementById('sesNotesInput').value.trim();
+            const avgPower = estimateRunningPower(durationSec / distanceKm, elevationGain / (distanceKm * 1000), appState.profile.weight_kg, avgHr);
 
-        // AI Coach & Workout Detail Modal
-        document.getElementById('weeklyWorkoutCards')?.addEventListener('click', e => {
-          const btn = e.target.closest('[data-open-workout]');
-          if (btn) openWorkoutDetailModal(Number(btn.getAttribute('data-open-workout')));
-        });
-        document.getElementById('closeWorkoutDetailBtn')?.addEventListener('click', () => {
-          document.getElementById('workoutDetailModal').classList.add('hidden');
-        });
-        document.getElementById('toggleGeminiBoxBtn')?.addEventListener('click', () => {
-          document.getElementById('geminiApiBox').classList.toggle('hidden');
-          document.getElementById('geminiApiKeyInput').value = appState.geminiApiKey || '';
-        });
-        document.getElementById('saveGeminiKeyBtn')?.addEventListener('click', () => {
-          appState.geminiApiKey = (document.getElementById('geminiApiKeyInput')?.value || '').trim();
-          persistAndPushCloud();
-          document.getElementById('geminiApiBox').classList.add('hidden');
-          showToast('Gemini API Key tersimpan.');
-        });
-        document.getElementById('aiCoachForm')?.addEventListener('submit', async e => {
-          e.preventDefault();
-          const inp = document.getElementById('aiCoachInput');
-          const text = (inp.value || '').trim();
-          if (!text) return;
-          inp.value = '';
-          appendAiMessage('user', text);
-
-          if (appState.geminiApiKey && appState.geminiApiKey.length > 15) {
-            try {
-              const s = getCurrentTelemetrySession();
-              const prompt = `Kamu adalah pelatih lari & ahli nutrisi olahraga. Jawab dalam bahasa Indonesia secara manusiawi dan ringkas. Atlet: ${appState.profile.full_name}, berat ${appState.profile.weight_kg} kg, target ${appState.profile.race_goal}. Sesi aktif: ${s ? `${s.title} (${s.distanceKm} km, pace ${formatPace(s.distanceKm, s.durationSec)}, HR ${s.avgHr} bpm, cad ${s.avgCadence} spm, power ${s.avgPower}W, elev +${s.elevationGain}m)` : 'belum ada'}. Pertanyaan: ${text}`;
-              const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(appState.geminiApiKey)}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-              });
-              const data = await resp.json();
-              const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-              if (reply) {
-                appendAiMessage('assistant', reply.trim());
-                return;
-              }
-            } catch (err) {}
-          }
-          appendAiMessage('assistant', buildContextualCoachAnswer(text));
-        });
-
-        // Komunitas & Teman
-        document.getElementById('copyUserIdCommunityBtn')?.addEventListener('click', () => {
-          try { navigator.clipboard?.writeText(appState.profile.userId); } catch (e) {}
-          showToast(`User ID ${appState.profile.userId} disalin!`);
-        });
-
-        document.getElementById('searchAddFriendForm')?.addEventListener('submit', async e => {
-          e.preventDefault();
-          const raw = (document.getElementById('friendQueryInput')?.value || '').trim();
-          if (!raw) return;
-
-          const exists = appState.friends.some(f => f.userId.toUpperCase() === raw.toUpperCase() || (f.email && f.email.toLowerCase() === raw.toLowerCase()));
-          if (exists) {
-            showToast('Teman tersebut sudah terhubung.', 'info');
-            return;
-          }
-
-          let foundFriend = null;
-          if (supabaseClient && raw.includes('@')) {
-            try {
-              const { data } = await supabaseClient.from('athlete_profiles').select('*').eq('email', raw.toLowerCase()).maybeSingle();
-              if (data) {
-                foundFriend = {
-                  id: 'fr-' + (data.user_id || Date.now()),
-                  userId: 'USR-' + String(data.user_id || '').slice(0, 8).toUpperCase(),
-                  full_name: data.full_name || raw.split('@')[0],
-                  email: data.email || raw,
-                  race_goal: data.race_goal || '10K Endurance',
-                  weeklyKm: 15.0,
-                  _updatedAt: Date.now(),
-                  activities: [
-                    {
-                      id: 'fact-' + Date.now(),
-                      title: 'Morning Aerobic Run',
-                      sport: 'RUN',
-                      date: new Date().toISOString().slice(0, 10),
-                      distanceKm: 6.5,
-                      durationSec: 2340,
-                      avgHr: 151,
-                      elevationGain: 64,
-                      avgCadence: 169,
-                      avgPower: 220,
-                      likes: 1,
-                      points: buildSampleTrack(-7.814, 110.926, 6.5, 151, 64, 169, 220)
-                    }
-                  ]
+            if (editId) {
+              const idx = appState.sessions.findIndex(s => s.id === editId);
+              if (idx >= 0) {
+                appState.sessions[idx] = {
+                  ...appState.sessions[idx],
+                  title, sport, date, distanceKm, durationSec, avgHr, maxHr: avgHr + 15, elevationGain, avgCadence, avgPower, shoeId, notes,
+                  _updatedAt: Date.now()
                 };
+                appState.activeSessionId = editId;
               }
-            } catch (err) {}
-          }
-
-          if (!foundFriend) {
-            const isEmail = raw.includes('@');
-            const name = isEmail ? raw.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : `Atlet ${raw.toUpperCase()}`;
-            const uid = isEmail ? `USR-${Math.floor(100 + Math.random() * 899)}` : raw.toUpperCase();
-            foundFriend = {
-              id: 'fr-' + Date.now(),
-              userId: uid,
-              full_name: name,
-              email: isEmail ? raw : `${uid.toLowerCase()}@stride.app`,
-              race_goal: '10K Sub-1:10',
-              weeklyKm: 16.8,
-              _updatedAt: Date.now(),
-              activities: [
-                {
-                  id: 'fact-' + Date.now(),
-                  title: 'Steady Tempo Loop',
-                  sport: 'RUN',
-                  date: new Date().toISOString().slice(0, 10),
-                  distanceKm: 6.8,
-                  durationSec: 2410,
-                  avgHr: 154,
-                  elevationGain: 72,
-                  avgCadence: 170,
-                  avgPower: 226,
-                  likes: 2,
-                  points: buildSampleTrack(-7.814, 110.926, 6.8, 154, 72, 170, 226)
-                }
-              ]
-            };
-          }
-
-          appState.friends.push(foundFriend);
-          document.getElementById('friendQueryInput').value = '';
-          persistAndPushCloud();
-          renderCommunityTab();
-          showToast(`${foundFriend.full_name} berhasil ditambahkan sebagai teman!`);
-        });
-
-        document.getElementById('panel-community')?.addEventListener('click', e => {
-          const inspectBtn = e.target.closest('[data-inspect-friend]');
-          if (inspectBtn) {
-            const fId = inspectBtn.getAttribute('data-inspect-friend');
-            const aId = inspectBtn.getAttribute('data-inspect-act');
-            const friend = appState.friends.find(f => f.userId === fId);
-            const act = friend?.activities?.find(a => a.id === aId) || friend?.activities?.[0];
-            if (friend && act) {
-              appState.inspectingFriendSession = {
-                ...act,
-                friendName: friend.full_name,
-                notes: `Aktivitas teman: ${friend.full_name} (${friend.userId})`
-              };
-              switchTab('telemetry');
-              showToast(`Membuka peta & telemetri ${friend.full_name}`);
-            }
-            return;
-          }
-
-          const likeBtn = e.target.closest('[data-toggle-like]');
-          if (likeBtn) {
-            const actId = likeBtn.getAttribute('data-toggle-like');
-            if (appState.likedActivityIds.includes(actId)) {
-              appState.likedActivityIds = appState.likedActivityIds.filter(id => id !== actId);
             } else {
-              appState.likedActivityIds.push(actId);
+              const created = {
+                id: 'ses-' + Date.now(),
+                title, sport, date, distanceKm, durationSec, avgHr, maxHr: avgHr + 15,
+                elevationGain, elevationLoss: elevationGain, avgCadence, avgPower, shoeId, notes,
+                _updatedAt: Date.now(),
+                points: buildSampleTrack(-7.8135, 110.9255, distanceKm, avgHr, elevationGain, avgCadence, avgPower)
+              };
+              appState.sessions.unshift(created);
+              appState.activeSessionId = created.id;
             }
+
+            appState.inspectingFriendSession = null;
             persistAndPushCloud();
-            renderCommunityTab();
-            return;
-          }
+            document.getElementById('activityModal').classList.add('hidden');
+            renderOverviewTab();
+            renderTelemetryTab();
+            showToast('Sesi aktivitas tersimpan!');
+          });
 
-          const shareBtn = e.target.closest('[data-share-friend-ig]');
-          if (shareBtn) {
-            const fId = shareBtn.getAttribute('data-share-friend-ig');
-            const aId = shareBtn.getAttribute('data-share-friend-act');
-            const friend = appState.friends.find(f => f.userId === fId);
-            const act = friend?.activities?.find(a => a.id === aId) || friend?.activities?.[0];
-            if (friend && act) openIgShareOverlay(act, friend.full_name);
-          }
-        });
-
-        // Telegram Bot Bridge
-        document.getElementById('tgEndpointPresetSelect')?.addEventListener('change', e => {
-          const inp = document.getElementById('tgCustomEndpointInput');
-          if (e.target.value !== 'custom') inp.value = e.target.value;
-          else inp.focus();
-        });
-        document.getElementById('tgSaveConfigBtn')?.addEventListener('click', () => {
-          appState.telegram = {
-            botToken: (document.getElementById('tgBotTokenInput')?.value || '').trim(),
-            chatId: (document.getElementById('tgChatIdInput')?.value || '').trim(),
-            customEndpoint: (document.getElementById('tgCustomEndpointInput')?.value || 'https://api.telegram.org').trim(),
-            autoSendOnImport: Boolean(document.getElementById('tgAutoImportCheck')?.checked),
-            weeklyReminderEnabled: Boolean(document.getElementById('tgWeeklyReminderCheck')?.checked)
-          };
-          persistAndPushCloud();
-          showToast('Konfigurasi Telegram Bot tersimpan.');
-        });
-        document.getElementById('tgDetectIdBtn')?.addEventListener('click', async () => {
-          const base = (document.getElementById('tgCustomEndpointInput')?.value || 'https://api.telegram.org').replace(/\/+$/, '');
-          const token = (document.getElementById('tgBotTokenInput')?.value || '').trim();
-          if (!token) {
-            showToast('Masukkan Bot Token terlebih dahulu.', 'error');
-            return;
-          }
-          try {
-            const resp = await fetch(`${base}/bot${encodeURIComponent(token)}/getUpdates`);
-            const data = await resp.json();
-            const last = (data.result || []).reverse().find(u => u.message?.chat?.id || u.channel_post?.chat?.id);
-            const id = last?.message?.chat?.id || last?.channel_post?.chat?.id;
-            if (!id) {
-              showToast('Kirim /start ke bot Anda di Telegram dulu lalu klik Deteksi ID.', 'info');
+          document.getElementById('gpxFileUploadInput')?.addEventListener('change', async e => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const xml = await f.text();
+            const parsed = parseGpxOrTcxContent(xml, f.name);
+            e.target.value = '';
+            if (!parsed) {
+              showToast('File GPX/TCX tidak valid atau kurang titik koordinat.', 'error');
               return;
             }
-            document.getElementById('tgChatIdInput').value = String(id);
-            showToast(`Chat ID terdeteksi: ${id}`);
-          } catch (err) {
-            showToast(`Gagal deteksi ID: ${err.message || err}`, 'error');
-          }
-        });
-        document.getElementById('tgTestConnBtn')?.addEventListener('click', () => {
-          sendTelegramMessage('✅ Tes koneksi STRIDE//PLAN PRO berhasil terhubung!');
-        });
-        document.getElementById('tgFillActiveSessionBtn')?.addEventListener('click', () => {
-          document.getElementById('tgMessageDraft').value = buildTelegramSessionReport();
-        });
-        document.getElementById('tgSendReminderNowBtn')?.addEventListener('click', () => {
-          const msg = buildTelegramWeeklyPlanMessage();
-          document.getElementById('tgMessageDraft').value = msg;
-          sendTelegramMessage(msg);
-        });
-        document.getElementById('tgSendManualBtn')?.addEventListener('click', () => {
-          sendTelegramMessage(document.getElementById('tgMessageDraft')?.value || buildTelegramSessionReport());
-        });
+            appState.sessions.unshift(parsed);
+            appState.activeSessionId = parsed.id;
+            appState.inspectingFriendSession = null;
+            persistAndPushCloud();
+            renderOverviewTab();
+            renderTelemetryTab();
+            showToast(`Berhasil mengimpor "${parsed.title}" (${parsed.distanceKm} km)!`);
+
+            if (appState.telegram.autoSendOnImport) {
+              sendTelegramMessage(buildTelegramSessionReport(parsed));
+            }
+          });
+
+          document.getElementById('heatmapMetricSelect')?.addEventListener('change', renderTelemetryMap);
+          document.getElementById('telemetryBasemapSelect')?.addEventListener('change', e => {
+            const clean = sanitizeBasemapKey(e.target.value);
+            e.target.value = clean;
+            appState.telemetryBasemap = clean;
+            persistAndPushCloud();
+            if (telemetryMap) applyKeylessBasemap(telemetryMap, clean, 'telemetry');
+          });
+          document.getElementById('locateMeBtn')?.addEventListener('click', () => {
+            if (!navigator.geolocation || !telemetryMap) return;
+            navigator.geolocation.getCurrentPosition(pos => {
+              telemetryMap.setView([pos.coords.latitude, pos.coords.longitude], 15);
+              showToast('Peta dipusatkan ke lokasi Anda.');
+            }, () => showToast('Izin lokasi tidak tersedia.', 'error'));
+          });
+          document.getElementById('telemetryChartModeSelect')?.addEventListener('change', () => {
+            renderTelemetryProfileChart(getCurrentTelemetrySession());
+          });
+
+          document.getElementById('shareActiveIgBtn')?.addEventListener('click', () => {
+            const cur = getCurrentTelemetrySession();
+            openIgShareOverlay(cur, cur?.friendName || appState.profile.full_name);
+          });
+          document.getElementById('closeIgShareModalBtn')?.addEventListener('click', () => {
+            document.getElementById('igShareModal').classList.add('hidden');
+          });
+          document.getElementById('downloadIgPngBtn')?.addEventListener('click', () => {
+            const canvas = document.getElementById('igOverlayCanvas');
+            if (!canvas) return;
+            const target = appState.activeShareTarget?.session || getCurrentTelemetrySession();
+            const slug = (target?.title || 'stride-run').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            const a = document.createElement('a');
+            a.download = `${slug}-overlay.png`;
+            a.href = canvas.toDataURL('image/png');
+            a.click();
+            showToast('Overlay PNG transparan berhasil diunduh!');
+          });
+          document.getElementById('copyIgCaptionBtn')?.addEventListener('click', () => {
+            const s = appState.activeShareTarget?.session || getCurrentTelemetrySession();
+            if (!s) return;
+            const caption = `${s.title} — ${Number(s.distanceKm || 0).toFixed(2)} km | Pace ${formatPace(s.distanceKm, s.durationSec)} | HR ${s.avgHr || '--'} bpm | Elev +${Math.round(s.elevationGain || 0)}m | Cad ${s.avgCadence || 168} spm | Power ${s.avgPower || 224}W #STRIDEPLANPRO`;
+            try {
+              if (navigator.clipboard?.writeText) navigator.clipboard.writeText(caption);
+              else {
+                const ta = document.createElement('textarea');
+                ta.value = caption;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+              }
+              showToast('Caption disalin ke clipboard!');
+            } catch (e) {}
+          });
+          document.getElementById('customIgLogoInput')?.addEventListener('change', e => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => {
+              const img = new Image();
+              img.onload = () => {
+                appState.customShareLogo = img;
+                const target = appState.activeShareTarget;
+                if (target) drawTransparentIgOverlay(target.session, target.runnerName);
+              };
+              img.src = ev.target.result;
+            };
+            r.readAsDataURL(f);
+          });
+        } catch (err) { console.warn('Telemetry bind error:', err); }
+
+        try {
+          document.getElementById('studioBasemapSelect')?.addEventListener('change', e => {
+            const clean = sanitizeBasemapKey(e.target.value);
+            e.target.value = clean;
+            appState.studioBasemap = clean;
+            persistAndPushCloud();
+            if (studioMap) applyKeylessBasemap(studioMap, clean, 'studio');
+          });
+          document.getElementById('studioSnapRoadCheck')?.addEventListener('change', updateStudioRoute);
+          document.getElementById('studioSearchBtn')?.addEventListener('click', async () => {
+            const q = (document.getElementById('studioSearchInput')?.value || '').trim();
+            if (!q || !studioMap) return;
+            try {
+              const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+              const arr = await resp.json();
+              if (arr && arr[0]) {
+                studioMap.setView([parseFloat(arr[0].lat), parseFloat(arr[0].lon)], 14);
+                showToast(`Lokasi ditemukan: ${arr[0].display_name.split(',')[0]}`);
+              }
+            } catch (e) {}
+          });
+          document.getElementById('studioLocateBtn')?.addEventListener('click', () => {
+            if (!navigator.geolocation || !studioMap) return;
+            navigator.geolocation.getCurrentPosition(pos => {
+              studioMap.setView([pos.coords.latitude, pos.coords.longitude], 15);
+            });
+          });
+          document.getElementById('studioCloseLoopBtn')?.addEventListener('click', async () => {
+            if (studioWaypoints.length >= 2) {
+              studioWaypoints.push([...studioWaypoints[0]]);
+              await updateStudioRoute();
+            }
+          });
+          document.getElementById('studioOutBackBtn')?.addEventListener('click', async () => {
+            if (studioWaypoints.length >= 2) {
+              const reversed = [...studioWaypoints].slice(0, -1).reverse();
+              studioWaypoints = [...studioWaypoints, ...reversed];
+              await updateStudioRoute();
+            }
+          });
+          document.getElementById('studioUndoBtn')?.addEventListener('click', async () => {
+            studioWaypoints.pop();
+            await updateStudioRoute();
+          });
+          document.getElementById('studioResetBtn')?.addEventListener('click', () => {
+            studioWaypoints = [];
+            studioSnappedPath = [];
+            drawStudioOverlay();
+          });
+          document.getElementById('studioDownloadGpxBtn')?.addEventListener('click', () => {
+            const line = studioSnappedPath.length >= 2 ? studioSnappedPath : studioWaypoints;
+            if (line.length < 2) {
+              showToast('Klik minimal 2 titik pada peta rute terlebih dahulu.', 'error');
+              return;
+            }
+            const name = (document.getElementById('studioRouteNameInput')?.value || 'STRIDE Route').replace(/[<>&]/g, '');
+            const baseTime = Date.now();
+            const trkpts = line.map((pt, idx) => {
+              const ele = (122 + Math.sin(idx * 0.25) * 16).toFixed(1);
+              const iso = new Date(baseTime + idx * 8000).toISOString();
+              return `      <trkpt lat="${pt[0].toFixed(6)}" lon="${pt[1].toFixed(6)}"><ele>${ele}</ele><time>${iso}</time><extensions><cad>170</cad><power>225</power></extensions></trkpt>`;
+            }).join('\n');
+
+            const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="STRIDE//PLAN PRO" xmlns="http://www.topografix.com/GPX/1/1">\n  <trk>\n    <name>${name}</name>\n    <trkseg>\n${trkpts}\n    </trkseg>\n  </trk>\n</gpx>`;
+            const blob = new Blob([xml], { type: 'application/gpx+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.gpx`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File GPX 1.1 berhasil diunduh!');
+          });
+          document.getElementById('studioSaveToHistoryBtn')?.addEventListener('click', () => {
+            const line = studioSnappedPath.length >= 2 ? studioSnappedPath : studioWaypoints;
+            if (line.length < 2) {
+              showToast('Klik minimal 2 titik pada peta rute terlebih dahulu.', 'error');
+              return;
+            }
+            let distKm = 0;
+            const pts = line.map((pt, idx) => {
+              if (idx > 0) distKm += haversineMeters(line[idx - 1][0], line[idx - 1][1], pt[0], pt[1]) / 1000;
+              return {
+                lat: pt[0],
+                lon: pt[1],
+                ele: Number((122 + Math.sin(idx * 0.25) * 16).toFixed(1)),
+                hr: 155,
+                cad: 170,
+                pow: 225,
+                distKm: Number(distKm.toFixed(4)),
+                sec: idx * 8
+              };
+            });
+            const d = Math.max(0.2, Number(distKm.toFixed(2)));
+            const name = (document.getElementById('studioRouteNameInput')?.value || 'Studio Route').trim();
+            const newSes = {
+              id: 'ses-studio-' + Date.now(),
+              title: name,
+              sport: 'RUN',
+              date: new Date().toISOString().slice(0, 10),
+              distanceKm: d,
+              durationSec: Math.round(d * 345),
+              avgHr: 155,
+              maxHr: 170,
+              elevationGain: Math.round(d * 14),
+              elevationLoss: Math.round(d * 14),
+              avgCadence: 170,
+              avgPower: 225,
+              shoeId: appState.shoes[0] ? appState.shoes[0].id : '',
+              notes: 'Dibuat via Strava GPX 1.1 Route Studio',
+              _updatedAt: Date.now(),
+              points: pts
+            };
+            appState.sessions.unshift(newSes);
+            appState.activeSessionId = newSes.id;
+            appState.inspectingFriendSession = null;
+            persistAndPushCloud();
+            switchTab('telemetry');
+            showToast('Rute Studio disimpan ke Riwayat Aktivitas!');
+          });
+        } catch (err) { console.warn('Studio bind error:', err); }
+
+        try {
+          document.getElementById('weeklyWorkoutCards')?.addEventListener('click', e => {
+            const btn = e.target.closest('[data-open-workout]');
+            if (btn) openWorkoutDetailModal(Number(btn.getAttribute('data-open-workout')));
+          });
+          document.getElementById('closeWorkoutDetailBtn')?.addEventListener('click', () => {
+            document.getElementById('workoutDetailModal').classList.add('hidden');
+          });
+          document.getElementById('toggleGeminiBoxBtn')?.addEventListener('click', () => {
+            document.getElementById('geminiApiBox').classList.toggle('hidden');
+            document.getElementById('geminiApiKeyInput').value = appState.geminiApiKey || '';
+          });
+          document.getElementById('saveGeminiKeyBtn')?.addEventListener('click', () => {
+            appState.geminiApiKey = (document.getElementById('geminiApiKeyInput')?.value || '').trim();
+            persistAndPushCloud();
+            document.getElementById('geminiApiBox').classList.add('hidden');
+            showToast('Gemini API Key tersimpan.');
+          });
+          document.getElementById('aiCoachForm')?.addEventListener('submit', async e => {
+            e.preventDefault();
+            const inp = document.getElementById('aiCoachInput');
+            const text = (inp.value || '').trim();
+            if (!text) return;
+            inp.value = '';
+            appendAiMessage('user', text);
+
+            if (appState.geminiApiKey && appState.geminiApiKey.length > 15) {
+              try {
+                const s = getCurrentTelemetrySession();
+                const prompt = `Kamu adalah pelatih lari & ahli nutrisi olahraga. Jawab dalam bahasa Indonesia secara manusiawi dan ringkas. Atlet: ${appState.profile.full_name}, berat ${appState.profile.weight_kg} kg, target ${appState.profile.race_goal}. Sesi aktif: ${s ? `${s.title} (${s.distanceKm} km, pace ${formatPace(s.distanceKm, s.durationSec)}, HR ${s.avgHr} bpm, cad ${s.avgCadence} spm, power ${s.avgPower}W, elev +${s.elevationGain}m)` : 'belum ada'}. Pertanyaan: ${text}`;
+                const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(appState.geminiApiKey)}`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+                const data = await resp.json();
+                const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (reply) {
+                  appendAiMessage('assistant', reply.trim());
+                  return;
+                }
+              } catch (err) {}
+            }
+            appendAiMessage('assistant', buildContextualCoachAnswer(text));
+          });
+        } catch (err) { console.warn('Coach bind error:', err); }
+
+        try {
+          document.getElementById('copyUserIdCommunityBtn')?.addEventListener('click', () => {
+            try { navigator.clipboard?.writeText(appState.profile.userId); } catch (e) {}
+            showToast(`User ID ${appState.profile.userId} disalin!`);
+          });
+          document.getElementById('searchAddFriendForm')?.addEventListener('submit', async e => {
+            e.preventDefault();
+            const raw = (document.getElementById('friendQueryInput')?.value || '').trim();
+            if (!raw) return;
+
+            const exists = appState.friends.some(f => f.userId.toUpperCase() === raw.toUpperCase() || (f.email && f.email.toLowerCase() === raw.toLowerCase()));
+            if (exists) {
+              showToast('Teman tersebut sudah terhubung.', 'info');
+              return;
+            }
+
+            let foundFriend = null;
+            if (supabaseClient && raw.includes('@')) {
+              try {
+                const { data } = await supabaseClient.from('athlete_profiles').select('*').eq('email', raw.toLowerCase()).maybeSingle();
+                if (data) {
+                  foundFriend = {
+                    id: 'fr-' + (data.user_id || Date.now()),
+                    userId: 'USR-' + String(data.user_id || '').slice(0, 8).toUpperCase(),
+                    full_name: data.full_name || raw.split('@')[0],
+                    email: data.email || raw,
+                    race_goal: data.race_goal || '10K Endurance',
+                    weeklyKm: 15.0,
+                    _updatedAt: Date.now(),
+                    activities: [
+                      {
+                        id: 'fact-' + Date.now(),
+                        title: 'Morning Aerobic Run',
+                        sport: 'RUN',
+                        date: new Date().toISOString().slice(0, 10),
+                        distanceKm: 6.5,
+                        durationSec: 2340,
+                        avgHr: 151,
+                        elevationGain: 64,
+                        avgCadence: 169,
+                        avgPower: 220,
+                        likes: 1,
+                        points: buildSampleTrack(-7.814, 110.926, 6.5, 151, 64, 169, 220)
+                      }
+                    ]
+                  };
+                }
+              } catch (err) {}
+            }
+
+            if (!foundFriend) {
+              const isEmail = raw.includes('@');
+              const name = isEmail ? raw.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : `Atlet ${raw.toUpperCase()}`;
+              const uid = isEmail ? `USR-${Math.floor(100 + Math.random() * 899)}` : raw.toUpperCase();
+              foundFriend = {
+                id: 'fr-' + Date.now(),
+                userId: uid,
+                full_name: name,
+                email: isEmail ? raw : `${uid.toLowerCase()}@stride.app`,
+                race_goal: '10K Sub-1:10',
+                weeklyKm: 16.8,
+                _updatedAt: Date.now(),
+                activities: [
+                  {
+                    id: 'fact-' + Date.now(),
+                    title: 'Steady Tempo Loop',
+                    sport: 'RUN',
+                    date: new Date().toISOString().slice(0, 10),
+                    distanceKm: 6.8,
+                    durationSec: 2410,
+                    avgHr: 154,
+                    elevationGain: 72,
+                    avgCadence: 170,
+                    avgPower: 226,
+                    likes: 2,
+                    points: buildSampleTrack(-7.814, 110.926, 6.8, 154, 72, 170, 226)
+                  }
+                ]
+              };
+            }
+
+            appState.friends.push(foundFriend);
+            document.getElementById('friendQueryInput').value = '';
+            persistAndPushCloud();
+            renderCommunityTab();
+            showToast(`${foundFriend.full_name} berhasil ditambahkan sebagai teman!`);
+          });
+
+          document.getElementById('panel-community')?.addEventListener('click', e => {
+            const inspectBtn = e.target.closest('[data-inspect-friend]');
+            if (inspectBtn) {
+              const fId = inspectBtn.getAttribute('data-inspect-friend');
+              const aId = inspectBtn.getAttribute('data-inspect-act');
+              const friend = appState.friends.find(f => f.userId === fId);
+              const act = friend?.activities?.find(a => a.id === aId) || friend?.activities?.[0];
+              if (friend && act) {
+                appState.inspectingFriendSession = {
+                  ...act,
+                  friendName: friend.full_name,
+                  notes: `Aktivitas teman: ${friend.full_name} (${friend.userId})`
+                };
+                switchTab('telemetry');
+                showToast(`Membuka peta & telemetri ${friend.full_name}`);
+              }
+              return;
+            }
+
+            const likeBtn = e.target.closest('[data-toggle-like]');
+            if (likeBtn) {
+              const actId = likeBtn.getAttribute('data-toggle-like');
+              if (appState.likedActivityIds.includes(actId)) {
+                appState.likedActivityIds = appState.likedActivityIds.filter(id => id !== actId);
+              } else {
+                appState.likedActivityIds.push(actId);
+              }
+              persistAndPushCloud();
+              renderCommunityTab();
+              return;
+            }
+
+            const shareBtn = e.target.closest('[data-share-friend-ig]');
+            if (shareBtn) {
+              const fId = shareBtn.getAttribute('data-share-friend-ig');
+              const aId = shareBtn.getAttribute('data-share-friend-act');
+              const friend = appState.friends.find(f => f.userId === fId);
+              const act = friend?.activities?.find(a => a.id === aId) || friend?.activities?.[0];
+              if (friend && act) openIgShareOverlay(act, friend.full_name);
+            }
+          });
+        } catch (err) { console.warn('Community bind error:', err); }
+
+        try {
+          document.getElementById('tgEndpointPresetSelect')?.addEventListener('change', e => {
+            const inp = document.getElementById('tgCustomEndpointInput');
+            if (e.target.value !== 'custom') inp.value = e.target.value;
+            else inp.focus();
+          });
+          document.getElementById('tgSaveConfigBtn')?.addEventListener('click', () => {
+            appState.telegram = {
+              botToken: (document.getElementById('tgBotTokenInput')?.value || '').trim(),
+              chatId: (document.getElementById('tgChatIdInput')?.value || '').trim(),
+              customEndpoint: (document.getElementById('tgCustomEndpointInput')?.value || 'https://api.telegram.org').trim(),
+              autoSendOnImport: Boolean(document.getElementById('tgAutoImportCheck')?.checked),
+              weeklyReminderEnabled: Boolean(document.getElementById('tgWeeklyReminderCheck')?.checked)
+            };
+            persistAndPushCloud();
+            showToast('Konfigurasi Telegram Bot tersimpan.');
+          });
+          document.getElementById('tgDetectIdBtn')?.addEventListener('click', async () => {
+            const base = (document.getElementById('tgCustomEndpointInput')?.value || 'https://api.telegram.org').replace(/\/+$/, '');
+            const token = (document.getElementById('tgBotTokenInput')?.value || '').trim();
+            if (!token) {
+              showToast('Masukkan Bot Token terlebih dahulu.', 'error');
+              return;
+            }
+            try {
+              const resp = await fetch(`${base}/bot${encodeURIComponent(token)}/getUpdates`);
+              const data = await resp.json();
+              const last = (data.result || []).reverse().find(u => u.message?.chat?.id || u.channel_post?.chat?.id);
+              const id = last?.message?.chat?.id || last?.channel_post?.chat?.id;
+              if (!id) {
+                showToast('Kirim /start ke bot Anda di Telegram dulu lalu klik Deteksi ID.', 'info');
+                return;
+              }
+              document.getElementById('tgChatIdInput').value = String(id);
+              showToast(`Chat ID terdeteksi: ${id}`);
+            } catch (err) {
+              showToast(`Gagal deteksi ID: ${err.message || err}`, 'error');
+            }
+          });
+          document.getElementById('tgTestConnBtn')?.addEventListener('click', () => {
+            sendTelegramMessage('✅ Tes koneksi STRIDE//PLAN PRO berhasil terhubung!');
+          });
+          document.getElementById('tgFillActiveSessionBtn')?.addEventListener('click', () => {
+            document.getElementById('tgMessageDraft').value = buildTelegramSessionReport();
+          });
+          document.getElementById('tgSendReminderNowBtn')?.addEventListener('click', () => {
+            const msg = buildTelegramWeeklyPlanMessage();
+            document.getElementById('tgMessageDraft').value = msg;
+            sendTelegramMessage(msg);
+          });
+          document.getElementById('tgSendManualBtn')?.addEventListener('click', () => {
+            sendTelegramMessage(document.getElementById('tgMessageDraft')?.value || buildTelegramSessionReport());
+          });
+        } catch (err) { console.warn('Telegram bind error:', err); }
       }
 
       // =====================================================================
-      // INITIALIZATION (RESILIENT TRY/CATCH + PULL BEFORE PUSH)
+      // INITIALIZATION: RENDER IMMEDIATELY + NON-DESTRUCTIVE SUPABASE SYNC
       // =====================================================================
-      window.addEventListener('DOMContentLoaded', async () => {
+      function bootApp() {
         try {
-          loadLocalState();
           bindAllEvents();
           refreshAllUI();
         } catch (err) {
-          console.error('Initialization error:', err);
+          console.error('Boot UI error:', err);
         }
 
-        try {
-          await pullAndMergeFromSupabase(false);
-          if (appState.telegram.weeklyReminderEnabled && appState.telegram.botToken && appState.telegram.chatId) {
-            const todayStamp = new Date().toISOString().slice(0, 10);
-            const lastReminder = localStorage.getItem('stride_tg_last_reminder');
-            if (lastReminder !== todayStamp) {
-              const sent = await sendTelegramMessage(buildTelegramWeeklyPlanMessage());
-              if (sent) localStorage.setItem('stride_tg_last_reminder', todayStamp);
-            }
+        if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.onAuthStateChange === 'function') {
+          try {
+            supabaseClient.auth.onAuthStateChange(async (event, session) => {
+              syncAuthStatusUI(session?.user || null);
+              if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+                await pullAndMergeFromSupabase(false);
+              } else if (event === 'SIGNED_OUT') {
+                appState.profile.authUid = null;
+                refreshAllUI();
+              }
+            });
+          } catch (err) {
+            console.warn('Auth listener warning:', err);
           }
-        } catch (err) {
-          console.warn('Startup cloud sync warning:', err);
         }
-      });
+
+        pullAndMergeFromSupabase(false).catch(err => {
+          console.warn('Initial cloud sync warning:', err);
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', bootApp);
+      } else {
+        bootApp();
+      }
     })();
   </script>
 </body>
