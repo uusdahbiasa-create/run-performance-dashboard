@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="id" class="dark">
 <head>
@@ -34,7 +33,7 @@
     }
   </script>
 
-  <!-- Leaflet Map CSS & JS (100% Free, Zero API Keys, Zero CartoDB Watermarks) -->
+  <!-- Leaflet Map CSS & JS (100% Free, Zero API Keys, Zero Watermarks) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
@@ -72,7 +71,6 @@
       font-family: 'Inter', sans-serif !important;
       z-index: 10 !important;
     }
-    /* Crisp Dark-Telemetry Filter for Free OpenStreetMap Tiles (Zero Watermark, Zero API Key) */
     .dark-osm-tiles {
       filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
     }
@@ -126,11 +124,11 @@
   <div id="toastContainer" class="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
   <!-- ===================================================================== -->
-  <!-- SUPABASE CLOUD AUTH OVERLAY (100% ZERO LOCALSTORAGE, AUTO-CONNECTED)  -->
+  <!-- SUPABASE CLOUD AUTH OVERLAY (100% ZERO LOCALSTORAGE, ACCOUNT ISOLATED)-->
   <!-- ===================================================================== -->
   <div id="authOverlay" class="fixed inset-0 z-[100] bg-[#040B0E]/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
     <div class="glass-panel rounded-3xl max-w-xl w-full p-6 sm:p-8 border border-emerald-500/35 shadow-2xl shadow-emerald-500/10 space-y-5 my-auto">
-      <!-- Brand Header & Zero LocalStorage Audit Pill -->
+      <!-- Brand Header & Zero LocalStorage Purge Controls -->
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div class="flex items-center gap-3">
           <div class="w-12 h-12 rounded-2xl bg-[#071915] border border-emerald-400/40 flex items-center justify-center shrink-0">
@@ -146,11 +144,16 @@
           </div>
           <div>
             <div class="text-lg font-black tracking-tight text-white">STRIDE<span class="text-[#18D27C]">//PLAN PRO</span></div>
-            <div class="text-[11px] font-mono text-emerald-300">100% SUPABASE CLOUD DATABASE</div>
+            <div class="text-[11px] font-mono text-emerald-300">MULTI-DEVICE SUPABASE SYNC</div>
           </div>
         </div>
-        <div id="authZeroLsBadge" class="px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-mono text-emerald-300 font-bold">
-          0 Bytes LocalStorage • Cloud Only
+        <div class="flex items-center gap-2">
+          <span class="js-ls-badge px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-mono text-emerald-300 font-bold">
+            0 Bytes LocalStorage
+          </span>
+          <button type="button" data-action="purge-localstorage" class="px-2.5 py-1 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-[10px] font-mono text-rose-200 font-bold transition">
+            Hapus Local Storage
+          </button>
         </div>
       </div>
 
@@ -168,7 +171,7 @@
         <form id="supabaseAuthForm" class="space-y-3">
           <div id="registerNameWrap" class="hidden">
             <label class="text-[11px] font-mono text-slate-400 block mb-1">Nama Atlet</label>
-            <input id="authAthleteNameInput" type="text" value="Ardian Pratama" placeholder="Nama lengkap Anda" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-400" />
+            <input id="authAthleteNameInput" type="text" placeholder="Nama lengkap Anda" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-400" />
           </div>
           <div>
             <label class="text-[11px] font-mono text-slate-400 block mb-1">Email Akun Supabase</label>
@@ -187,7 +190,7 @@
           </button>
         </form>
 
-        <div id="authFeedbackMsg" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-200 font-medium"></div>
+        <div id="authFeedbackMsg" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-200 font-medium leading-relaxed"></div>
       </div>
 
       <!-- Collapsible Project Config & SQL Setup -->
@@ -201,7 +204,7 @@
             <input id="authCfgUrl" type="text" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-white/10 text-[11px] font-mono text-slate-200" />
           </div>
           <div>
-            <label class="text-[10px] font-mono text-slate-400 block mb-1">SUPABASE_ANON_KEY</label>
+            <label class="text-[10px] font-mono text-slate-400 block mb-1">SUPABASE_ANON_KEY / PUBLISHABLE_KEY</label>
             <input id="authCfgKey" type="text" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-white/10 text-[11px] font-mono text-slate-200" />
           </div>
           <div class="flex flex-wrap gap-2">
@@ -214,12 +217,15 @@
           </div>
           <pre class="text-[10px] font-mono text-slate-400 bg-slate-950 p-2.5 rounded-lg overflow-x-auto custom-scroll">create table if not exists public.user_stride_data (
   user_id uuid primary key references auth.users(id) on delete cascade,
+  email text,
   payload jsonb not null,
   updated_at timestamptz default now()
 );
 alter table public.user_stride_data enable row level security;
-create policy "Owner manage own stride data" on public.user_stride_data
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);</pre>
+create policy "Owner select own stride data" on public.user_stride_data for select using (auth.uid() = user_id);
+create policy "Owner insert own stride data" on public.user_stride_data for insert with check (auth.uid() = user_id);
+create policy "Owner update own stride data" on public.user_stride_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Owner delete own stride data" on public.user_stride_data for delete using (auth.uid() = user_id);</pre>
         </div>
       </details>
     </div>
@@ -230,7 +236,7 @@ create policy "Owner manage own stride data" on public.user_stride_data
   <!-- ===================================================================== -->
   <header class="sticky top-0 z-40 glass-panel border-b border-white/10">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Official Green & White Logo (Lightning S + Runner R) -->
+      <!-- Official Green & White Logo -->
       <div class="flex items-center gap-3">
         <div class="relative w-12 h-12 rounded-2xl bg-[#071915] border border-emerald-400/35 flex items-center justify-center shadow-lg shadow-emerald-500/15 shrink-0">
           <svg viewBox="0 0 64 64" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="STRIDE PLAN PRO Official Logo">
@@ -261,20 +267,23 @@ create policy "Owner manage own stride data" on public.user_stride_data
           <input id="gpxFileInput" type="file" accept=".gpx,.tcx,.xml" class="hidden" />
         </label>
 
-        <button type="button" id="btnExportJson" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">
+        <button type="button" data-action="sync-now" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition">
+          Sync Sekarang
+        </button>
+
+        <button type="button" data-action="purge-localstorage" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-bold text-rose-200 transition">
+          Hapus Local Storage (<span class="js-ls-bytes">0B</span>)
+        </button>
+
+        <button type="button" id="btnExportJson" class="hidden xl:inline-block px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">
           Export JSON
         </button>
-        <label class="cursor-pointer px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">
-          <span>Import JSON</span>
-          <input id="jsonFileInput" type="file" accept=".json" class="hidden" />
-        </label>
 
         <!-- Cloud Status & Athlete Profile Button -->
         <button type="button" data-tab="cloudsync" class="tab-trigger-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/95 hover:bg-slate-800 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">
-          <img id="headerAvatarImg" src="https://placehold.co/64x64/10B981/FFFFFF?text=AR" onerror="this.src='https://placehold.co/64x64/10B981/FFFFFF?text=AR'" alt="Atlet" class="w-6 h-6 rounded-full object-cover border border-emerald-400" />
-          <span id="headerAthleteName">Ardian Pratama</span>
+          <img id="headerAvatarImg" src="https://placehold.co/64x64/10B981/FFFFFF?text=AT" onerror="this.src='https://placehold.co/64x64/10B981/FFFFFF?text=AT'" alt="Atlet" class="w-6 h-6 rounded-full object-cover border border-emerald-400" />
+          <span id="headerAthleteName">Atlet Cloud</span>
           <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="cloudStatusLabel" class="hidden md:inline text-[10px] font-mono text-emerald-400 font-bold">Supabase Cloud</span>
         </button>
       </div>
     </div>
@@ -340,18 +349,18 @@ create policy "Owner manage own stride data" on public.user_stride_data
         <div class="glass-panel rounded-2xl p-5 border-l-4 border-l-[#18D27C]">
           <div class="text-xs font-mono uppercase tracking-wider text-slate-400">Jarak Mingguan</div>
           <div class="mt-2 flex items-baseline gap-2">
-            <span id="kpiWeeklyDist" class="text-3xl font-black font-mono text-white">42.8</span>
+            <span id="kpiWeeklyDist" class="text-3xl font-black font-mono text-white">0.0</span>
             <span class="text-sm font-bold text-emerald-400">km</span>
           </div>
-          <div id="kpiWeeklySessions" class="mt-1.5 text-xs text-slate-400">4 sesi lari tercatat</div>
+          <div id="kpiWeeklySessions" class="mt-1.5 text-xs text-slate-400">0 sesi lari tercatat</div>
         </div>
 
         <div class="glass-panel rounded-2xl p-5 border-l-4 border-l-sky-400">
           <div class="text-xs font-mono uppercase tracking-wider text-slate-400">Durasi &amp; Elevasi Gain</div>
           <div class="mt-2 flex items-baseline gap-2">
-            <span id="kpiWeeklyTime" class="text-3xl font-black font-mono text-white">3j 26m</span>
+            <span id="kpiWeeklyTime" class="text-3xl font-black font-mono text-white">0j 0m</span>
           </div>
-          <div id="kpiWeeklyElev" class="mt-1.5 text-xs text-sky-300 font-mono">+412 m elevation gain</div>
+          <div id="kpiWeeklyElev" class="mt-1.5 text-xs text-sky-300 font-mono">+0 m elevation gain</div>
         </div>
 
         <div class="glass-panel rounded-2xl p-5 border-l-4 border-l-amber-400">
@@ -425,7 +434,7 @@ create policy "Owner manage own stride data" on public.user_stride_data
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-bold text-white">Rotasi Sepatu Lari &amp; Pemantau Jarak</h2>
-              <p class="text-xs text-slate-400">Tersimpan langsung ke Supabase Cloud milik Anda</p>
+              <p class="text-xs text-slate-400">Tersimpan langsung ke akun Supabase milik Anda</p>
             </div>
             <form id="shoeForm" class="flex flex-wrap items-center gap-2">
               <input id="shoeNameInput" type="text" placeholder="Brand & Model (mis. Vaporfly 3)" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-400" required />
@@ -452,8 +461,8 @@ create policy "Owner manage own stride data" on public.user_stride_data
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div>
             <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">TELEMETRI GPS &amp; PETA OPENSTREETMAP (0 API KEY • 0 WATERMARK)</span>
-            <h2 id="activeActivityTitle" class="text-xl sm:text-2xl font-black text-white mt-0.5">Tempo Run — Puncak &amp; Lembah Wonogiri</h2>
-            <p id="activeActivityMeta" class="text-xs font-mono text-slate-400 mt-0.5">13 Des 2026 • RUN • Sepatu: ASICS Superblast 2</p>
+            <h2 id="activeActivityTitle" class="text-xl sm:text-2xl font-black text-white mt-0.5">Sesi Lari</h2>
+            <p id="activeActivityMeta" class="text-xs font-mono text-slate-400 mt-0.5">-</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -465,7 +474,6 @@ create policy "Owner manage own stride data" on public.user_stride_data
               + Muat Sampel GPX
             </button>
 
-            <!-- Heatmap Metric Selector -->
             <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-white/10">
               <button type="button" data-heat="pace" class="heat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950">Pace</button>
               <button type="button" data-heat="hr" class="heat-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10">HR</button>
@@ -474,7 +482,6 @@ create policy "Owner manage own stride data" on public.user_stride_data
               <button type="button" data-heat="power" class="heat-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10">Power</button>
             </div>
 
-            <!-- Share 16:9 Instagram Button -->
             <button type="button" id="btnShareTelemetry16x9" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
               <span>Share 16:9 ke Instagram</span>
@@ -486,38 +493,38 @@ create policy "Owner manage own stride data" on public.user_stride_data
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div class="bg-[#08151A] rounded-xl p-3.5 border border-white/10 border-l-4 border-l-[#18D27C]">
             <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">JARAK (DISTANCE)</div>
-            <div id="telDist" class="text-xl font-black font-mono text-white mt-1">8.42 km</div>
-            <div id="telLoss" class="text-[11px] font-mono text-emerald-400 mt-0.5">Loss: -112 m</div>
+            <div id="telDist" class="text-xl font-black font-mono text-white mt-1">0.00 km</div>
+            <div id="telLoss" class="text-[11px] font-mono text-emerald-400 mt-0.5">Loss: -0 m</div>
           </div>
 
           <div class="bg-[#08151A] rounded-xl p-3.5 border border-white/10 border-l-4 border-l-[#18D27C]">
             <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">AVG PACE</div>
-            <div id="telPace" class="text-xl font-black font-mono text-white mt-1">4:38 /km</div>
-            <div id="telDuration" class="text-[11px] font-mono text-slate-400 mt-0.5">Durasi: 39:01</div>
+            <div id="telPace" class="text-xl font-black font-mono text-white mt-1">0:00 /km</div>
+            <div id="telDuration" class="text-[11px] font-mono text-slate-400 mt-0.5">Durasi: 0:00</div>
           </div>
 
           <div class="bg-[#08151A] rounded-xl p-3.5 border border-white/10 border-l-4 border-l-[#F43F5E]">
             <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">HEART RATE</div>
-            <div id="telHr" class="text-xl font-black font-mono text-rose-400 mt-1">162 bpm</div>
-            <div id="telHrMax" class="text-[11px] font-mono text-slate-400 mt-0.5">Max: 178 bpm</div>
+            <div id="telHr" class="text-xl font-black font-mono text-rose-400 mt-1">0 bpm</div>
+            <div id="telHrMax" class="text-[11px] font-mono text-slate-400 mt-0.5">Max: 0 bpm</div>
           </div>
 
           <div class="bg-[#08151A] rounded-xl p-3.5 border border-white/10 border-l-4 border-l-[#F59E0B]">
             <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">CADENCE</div>
-            <div id="telCadence" class="text-xl font-black font-mono text-amber-300 mt-1">176 spm</div>
+            <div id="telCadence" class="text-xl font-black font-mono text-amber-300 mt-1">0 spm</div>
             <div id="telStride" class="text-[11px] font-mono text-slate-400 mt-0.5">Stride: 1.22 m</div>
           </div>
 
           <div class="bg-[#08151A] rounded-xl p-3.5 border border-white/10 border-l-4 border-l-[#A855F7]">
             <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">RUNNING POWER</div>
-            <div id="telPower" class="text-xl font-black font-mono text-purple-300 mt-1">284 W</div>
+            <div id="telPower" class="text-xl font-black font-mono text-purple-300 mt-1">0 W</div>
             <div id="telWeight" class="text-[11px] font-mono text-slate-400 mt-0.5">Atlet: 69 kg</div>
           </div>
 
           <div class="bg-[#08151A] rounded-xl p-3.5 border border-white/10 border-l-4 border-l-[#3B82F6]">
             <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">ELEVASI (GAIN)</div>
-            <div id="telElevGain" class="text-xl font-black font-mono text-sky-300 mt-1">+118 m</div>
-            <div id="telElevRange" class="text-[11px] font-mono text-slate-400 mt-0.5">142m – 260m</div>
+            <div id="telElevGain" class="text-xl font-black font-mono text-sky-300 mt-1">+0 m</div>
+            <div id="telElevRange" class="text-[11px] font-mono text-slate-400 mt-0.5">0m – 0m</div>
           </div>
         </div>
 
@@ -533,11 +540,10 @@ create policy "Owner manage own stride data" on public.user_stride_data
                 <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span><span>Tinggi</span>
               </div>
             </div>
-            <!-- Elevation Chart -->
             <div class="bg-[#08151A] rounded-2xl p-4 border border-white/10">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Profil Elevasi Rute (m)</span>
-                <span id="elevChartSummary" class="text-xs font-mono text-slate-400">+118 m / -112 m</span>
+                <span id="elevChartSummary" class="text-xs font-mono text-slate-400">+0 m / -0 m</span>
               </div>
               <div class="h-32">
                 <canvas id="elevationProfileChart"></canvas>
@@ -545,7 +551,6 @@ create policy "Owner manage own stride data" on public.user_stride_data
             </div>
           </div>
 
-          <!-- Kilometer Splits Table -->
           <div class="lg:col-span-4 bg-[#08151A] rounded-2xl p-4 border border-white/10 flex flex-col">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-sm font-bold text-white">Splits Per Kilometer</h3>
@@ -574,7 +579,7 @@ create policy "Owner manage own stride data" on public.user_stride_data
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="text-lg font-bold text-white">Riwayat Aktivitas &amp; Manajemen Sesi</h3>
-            <p class="text-xs text-slate-400">Klik sesi untuk memuat peta telemetri, bagikan 16:9, atau hapus</p>
+            <p class="text-xs text-slate-400">Tersimpan per akun pengguna di Supabase Cloud</p>
           </div>
           <button type="button" id="btnAddManualActivity" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition">
             + Tambah Aktivitas Manual
@@ -625,7 +630,7 @@ create policy "Owner manage own stride data" on public.user_stride_data
               <h3 class="text-sm font-bold text-white">Pengaturan Rute GPX</h3>
               <div>
                 <label class="text-[11px] font-mono text-slate-400 block mb-1">Nama Rute GPX</label>
-                <input id="studioRouteName" type="text" value="Wonogiri Morning Tempo Route" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white" />
+                <input id="studioRouteName" type="text" value="Morning Tempo Route" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white" />
               </div>
               <div>
                 <label class="text-[11px] font-mono text-slate-400 block mb-1">Target Pace Simulasi (detik/km)</label>
@@ -657,7 +662,7 @@ create policy "Owner manage own stride data" on public.user_stride_data
           <div class="flex items-center justify-between">
             <div>
               <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">AI ENDURANCE &amp; FUELING COACH</span>
-              <h2 class="text-lg font-bold text-white">Analisis Adaptif &amp; Nutrisi (69 kg)</h2>
+              <h2 class="text-lg font-bold text-white">Analisis Adaptif &amp; Nutrisi</h2>
             </div>
             <button type="button" id="btnRegenerateAiAdvice" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
               Analisis Ulang
@@ -694,7 +699,7 @@ create policy "Owner manage own stride data" on public.user_stride_data
               </div>
             </div>
             <div id="fuelOutputBox" class="text-xs font-mono text-emerald-300 bg-slate-950/70 p-2.5 rounded-lg border border-white/5">
-              Target: 65g karbo/jam • 650 ml elektrolit/jam
+              Target: 60g karbo/jam • 650 ml elektrolit/jam
             </div>
           </div>
         </div>
@@ -816,7 +821,7 @@ create policy "Owner manage own stride data" on public.user_stride_data
           <div>
             <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">STRIDE CLUB &amp; SOCIAL TELEMETRY</span>
             <h2 class="text-xl font-bold text-white">Komunitas Pelari, Tantangan &amp; Feed Teman</h2>
-            <p class="text-xs text-slate-400">ID Atlet Anda: <span id="athleteUserIdBadge" class="font-mono text-emerald-300 font-bold">USR-WNG-8842</span> • Klik "Muat ke Peta Telemetri" untuk melihat rute teman</p>
+            <p class="text-xs text-slate-400">ID Atlet Anda: <span id="athleteUserIdBadge" class="font-mono text-emerald-300 font-bold">USR-CLOUD</span> • Klik "Muat ke Peta Telemetri" untuk melihat rute teman</p>
           </div>
 
           <form id="addFriendForm" class="flex items-center gap-2">
@@ -828,8 +833,8 @@ create policy "Owner manage own stride data" on public.user_stride_data
         <div class="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 to-teal-500/10 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="text-xs font-mono text-emerald-400 font-bold">GROUP CHALLENGE BULAN INI</div>
-            <div class="text-sm font-bold text-white">Wonogiri December 120K Endurance Club</div>
-            <div class="text-xs text-slate-300">Progres Anda: 78.4 / 120 km (Peringkat #2 Klub)</div>
+            <div class="text-sm font-bold text-white">December 120K Endurance Club</div>
+            <div class="text-xs text-slate-300">Progres Klub Tersinkron dengan Akun Supabase Anda</div>
           </div>
           <button type="button" id="btnJoinChallenge" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">
             Sinkronkan Progres Klub
@@ -888,18 +893,18 @@ create policy "Owner manage own stride data" on public.user_stride_data
     </section>
 
     <!-- =================================================================== -->
-    <!-- TAB 7: PROFIL & SUPABASE CLOUD SYNC + ZERO-LOCALSTORAGE AUDIT       -->
+    <!-- TAB 7: PROFIL & SUPABASE CLOUD SYNC + HAPUS LOCAL STORAGE           -->
     <!-- =================================================================== -->
     <section id="sec-cloudsync" class="app-section hidden space-y-6">
       <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div>
-            <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">ACCOUNT &amp; CROSS-DEVICE CLOUD SYNC</span>
+            <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">ACCOUNT ISOLATION &amp; CROSS-DEVICE CLOUD SYNC</span>
             <h2 class="text-xl font-bold text-white">Profil Atlet &amp; Sinkronisasi Supabase Multi-Perangkat</h2>
-            <p class="text-xs text-slate-400">Seluruh data disimpan eksklusif di Supabase Cloud Database tanpa menyentuh `localStorage` perangkat</p>
+            <p class="text-xs text-slate-400">Data terkunci ke `user_id` akun yang sedang login dan langsung tersinkron saat membuka dari HP, tablet, atau PC lain</p>
           </div>
-          <span id="sbTabStatusBadge" class="text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-            Terhubung ke Supabase Cloud
+          <span class="js-ls-badge text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            0 Bytes LocalStorage
           </span>
         </div>
 
@@ -908,7 +913,7 @@ create policy "Owner manage own stride data" on public.user_stride_data
           <div class="bg-[#08151A] p-5 rounded-2xl border border-white/10 space-y-4">
             <h3 class="text-sm font-bold text-white">1. Profil Biometrik Atlet</h3>
             <div class="flex items-center gap-4">
-              <img id="tabAvatarPreview" src="https://placehold.co/96x96/10B981/FFFFFF?text=AR" onerror="this.src='https://placehold.co/96x96/10B981/FFFFFF?text=AR'" alt="Avatar" class="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-400 shrink-0" />
+              <img id="tabAvatarPreview" src="https://placehold.co/96x96/10B981/FFFFFF?text=AT" onerror="this.src='https://placehold.co/96x96/10B981/FFFFFF?text=AT'" alt="Avatar" class="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-400 shrink-0" />
               <div class="space-y-1.5">
                 <label class="cursor-pointer inline-block px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">
                   <span>Upload Foto Profil</span>
@@ -921,7 +926,7 @@ create policy "Owner manage own stride data" on public.user_stride_data
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="text-xs text-slate-400 block mb-1">Nama Atlet</label>
-                <input id="tabProfileNameInput" type="text" value="Ardian Pratama" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white" />
+                <input id="tabProfileNameInput" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white" />
               </div>
               <div>
                 <label class="text-xs text-slate-400 block mb-1">Berat Badan (kg)</label>
@@ -938,24 +943,25 @@ create policy "Owner manage own stride data" on public.user_stride_data
             </button>
           </div>
 
-          <!-- Live Zero-LocalStorage Audit & Cloud Sync Control Card -->
+          <!-- Cloud Sync Control & LocalStorage Purge Card -->
           <div class="bg-[#08151A] p-5 rounded-2xl border border-emerald-500/25 space-y-4">
-            <h3 class="text-sm font-bold text-white">2. Status Cloud &amp; Audit Zero-LocalStorage</h3>
+            <h3 class="text-sm font-bold text-white">2. Status Akun Cloud &amp; Pembersih Local Storage</h3>
             <div class="p-3.5 rounded-xl bg-slate-950/90 border border-emerald-500/25 space-y-1.5 font-mono text-xs">
               <div id="tabSbLoggedEmail" class="text-emerald-300 font-bold">Akun: Belum Login</div>
+              <div id="tabSbUserUuid" class="text-slate-400 text-[10px] break-all">User UUID: -</div>
               <div id="tabLastSyncTime" class="text-slate-400 text-[11px]">Sinkronisasi terakhir: Menunggu sesi</div>
-              <div id="zeroLsAuditText" class="text-emerald-400 text-[11px]">Audit Storage: 0 Keys LocalStorage • 0 Bytes</div>
+              <div id="zeroLsAuditText" class="text-emerald-400 text-[11px]">Audit Storage: 0 Keys LocalStorage (0 Bytes)</div>
             </div>
 
             <div class="grid grid-cols-3 gap-2">
-              <button type="button" id="btnTabForceSync" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">
+              <button type="button" data-action="sync-now" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">
                 Sync Sekarang
               </button>
-              <button type="button" id="btnAuditStorage" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs">
-                Audit Storage
+              <button type="button" data-action="purge-localstorage" class="py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/35 text-rose-200 font-bold text-xs">
+                Hapus Local Storage
               </button>
-              <button type="button" id="btnTabSignOut" class="py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold text-xs">
-                Logout
+              <button type="button" id="btnTabSignOut" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs">
+                Logout Akun
               </button>
             </div>
 
@@ -973,19 +979,22 @@ create policy "Owner manage own stride data" on public.user_stride_data
         <!-- SQL Setup Script -->
         <div class="p-4 rounded-2xl bg-[#08151A] border border-white/10 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-mono text-slate-300 font-bold">3. SQL Setup Tabel Supabase (Jalankan 1× di SQL Editor Supabase)</span>
+            <span class="text-xs font-mono text-slate-300 font-bold">3. SQL Setup Tabel Supabase (Jalankan 1× di SQL Editor Proyek umjxnidrpmzkrqcnohaf)</span>
             <button type="button" data-action="copy-sql" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
               Salin SQL Setup Script
             </button>
           </div>
           <pre id="supabaseSqlSnippet" class="text-xs font-mono text-slate-400 bg-slate-950 p-3 rounded-xl overflow-x-auto custom-scroll select-all">create table if not exists public.user_stride_data (
   user_id uuid primary key references auth.users(id) on delete cascade,
+  email text,
   payload jsonb not null,
   updated_at timestamptz default now()
 );
 alter table public.user_stride_data enable row level security;
-create policy "Owner can manage own stride data" on public.user_stride_data
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);</pre>
+create policy "Owner select own stride data" on public.user_stride_data for select using (auth.uid() = user_id);
+create policy "Owner insert own stride data" on public.user_stride_data for insert with check (auth.uid() = user_id);
+create policy "Owner update own stride data" on public.user_stride_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Owner delete own stride data" on public.user_stride_data for delete using (auth.uid() = user_id);</pre>
         </div>
       </div>
     </section>
@@ -1045,23 +1054,22 @@ create policy "Owner can manage own stride data" on public.user_stride_data
   </div>
 
   <!-- ===================================================================== -->
-  <!-- APPLICATION SCRIPT (ZERO LOCALSTORAGE, 100% SUPABASE, WATERMARK-FREE) -->
+  <!-- APPLICATION SCRIPT (ZERO LOCALSTORAGE, ISOLATED ACCOUNT CLOUD SYNC)   -->
   <!-- ===================================================================== -->
   <script>
     (function () {
       'use strict';
 
       // =======================================================================
-      // 1. DEFAULT SUPABASE CLOUD CREDENTIALS & PURE IN-MEMORY AUTH ADAPTER
+      // 1. NEW DEFAULT SUPABASE CREDENTIALS & PURE RAM-ONLY STORAGE ADAPTER
       // =======================================================================
-      const DEFAULT_SUPABASE_URL = 'https://qajwvhxckxpxyujhntae.supabase.co';
-      const DEFAULT_SUPABASE_ANON_KEY =
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFhand2aHhja3hweHl1amhudGFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMwMjMyNDgsImV4cCI6MjA4ODU5OTI0OH0.415w37J27vV-yL8z3g7K6hP9qR2tX5nB8mC1vW4eZ0A';
+      const DEFAULT_SUPABASE_URL = 'https://umjxnidrpmzkrqcnohaf.supabase.co';
+      const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_dGnF8S4R8eAVeMZrL00-6g_Y0vQxGSx';
 
       let activeSupabaseUrl = DEFAULT_SUPABASE_URL;
       let activeSupabaseKey = DEFAULT_SUPABASE_ANON_KEY;
 
-      // Pure RAM-only storage adapter so Supabase Auth NEVER touches localStorage
+      // Pure RAM-only auth storage adapter so Supabase NEVER writes sb-* tokens to localStorage
       const ramAuthMemory = new Map();
       const pureMemoryStorageAdapter = {
         getItem: (key) => (ramAuthMemory.has(key) ? ramAuthMemory.get(key) : null),
@@ -1072,6 +1080,23 @@ create policy "Owner can manage own stride data" on public.user_stride_data
           ramAuthMemory.delete(key);
         }
       };
+
+      function purgeAllBrowserLocalStorage(silent) {
+        try {
+          window.localStorage.clear();
+        } catch (e) {
+          // Ignore sandboxed storage restrictions
+        }
+        try {
+          window.sessionStorage.clear();
+        } catch (e) {
+          // Ignore sandboxed storage restrictions
+        }
+        const audit = runZeroLocalStorageAudit();
+        if (!silent) {
+          showToast(`Local Storage & Session Storage berhasil dihapus! (${audit})`);
+        }
+      }
 
       function runZeroLocalStorageAudit() {
         let lsCount = 0;
@@ -1087,16 +1112,23 @@ create policy "Owner can manage own stride data" on public.user_stride_data
           lsCount = 0;
           lsBytes = 0;
         }
-        const summary = `Audit Storage: ${lsCount} Keys LocalStorage (${lsBytes} Bytes) • 100% Cloud DB`;
-        const badge1 = document.getElementById('authZeroLsBadge');
-        const badge2 = document.getElementById('zeroLsAuditText');
-        if (badge1) badge1.textContent = `${lsBytes} Bytes LocalStorage • Cloud Only`;
-        if (badge2) badge2.textContent = summary;
+        const summary = `Audit Storage: ${lsCount} Keys LocalStorage (${lsBytes} Bytes)`;
+        document.querySelectorAll('.js-ls-badge').forEach((el) => {
+          el.textContent = `${lsBytes} Bytes LocalStorage`;
+        });
+        document.querySelectorAll('.js-ls-bytes').forEach((el) => {
+          el.textContent = `${lsBytes}B`;
+        });
+        const auditLine = document.getElementById('zeroLsAuditText');
+        if (auditLine) auditLine.textContent = `${summary} • 100% Cloud DB`;
         return summary;
       }
 
+      // Immediately purge any stale localStorage from previous sessions/projects on page load
+      purgeAllBrowserLocalStorage(true);
+
       // =======================================================================
-      // 2. GEOMETRY & IN-MEMORY STATE (100% SYNCED WITH SUPABASE)
+      // 2. GEOMETRY & ISOLATED PER-USER INITIAL STATE FACTORY
       // =======================================================================
       function haversineKm(lat1, lon1, lat2, lon2) {
         const R = 6371;
@@ -1137,25 +1169,30 @@ create policy "Owner can manage own stride data" on public.user_stride_data
         return pts;
       }
 
-      function createInitialState(athleteName) {
+      function createFreshAccountState(userEmail, customName, userUuid) {
+        const cleanName = customName || (userEmail ? userEmail.split('@')[0] : 'Atlet Cloud');
+        const initials = cleanName.slice(0, 2).toUpperCase() || 'AT';
+        const shortId = userUuid ? 'USR-' + userUuid.slice(0, 6).toUpperCase() : 'USR-CLOUD';
+
         return {
+          ownerEmail: userEmail || '',
           athlete: {
-            name: athleteName || 'Ardian Pratama',
-            userId: 'USR-WNG-8842',
+            name: cleanName,
+            userId: shortId,
             weightKg: 69,
             target10k: '1:14:30',
-            avatar: 'https://placehold.co/96x96/10B981/FFFFFF?text=AR'
+            avatar: `https://placehold.co/96x96/10B981/FFFFFF?text=${encodeURIComponent(initials)}`
           },
           weekOffset: 0,
-          activeActivityId: 'act-1',
+          activeActivityId: 'act-init-1',
           heatmapMetric: 'pace',
           activities: [
             {
-              id: 'act-1',
-              title: 'Tempo Run — Puncak & Lembah Wonogiri',
+              id: 'act-init-1',
+              title: `Sesi Perdana — ${cleanName}`,
               sport: 'RUN',
-              date: '13 Des 2026',
-              isoDate: '2026-12-13',
+              date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
+              isoDate: new Date().toISOString().slice(0, 10),
               distanceKm: 8.42,
               durationSec: 2341,
               avgPaceSec: 278,
@@ -1167,66 +1204,11 @@ create policy "Owner can manage own stride data" on public.user_stride_data
               elevLoss: 112,
               shoe: 'ASICS Superblast 2',
               track: generateDefaultTrack(-7.8145, 110.9255, 72)
-            },
-            {
-              id: 'act-2',
-              title: 'Long Aerobic Progression — Waduk Gajah Mungkur',
-              sport: 'RUN',
-              date: '11 Des 2026',
-              isoDate: '2026-12-11',
-              distanceKm: 16.20,
-              durationSec: 4860,
-              avgPaceSec: 300,
-              avgHr: 149,
-              maxHr: 166,
-              cadence: 172,
-              power: 256,
-              elevGain: 164,
-              elevLoss: 160,
-              shoe: 'Nike Invincible 3',
-              track: generateDefaultTrack(-7.8390, 110.9080, 80)
-            },
-            {
-              id: 'act-3',
-              title: 'VO2max Track Intervals 6×1000m',
-              sport: 'RUN',
-              date: '09 Des 2026',
-              isoDate: '2026-12-09',
-              distanceKm: 10.50,
-              durationSec: 2675,
-              avgPaceSec: 255,
-              avgHr: 171,
-              maxHr: 186,
-              cadence: 182,
-              power: 312,
-              elevGain: 48,
-              elevLoss: 47,
-              shoe: 'Nike Vaporfly Next% 3',
-              track: generateDefaultTrack(-7.8120, 110.9290, 60)
-            },
-            {
-              id: 'act-4',
-              title: 'Easy Recovery Shakeout',
-              sport: 'RUN',
-              date: '07 Des 2026',
-              isoDate: '2026-12-07',
-              distanceKm: 7.68,
-              durationSec: 2496,
-              avgPaceSec: 325,
-              avgHr: 136,
-              maxHr: 146,
-              cadence: 168,
-              power: 224,
-              elevGain: 82,
-              elevLoss: 80,
-              shoe: 'Nike Invincible 3',
-              track: generateDefaultTrack(-7.8185, 110.9210, 52)
             }
           ],
           shoes: [
-            { id: 'sh-1', name: 'ASICS Superblast 2', currentKm: 318, maxKm: 750, role: 'Tempo / Speed' },
-            { id: 'sh-2', name: 'Nike Invincible 3', currentKm: 492, maxKm: 700, role: 'Daily Trainer' },
-            { id: 'sh-3', name: 'Nike Vaporfly Next% 3', currentKm: 145, maxKm: 450, role: 'Race Carbon' }
+            { id: 'sh-1', name: 'ASICS Superblast 2', currentKm: 0, maxKm: 750, role: 'Tempo / Speed' },
+            { id: 'sh-2', name: 'Nike Invincible 3', currentKm: 0, maxKm: 700, role: 'Daily Trainer' }
           ],
           friends: [
             {
@@ -1241,38 +1223,12 @@ create policy "Owner can manage own stride data" on public.user_stride_data
               likes: 14,
               liked: false,
               track: generateDefaultTrack(-7.5565, 110.8065, 55)
-            },
-            {
-              id: 'fr-2',
-              userId: 'USR-JOG-2109',
-              name: 'Raka Mahendra',
-              title: 'Kaliurang Hill Climb Endurance',
-              date: '12 Des 2026',
-              distanceKm: 14.80,
-              paceSec: 312,
-              elevGain: 340,
-              likes: 23,
-              liked: true,
-              track: generateDefaultTrack(-7.6010, 110.4220, 65)
-            },
-            {
-              id: 'fr-3',
-              userId: 'USR-SMG-7731',
-              name: 'Dimas Saputra',
-              title: '10K Tempo Progression',
-              date: '11 Des 2026',
-              distanceKm: 10.00,
-              paceSec: 268,
-              elevGain: 92,
-              likes: 19,
-              liked: false,
-              track: generateDefaultTrack(-7.0051, 110.4381, 50)
             }
           ]
         };
       }
 
-      let appState = createInitialState('Ardian Pratama');
+      let appState = createFreshAccountState('', 'Atlet Cloud', '');
 
       // =======================================================================
       // 3. UI TOAST & FORMATTERS
@@ -1289,7 +1245,7 @@ create policy "Owner can manage own stride data" on public.user_stride_data
         setTimeout(() => {
           el.style.opacity = '0';
           setTimeout(() => el.remove(), 300);
-        }, 3200);
+        }, 3400);
       }
 
       function formatPace(secPerKm) {
@@ -1312,7 +1268,7 @@ create policy "Owner can manage own stride data" on public.user_stride_data
       }
 
       // =======================================================================
-      // 4. SUPABASE CLOUD ENGINE (100% CLOUD PERSISTENCE + REALTIME)
+      // 4. SUPABASE CLOUD ENGINE (ISOLATED PER USER_ID + PULL & PUSH SYNC)
       // =======================================================================
       let supabaseClient = null;
       let currentSupabaseUser = null;
@@ -1337,47 +1293,67 @@ create policy "Owner can manage own stride data" on public.user_stride_data
         }
       }
 
-      function updateCloudStatusUI(emailText) {
+      function updateCloudStatusUI() {
         const dot = document.getElementById('cloudStatusDot');
-        const label = document.getElementById('cloudStatusLabel');
         const tabEmail = document.getElementById('tabSbLoggedEmail');
+        const tabUuid = document.getElementById('tabSbUserUuid');
         const tabSync = document.getElementById('tabLastSyncTime');
 
         if (currentSupabaseUser) {
           if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-          if (label) label.textContent = 'Supabase Synced';
-          if (tabEmail) tabEmail.textContent = `Akun: ${emailText || currentSupabaseUser.email}`;
+          if (tabEmail) tabEmail.textContent = `Akun Login: ${currentSupabaseUser.email}`;
+          if (tabUuid) tabUuid.textContent = `User UUID: ${currentSupabaseUser.id}`;
           if (tabSync) tabSync.textContent = `Sinkronisasi terakhir: ${new Date().toLocaleTimeString('id-ID')} WIB`;
+        } else {
+          if (tabEmail) tabEmail.textContent = 'Akun: Belum Login';
+          if (tabUuid) tabUuid.textContent = 'User UUID: -';
         }
         runZeroLocalStorageAudit();
       }
 
-      async function saveStateToSupabase(debounced) {
+      async function pushStateToSupabase(debounced) {
         if (!supabaseClient || !currentSupabaseUser) return;
         const doUpsert = async () => {
           try {
-            const { error } = await supabaseClient.from('user_stride_data').upsert({
-              user_id: currentSupabaseUser.id,
-              payload: appState,
-              updated_at: new Date().toISOString()
-            });
+            appState.ownerEmail = currentSupabaseUser.email;
+            const { error } = await supabaseClient.from('user_stride_data').upsert(
+              {
+                user_id: currentSupabaseUser.id,
+                email: currentSupabaseUser.email,
+                payload: appState,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: 'user_id' }
+            );
             if (error) throw error;
-            updateCloudStatusUI(currentSupabaseUser.email);
+            updateCloudStatusUI();
           } catch (err) {
-            showToast('Gagal menyimpan ke Supabase: pastikan tabel user_stride_data sudah dibuat', 'error');
+            showToast(
+              `Gagal menyimpan ke Supabase (${err.message || 'cek tabel user_stride_data'}). Salin SQL Setup Script di Tab 7.`,
+              'error'
+            );
           }
         };
 
         if (debounced) {
           clearTimeout(syncDebounceTimer);
-          syncDebounceTimer = setTimeout(doUpsert, 650);
+          syncDebounceTimer = setTimeout(doUpsert, 500);
         } else {
           await doUpsert();
         }
       }
 
-      async function loadStateFromSupabase(defaultAthleteName) {
+      async function pullOrInitStateFromSupabase(defaultAthleteName) {
         if (!supabaseClient || !currentSupabaseUser) return;
+
+        // 1. Reset in-memory state first so NO data ever leaks from a previous account
+        appState = createFreshAccountState(
+          currentSupabaseUser.email,
+          defaultAthleteName,
+          currentSupabaseUser.id
+        );
+        refreshAllViews();
+
         try {
           const { data, error } = await supabaseClient
             .from('user_stride_data')
@@ -1389,18 +1365,21 @@ create policy "Owner can manage own stride data" on public.user_stride_data
 
           if (data && data.payload && Array.isArray(data.payload.activities)) {
             appState = data.payload;
-            showToast('Data berhasil dimuat dari Supabase Cloud!');
+            appState.ownerEmail = currentSupabaseUser.email;
+            showToast(`Data akun ${currentSupabaseUser.email} berhasil dimuat dari Supabase!`);
           } else {
-            appState = createInitialState(defaultAthleteName || currentSupabaseUser.email.split('@')[0]);
-            await saveStateToSupabase(false);
-            showToast('Akun cloud siap! Data awal berhasil dibuat di Supabase.');
+            await pushStateToSupabase(false);
+            showToast(`Profil cloud baru dibuat untuk ${currentSupabaseUser.email}!`);
           }
 
+          updateCloudStatusUI();
           refreshAllViews();
           subscribeRealtimeSync();
         } catch (err) {
-          showToast('Tabel user_stride_data belum ada di Supabase. Salin SQL Setup Script & jalankan di SQL Editor.', 'error');
-          refreshAllViews();
+          showToast(
+            `Tabel user_stride_data belum siap di proyek Supabase baru (${err.message || ''}). Buka Tab 7 & jalankan SQL Setup Script.`,
+            'error'
+          );
         }
       }
 
@@ -1410,11 +1389,11 @@ create policy "Owner can manage own stride data" on public.user_stride_data
           supabaseClient.removeChannel(realtimeChannel);
         }
         realtimeChannel = supabaseClient
-          .channel('stride-cloud-sync')
+          .channel(`stride-user-${currentSupabaseUser.id}`)
           .on(
             'postgres_changes',
             {
-              event: 'UPDATE',
+              event: '*',
               schema: 'public',
               table: 'user_stride_data',
               filter: `user_id=eq.${currentSupabaseUser.id}`
@@ -1423,7 +1402,7 @@ create policy "Owner can manage own stride data" on public.user_stride_data
               if (payload.new && payload.new.payload) {
                 appState = payload.new.payload;
                 refreshAllViews();
-                updateCloudStatusUI(currentSupabaseUser.email);
+                updateCloudStatusUI();
               }
             }
           )
@@ -1953,7 +1932,7 @@ create policy "Owner can manage own stride data" on public.user_stride_data
         return canvas.toDataURL('image/png');
       }
 
-      let currentShareActivityId = 'act-1';
+      let currentShareActivityId = 'act-init-1';
       function openInstagramShareModal(activityId) {
         currentShareActivityId = activityId || appState.activeActivityId;
         const act = appState.activities.find((a) => a.id === currentShareActivityId) || getActiveActivity();
@@ -2011,7 +1990,7 @@ create policy "Owner can manage own stride data" on public.user_stride_data
             type: 'bar',
             data: {
               labels: ['02 Nov', '09 Nov', '16 Nov', '23 Nov', '30 Nov', '07 Des'],
-              datasets: [{ label: 'Jarak Mingguan (km)', data: [34.5, 38.2, 41.0, 31.4, 45.2, 42.8], backgroundColor: '#18D27C', borderRadius: 8 }]
+              datasets: [{ label: 'Jarak Mingguan (km)', data: [34.5, 38.2, 41.0, 31.4, 45.2, 8.4], backgroundColor: '#18D27C', borderRadius: 8 }]
             },
             options: {
               responsive: true,
@@ -2046,7 +2025,6 @@ create policy "Owner can manage own stride data" on public.user_stride_data
         }
       }
 
-      // 100% Free Watermark-Free Tile Layers (NO CartoDB!)
       function createWatermarkFreeTileLayers() {
         const darkOsm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap contributors',
@@ -2150,10 +2128,10 @@ create policy "Owner can manage own stride data" on public.user_stride_data
       }
 
       function syncProfileDOM() {
-        const name = appState.athlete.name || 'Ardian Pratama';
+        const name = appState.athlete.name || 'Atlet Cloud';
         const weight = appState.athlete.weightKg || 69;
         const target10k = appState.athlete.target10k || '1:14:30';
-        const avatar = appState.athlete.avatar || 'https://placehold.co/96x96/10B981/FFFFFF?text=AR';
+        const avatar = appState.athlete.avatar || 'https://placehold.co/96x96/10B981/FFFFFF?text=AT';
 
         const hName = document.getElementById('headerAthleteName');
         const hImg = document.getElementById('headerAvatarImg');
@@ -2162,6 +2140,7 @@ create policy "Owner can manage own stride data" on public.user_stride_data
         const tWeight = document.getElementById('tabProfileWeightInput');
         const tTarget = document.getElementById('tabProfileTarget10kInput');
         const kpiTarget = document.getElementById('kpiTarget10kLabel');
+        const uidBadge = document.getElementById('athleteUserIdBadge');
 
         if (hName) hName.textContent = name;
         if (hImg) hImg.src = avatar;
@@ -2170,6 +2149,7 @@ create policy "Owner can manage own stride data" on public.user_stride_data
         if (tWeight) tWeight.value = weight;
         if (tTarget) tTarget.value = target10k;
         if (kpiTarget) kpiTarget.textContent = `Target 10K: ${target10k}`;
+        if (uidBadge) uidBadge.textContent = appState.athlete.userId || 'USR-CLOUD';
       }
 
       function getHeatSegmentColor(metric, pt, prevPt) {
@@ -2252,6 +2232,7 @@ create policy "Owner can manage own stride data" on public.user_stride_data
 
           const bounds = L.latLngBounds(track.map((p) => [p.lat, p.lng]));
           telemetryMap.fitBounds(bounds, { padding: [30, 30] });
+          setTimeout(() => telemetryMap.invalidateSize(), 60);
         }
 
         if (elevationChartInstance) {
@@ -2308,6 +2289,11 @@ create policy "Owner can manage own stride data" on public.user_stride_data
         document.getElementById('kpiWeeklySessions').textContent = `${appState.activities.length} sesi lari tercatat`;
         document.getElementById('kpiWeeklyTime').textContent = `${h}j ${m}m`;
         document.getElementById('kpiWeeklyElev').textContent = `+${totalGain} m elevation gain`;
+
+        if (mileageChartInstance) {
+          mileageChartInstance.data.datasets[0].data[5] = parseFloat(totalDist.toFixed(1));
+          mileageChartInstance.update();
+        }
 
         const baseAct = appState.activities[0];
         const baseDist = Math.max(1, baseAct.distanceKm);
@@ -2451,7 +2437,7 @@ create policy "Owner can manage own stride data" on public.user_stride_data
 
         document.getElementById('aiCoachInsightBox').innerHTML = `
           <div class="font-bold text-emerald-300">Rekomendasi AI Coach — Program 8 Minggu Sub-1:15 10K (3×/Minggu)</div>
-          <p>Dengan berat badan <strong>${weight} kg</strong> dan sesi terakhir <strong>${act.title}</strong> (${act.distanceKm.toFixed(2)} km @ ${formatPace(act.avgPaceSec)}/km), target pace rata-rata untuk menembus <strong>Sub-1:15 10K</strong> adalah <strong>7:29/km</strong> (rekomendasi pacing aman: <strong>7:15/km</strong>).</p>
+          <p>Dengan berat badan <strong>${weight} kg</strong> dan sesi aktif <strong>${act.title}</strong> (${act.distanceKm.toFixed(2)} km @ ${formatPace(act.avgPaceSec)}/km), target pace rata-rata untuk menembus <strong>Sub-1:15 10K</strong> adalah <strong>7:29/km</strong> (rekomendasi pacing aman: <strong>7:15/km</strong>).</p>
           <p class="text-slate-300">• <strong>Nutrisi Harian (${weight} kg):</strong> ${dailyCarb}g karbohidrat/hari &amp; ${dailyProtein}g protein/hari untuk pemulihan otot optimal.</p>
         `;
 
@@ -2672,7 +2658,7 @@ ${trkpts}
         tempTa.remove();
       }
 
-      document.addEventListener('click', (e) => {
+      document.addEventListener('click', async (e) => {
         const tabTrigger = e.target.closest('.tab-trigger-btn');
         if (tabTrigger && tabTrigger.dataset.tab) {
           switchTab(tabTrigger.dataset.tab);
@@ -2685,11 +2671,20 @@ ${trkpts}
         const action = actionEl.dataset.action;
         const id = actionEl.dataset.id;
 
-        if (action === 'copy-sql') {
+        if (action === 'purge-localstorage') {
+          purgeAllBrowserLocalStorage(false);
+        } else if (action === 'sync-now') {
+          if (!currentSupabaseUser) {
+            showToast('Silakan login ke akun Supabase terlebih dahulu', 'error');
+            return;
+          }
+          await pushStateToSupabase(false);
+          await pullOrInitStateFromSupabase(appState.athlete.name);
+        } else if (action === 'copy-sql') {
           copySqlScriptToClipboard();
         } else if (action === 'select-activity') {
           appState.activeActivityId = id;
-          saveStateToSupabase(true);
+          pushStateToSupabase(true);
           renderTelemetryView();
           renderActivitiesList();
           showToast('Sesi telemetri dimuat ke peta utama');
@@ -2704,14 +2699,14 @@ ${trkpts}
           if (appState.activeActivityId === id) {
             appState.activeActivityId = appState.activities[0].id;
           }
-          saveStateToSupabase(true);
+          pushStateToSupabase(true);
           renderOverviewAndKpis();
           renderTelemetryView();
           renderActivitiesList();
           showToast('Aktivitas dihapus & disinkronkan ke Supabase');
         } else if (action === 'delete-shoe') {
           appState.shoes = appState.shoes.filter((s) => s.id !== id);
-          saveStateToSupabase(true);
+          pushStateToSupabase(true);
           renderOverviewAndKpis();
           showToast('Sepatu dihapus dari rotasi');
         } else if (action === 'open-workout') {
@@ -2728,7 +2723,7 @@ ${trkpts}
           if (fr) {
             fr.liked = !fr.liked;
             fr.likes += fr.liked ? 1 : -1;
-            saveStateToSupabase(true);
+            pushStateToSupabase(true);
             renderCommunityFeed();
           }
         } else if (action === 'load-friend-route') {
@@ -2753,7 +2748,7 @@ ${trkpts}
             };
             appState.activities.unshift(tempAct);
             appState.activeActivityId = tempAct.id;
-            saveStateToSupabase(true);
+            pushStateToSupabase(true);
             renderTelemetryView();
             renderActivitiesList();
             switchTab('telemetry');
@@ -2777,7 +2772,6 @@ ${trkpts}
         initMaps();
         refreshAllViews();
         updateFuelingCalc();
-        document.getElementById('athleteUserIdBadge').textContent = appState.athlete.userId;
 
         // Auth Overlay Mode Switcher (Sign In vs Sign Up)
         let isRegisterMode = false;
@@ -2823,11 +2817,12 @@ ${trkpts}
         document.getElementById('supabaseAuthForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           authFeedback.classList.add('hidden');
+          purgeAllBrowserLocalStorage(true);
           if (!supabaseClient) createSupabaseInstance();
 
           const email = document.getElementById('authEmailInput').value.trim();
           const password = document.getElementById('authPasswordInput').value;
-          const athleteName = document.getElementById('authAthleteNameInput').value.trim() || 'Ardian Pratama';
+          const athleteName = document.getElementById('authAthleteNameInput').value.trim();
 
           btnSubmitAuth.disabled = true;
           btnSubmitAuth.textContent = 'Menghubungkan ke Supabase Cloud...';
@@ -2836,21 +2831,23 @@ ${trkpts}
             if (isRegisterMode) {
               const { data, error } = await supabaseClient.auth.signUp({ email, password });
               if (error) throw error;
-              if (!data.user) throw new Error('Registrasi gagal. Periksa konfigurasi Auth di Supabase.');
+              if (!data.user) throw new Error('Registrasi gagal. Periksa pengaturan Email Auth di proyek Supabase Anda.');
               currentSupabaseUser = data.user;
               document.getElementById('authOverlay').classList.add('hidden');
-              updateCloudStatusUI(email);
-              await loadStateFromSupabase(athleteName);
+              updateCloudStatusUI();
+              await pullOrInitStateFromSupabase(athleteName || email.split('@')[0]);
             } else {
               const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
               if (error) throw error;
               currentSupabaseUser = data.user;
               document.getElementById('authOverlay').classList.add('hidden');
-              updateCloudStatusUI(email);
-              await loadStateFromSupabase(athleteName);
+              updateCloudStatusUI();
+              await pullOrInitStateFromSupabase(athleteName || email.split('@')[0]);
             }
           } catch (err) {
-            authFeedback.textContent = err.message || 'Gagal autentikasi ke Supabase. Pastikan Email/Password benar & proyek aktif.';
+            authFeedback.textContent =
+              err.message ||
+              'Gagal terhubung ke Supabase. Pastikan akun sudah terdaftar di proyek umjxnidrpmzkrqcnohaf.supabase.co dan Email/Password sesuai.';
             authFeedback.classList.remove('hidden');
           } finally {
             btnSubmitAuth.disabled = false;
@@ -2899,8 +2896,8 @@ ${trkpts}
             id: 'act-sample-' + Date.now(),
             title: 'Sampel GPX — Telaga Sarangan & Lawu Ridge',
             sport: 'TRAIL RUN',
-            date: '13 Des 2026',
-            isoDate: '2026-12-13',
+            date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
+            isoDate: new Date().toISOString().slice(0, 10),
             distanceKm: 11.45,
             durationSec: 3490,
             avgPaceSec: 305,
@@ -2910,12 +2907,12 @@ ${trkpts}
             power: 292,
             elevGain: 285,
             elevLoss: 280,
-            shoe: 'ASICS Superblast 2',
+            shoe: appState.shoes[0]?.name || 'ASICS Superblast 2',
             track: generateDefaultTrack(-7.6765, 111.2185, 76)
           };
           appState.activities.unshift(sampleAct);
           appState.activeActivityId = sampleAct.id;
-          saveStateToSupabase(true);
+          pushStateToSupabase(true);
           renderOverviewAndKpis();
           renderTelemetryView();
           renderActivitiesList();
@@ -2963,7 +2960,7 @@ ${trkpts}
               const newAct = parseGpxOrTcx(ev.target.result, file.name);
               appState.activities.unshift(newAct);
               appState.activeActivityId = newAct.id;
-              saveStateToSupabase(true);
+              pushStateToSupabase(true);
               renderOverviewAndKpis();
               renderTelemetryView();
               renderActivitiesList();
@@ -2977,7 +2974,7 @@ ${trkpts}
           e.target.value = '';
         });
 
-        // Export & Import JSON
+        // Export JSON
         document.getElementById('btnExportJson').addEventListener('click', () => {
           const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
@@ -2989,26 +2986,6 @@ ${trkpts}
           showToast('Backup JSON berhasil diunduh!');
         });
 
-        document.getElementById('jsonFileInput').addEventListener('change', (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            try {
-              const data = JSON.parse(ev.target.result);
-              if (!data.activities) throw new Error('Format JSON tidak valid');
-              appState = data;
-              saveStateToSupabase(true);
-              refreshAllViews();
-              showToast('Data JSON berhasil dipulihkan & disinkronkan ke Supabase!');
-            } catch (err) {
-              showToast('File JSON tidak valid', 'error');
-            }
-          };
-          reader.readAsText(file);
-          e.target.value = '';
-        });
-
         // Shoe Form CRUD
         document.getElementById('shoeForm').addEventListener('submit', (e) => {
           e.preventDefault();
@@ -3018,7 +2995,7 @@ ${trkpts}
           if (!name) return;
           appState.shoes.push({ id: 'sh-' + Date.now(), name, currentKm: 0, maxKm, role });
           document.getElementById('shoeNameInput').value = '';
-          saveStateToSupabase(true);
+          pushStateToSupabase(true);
           renderOverviewAndKpis();
           showToast(`Sepatu "${name}" ditambahkan & disimpan ke Supabase!`);
         });
@@ -3031,7 +3008,7 @@ ${trkpts}
           const today = new Date();
           const newAct = {
             id: 'act-' + Date.now(),
-            title: 'Evening Aerobic Run — Wonogiri City',
+            title: 'Evening Aerobic Run',
             sport: 'RUN',
             date: today.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
             isoDate: today.toISOString().slice(0, 10),
@@ -3049,7 +3026,7 @@ ${trkpts}
           };
           appState.activities.unshift(newAct);
           appState.activeActivityId = newAct.id;
-          saveStateToSupabase(true);
+          pushStateToSupabase(true);
           renderOverviewAndKpis();
           renderTelemetryView();
           renderActivitiesList();
@@ -3115,7 +3092,7 @@ ${trkpts}
           const newAct = parseGpxOrTcx(gpxXml, `${routeName}.gpx`);
           appState.activities.unshift(newAct);
           appState.activeActivityId = newAct.id;
-          saveStateToSupabase(true);
+          pushStateToSupabase(true);
           renderOverviewAndKpis();
           renderTelemetryView();
           renderActivitiesList();
@@ -3154,7 +3131,7 @@ ${trkpts}
             userId: fid,
             name: `Pelari (${fid})`,
             title: 'Morning Endurance Run',
-            date: '13 Des 2026',
+            date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
             distanceKm: 9.25,
             paceSec: 290,
             elevGain: 88,
@@ -3163,13 +3140,13 @@ ${trkpts}
             track: generateDefaultTrack(-7.8100, 110.9300, 48)
           });
           document.getElementById('friendIdInput').value = '';
-          saveStateToSupabase(true);
+          pushStateToSupabase(true);
           renderCommunityFeed();
           showToast(`Teman ${fid} ditambahkan & disinkronkan!`);
         });
 
         document.getElementById('btnJoinChallenge').addEventListener('click', () => {
-          showToast('Progres jarak Anda tersinkron ke Wonogiri December 120K Club!');
+          showToast('Progres jarak Anda tersinkron ke December 120K Club!');
         });
 
         // Telegram Bridge
@@ -3207,31 +3184,21 @@ ${trkpts}
           reader.onload = (ev) => {
             appState.athlete.avatar = ev.target.result;
             syncProfileDOM();
-            saveStateToSupabase(true);
+            pushStateToSupabase(true);
             showToast('Foto profil diperbarui & disinkronkan ke Supabase!');
           };
           reader.readAsDataURL(file);
         });
 
         document.getElementById('btnTabSaveProfile').addEventListener('click', () => {
-          appState.athlete.name = document.getElementById('tabProfileNameInput').value.trim() || 'Ardian Pratama';
+          appState.athlete.name = document.getElementById('tabProfileNameInput').value.trim() || 'Atlet Cloud';
           appState.athlete.weightKg = parseInt(document.getElementById('tabProfileWeightInput').value, 10) || 69;
           appState.athlete.target10k = document.getElementById('tabProfileTarget10kInput').value.trim() || '1:14:30';
           syncProfileDOM();
-          saveStateToSupabase(false);
+          pushStateToSupabase(false);
           renderTelemetryView();
           renderAiCoachAndPlan();
           showToast('Profil atlet tersimpan langsung ke Supabase Cloud!');
-        });
-
-        document.getElementById('btnTabForceSync').addEventListener('click', async () => {
-          await saveStateToSupabase(false);
-          showToast('Seluruh data berhasil disinkronkan ke Supabase Cloud!');
-        });
-
-        document.getElementById('btnAuditStorage').addEventListener('click', () => {
-          const result = runZeroLocalStorageAudit();
-          showToast(result);
         });
 
         document.getElementById('btnTabReconnectSupabase').addEventListener('click', () => {
@@ -3248,9 +3215,12 @@ ${trkpts}
           if (supabaseClient) await supabaseClient.auth.signOut();
           currentSupabaseUser = null;
           ramAuthMemory.clear();
+          purgeAllBrowserLocalStorage(true);
+          appState = createFreshAccountState('', 'Atlet Cloud', '');
+          updateCloudStatusUI();
+          refreshAllViews();
           document.getElementById('authOverlay').classList.remove('hidden');
-          runZeroLocalStorageAudit();
-          showToast('Anda telah keluar dari akun Supabase Cloud');
+          showToast('Logout berhasil & cache lokal dibersihkan');
         });
 
         // Start on Tab 1
