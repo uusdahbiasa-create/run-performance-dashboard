@@ -726,7 +726,24 @@
         <div class="flex flex-wrap gap-2">
           <button id="supabaseLoginBtn" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold cursor-pointer">Login &amp; Tarik Data</button>
           <button id="supabaseRegisterBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">Daftar Akun Baru</button>
+          <button id="supabaseForcePushBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold cursor-pointer">Paksa Push Sekarang</button>
           <button id="supabaseLogoutBtn" type="button" class="hidden px-3.5 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold cursor-pointer">Logout</button>
+        </div>
+      </div>
+
+      <!-- Real-Time Cloud Sync & RLS Diagnostics Panel -->
+      <div class="border-t border-slate-800 pt-4 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-emerald-300">Diagnostik Sinkronisasi &amp; RLS Supabase</span>
+          <button id="copyRlsSqlBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-amber-300 cursor-pointer">
+            📋 Salin SQL Policy RLS
+          </button>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] space-y-1 text-slate-300">
+          <div>Auth UID: <span id="diagAuthUid" class="text-cyan-300">Belum login</span></div>
+          <div>Rows: <span id="diagRowsStatus" class="text-slate-200">profiles: - • data: -</span></div>
+          <div>Last Pull / Push: <span id="diagSyncTimestamps" class="text-emerald-300">Pull: - • Push: -</span></div>
+          <div>Status / Error: <span id="diagLastError" class="text-slate-400">Menunggu sinkronisasi</span></div>
         </div>
       </div>
     </div>
@@ -1135,6 +1152,7 @@
         weeklyPlan: JSON.parse(JSON.stringify(DEFAULT_WEEKLY_PLAN)),
         planMeta: { goal: '10K Sub-1:15', currentWeek: 4, totalWeeks: 8 },
         friends: JSON.parse(JSON.stringify(DEFAULT_FRIENDS)),
+        deletedIds: {},
         likedActivityIds: [],
         telemetryBasemap: 'osm_standard',
         studioBasemap: 'osm_standard',
@@ -1151,6 +1169,15 @@
         activeShareTarget: null
       };
 
+      const syncDiagnostics = {
+        authUid: null,
+        hasProfileRow: false,
+        hasDataRow: false,
+        lastPullAt: null,
+        lastPushAt: null,
+        lastMessage: 'Siap'
+      };
+
       let telemetryMap = null;
       let telemetryBaseLayer = null;
       let telemetryRouteGroup = null;
@@ -1165,162 +1192,112 @@
       let studioElevChart = null;
 
       // =====================================================================
-      // TOAST & FORMATTING HELPERS
-      // =====================================================================
-      function showToast(message, type = 'success') {
-        const container = document.getElementById('toastContainer');
-        if (!container) return;
-        const el = document.createElement('div');
-        const palette = type === 'error'
-          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
-          : type === 'info'
-          ? 'bg-slate-900/95 border-cyan-500/50 text-cyan-200'
-          : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200';
-        el.className = `pointer-events-auto border rounded-xl px-4 py-2.5 text-xs font-semibold shadow-xl transition ${palette}`;
-        el.textContent = message;
-        container.appendChild(el);
-        setTimeout(() => {
-          el.style.opacity = '0';
-          setTimeout(() => el.remove(), 250);
-        }, 3200);
-      }
-
-      function formatDuration(sec) {
-        const s = Math.max(0, Math.round(Number(sec) || 0));
-        const h = Math.floor(s / 3600);
-        const m = Math.floor((s % 3600) / 60);
-        const rem = s % 60;
-        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
-        return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
-      }
-
-      function formatPace(distKm, durationSec) {
-        const d = Number(distKm) || 0;
-        const t = Number(durationSec) || 0;
-        if (d <= 0.01 || t <= 0) return '--:-- /km';
-        const spk = t / d;
-        const min = Math.floor(spk / 60);
-        const sec = Math.round(spk % 60);
-        return `${min}:${String(sec).padStart(2, '0')} /km`;
-      }
-
-      function formatRaceTimeFromSec(totalSec) {
-        const s = Math.max(60, Math.round(totalSec));
-        const h = Math.floor(s / 3600);
-        const m = Math.floor((s % 3600) / 60);
-        const rem = s % 60;
-        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
-        return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
-      }
-
-      // 5-point smoothing + >=2.0m hysteresis elevation gain/loss filter
-      function computeFilteredElevation(points, hysteresisMeters = 2.0) {
-        if (!Array.isArray(points) || points.length < 2) return { gain: 0, loss: 0 };
-        const rawEle = points.map(p => Number(p.ele));
-        if (rawEle.some(v => isNaN(v))) return { gain: 0, loss: 0 };
-
-        const smoothed = rawEle.map((_, idx) => {
-          const from = Math.max(0, idx - 2);
-          const to = Math.min(rawEle.length - 1, idx + 2);
-          let sum = 0;
-          for (let j = from; j <= to; j++) sum += rawEle[j];
-          return sum / (to - from + 1);
-        });
-
-        let gain = 0;
-        let loss = 0;
-        let anchor = smoothed[0];
-        let dir = 0; // 1 = ascending, -1 = descending
-
-        for (let i = 1; i < smoothed.length; i++) {
-          const delta = smoothed[i] - anchor;
-          if (dir >= 0 && delta >= hysteresisMeters) {
-            gain += delta;
-            anchor = smoothed[i];
-            dir = 1;
-          } else if (dir <= 0 && -delta >= hysteresisMeters) {
-            loss += -delta;
-            anchor = smoothed[i];
-            dir = -1;
-          } else if (dir === 1 && smoothed[i] > anchor) {
-            gain += smoothed[i] - anchor;
-            anchor = smoothed[i];
-          } else if (dir === -1 && smoothed[i] < anchor) {
-            loss += anchor - smoothed[i];
-            anchor = smoothed[i];
-          }
-        }
-        return { gain: Math.round(gain), loss: Math.round(loss) };
-      }
-
-      function estimateRunningPower(secPerKm, grade, weightKg, avgHr) {
-        const w = Number(weightKg) || 69;
-        const speedMs = secPerKm > 0 ? 1000 / secPerKm : 2.8;
-        const g = Math.max(-0.15, Math.min(0.25, Number(grade) || 0));
-        const costPerKg = Math.max(3.2, 3.6 + g * 14 + (avgHr ? Math.max(0, (avgHr - 145) * 0.012) : 0));
-        return Math.max(120, Math.round(w * costPerKg * speedMs * 0.24));
-      }
-
-      // =====================================================================
-      // MONDAY - SUNDAY WEEK BUCKET HELPER
-      // =====================================================================
-      function getMondayOfDate(dateStr) {
-        const parts = String(dateStr || '2026-12-13').split('-').map(Number);
-        const dt = new Date(Date.UTC(parts[0] || 2026, (parts[1] || 12) - 1, parts[2] || 13));
-        const day = dt.getUTCDay(); // 0=Sun..6=Sat
-        const diffToMon = day === 0 ? -6 : 1 - day;
-        dt.setUTCDate(dt.getUTCDate() + diffToMon);
-        return dt;
-      }
-
-      function formatShortDayMonth(dt) {
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
-        return `${dt.getUTCDate()} ${months[dt.getUTCMonth()]}`;
-      }
-
-      function getWeekKeyFromDate(dateStr) {
-        const mon = getMondayOfDate(dateStr);
-        return mon.toISOString().slice(0, 10);
-      }
-
-      function getWeekLabelFromMondayKey(monKey) {
-        const [y, m, d] = monKey.split('-').map(Number);
-        const mon = new Date(Date.UTC(y, m - 1, d));
-        const sun = new Date(Date.UTC(y, m - 1, d + 6));
-        return `Sen ${formatShortDayMonth(mon)} – Min ${formatShortDayMonth(sun)}`;
-      }
-
-      function buildWeekBuckets() {
-        const map = new Map();
-        const anchorKeys = ['2026-12-07', '2026-11-30'];
-        appState.sessions.forEach(s => {
-          const wk = getWeekKeyFromDate(s.date);
-          if (!map.has(wk)) map.set(wk, []);
-          map.get(wk).push(s);
-        });
-        anchorKeys.forEach(wk => {
-          if (!map.has(wk)) map.set(wk, []);
-        });
-        return [...map.entries()]
-          .sort((a, b) => b[0].localeCompare(a[0]))
-          .map(([monKey, list]) => {
-            const km = list.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0);
-            const elev = list.reduce((acc, s) => acc + (Number(s.elevationGain) || 0), 0);
-            return {
-              key: monKey,
-              label: getWeekLabelFromMondayKey(monKey),
-              sessions: list,
-              km: Number(km.toFixed(2)),
-              elev: Math.round(elev)
-            };
-          });
-      }
-
-      // =====================================================================
-      // SUPABASE NON-DESTRUCTIVE SYNC (NEVER WIPES PREVIEW/LOCAL DATA)
+      // SUPABASE STRICT AUTH-SCOPED SYNC & DETERMINISTIC ITEM-LEVEL MERGE
       // =====================================================================
       let cloudSyncTimer = null;
       let isHydratingFromCloud = false;
+
+      const SUPABASE_RLS_SQL = `create table if not exists public.athlete_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  full_name text,
+  weight_kg numeric,
+  race_goal text,
+  avatar_url text,
+  friends jsonb default '[]'::jsonb,
+  updated_at timestamptz default now()
+);
+create table if not exists public.athlete_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz default now()
+);
+alter table public.athlete_profiles enable row level security;
+alter table public.athlete_data enable row level security;
+drop policy if exists "athlete_profiles_own" on public.athlete_profiles;
+drop policy if exists "athlete_data_own" on public.athlete_data;
+create policy "athlete_profiles_own" on public.athlete_profiles
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "athlete_data_own" on public.athlete_data
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);`;
+
+      function updateDiagnosticsUI() {
+        const uidEl = document.getElementById('diagAuthUid');
+        const rowsEl = document.getElementById('diagRowsStatus');
+        const tsEl = document.getElementById('diagSyncTimestamps');
+        const errEl = document.getElementById('diagLastError');
+        if (uidEl) uidEl.textContent = syncDiagnostics.authUid || 'Belum login (gunakan tombol Login di atas)';
+        if (rowsEl) {
+          rowsEl.textContent = `athlete_profiles: ${syncDiagnostics.hasProfileRow ? 'ADA' : 'KOSONG'} • athlete_data: ${syncDiagnostics.hasDataRow ? 'ADA' : 'KOSONG'}`;
+        }
+        if (tsEl) {
+          tsEl.textContent = `Pull: ${syncDiagnostics.lastPullAt || '-'} • Push: ${syncDiagnostics.lastPushAt || '-'}`;
+        }
+        if (errEl) {
+          errEl.textContent = syncDiagnostics.lastMessage || 'OK';
+        }
+      }
+
+      function markItemDeleted(bucket, id) {
+        if (!id) return;
+        if (!appState.deletedIds || typeof appState.deletedIds !== 'object') {
+          appState.deletedIds = {};
+        }
+        if (!appState.deletedIds[bucket] || typeof appState.deletedIds[bucket] !== 'object') {
+          appState.deletedIds[bucket] = {};
+        }
+        appState.deletedIds[bucket][id] = Date.now();
+      }
+
+      function mergeCollectionById(localArr, remoteArr, deletedMap) {
+        const merged = new Map();
+        const del = deletedMap && typeof deletedMap === 'object' ? deletedMap : {};
+
+        (Array.isArray(localArr) ? localArr : []).forEach(item => {
+          if (!item || !item.id) return;
+          const t = Number(item._updatedAt) || 0;
+          const delT = Number(del[item.id]) || 0;
+          if (delT > t) return;
+          merged.set(item.id, { ...item, _updatedAt: t || Date.now() });
+        });
+
+        (Array.isArray(remoteArr) ? remoteArr : []).forEach(item => {
+          if (!item || !item.id) return;
+          const rTime = Number(item._updatedAt) || 0;
+          const delT = Number(del[item.id]) || 0;
+          if (delT > rTime) {
+            merged.delete(item.id);
+            return;
+          }
+          const existing = merged.get(item.id);
+          if (!existing) {
+            merged.set(item.id, { ...item, _updatedAt: rTime || Date.now() });
+          } else {
+            const lTime = Number(existing._updatedAt) || 0;
+            if (rTime >= lTime) {
+              merged.set(item.id, { ...existing, ...item, _updatedAt: rTime || Date.now() });
+            }
+          }
+        });
+
+        return [...merged.values()];
+      }
+
+      function mergeDeletedMaps(localDel, remoteDel) {
+        const out = {
+          sessions: { ...(remoteDel?.sessions || {}), ...(localDel?.sessions || {}) },
+          shoes: { ...(remoteDel?.shoes || {}), ...(localDel?.shoes || {}) },
+          friends: { ...(remoteDel?.friends || {}), ...(localDel?.friends || {}) }
+        };
+        ['sessions', 'shoes', 'friends'].forEach(k => {
+          const a = remoteDel?.[k] || {};
+          const b = localDel?.[k] || {};
+          Object.keys({ ...a, ...b }).forEach(id => {
+            out[k][id] = Math.max(Number(a[id]) || 0, Number(b[id]) || 0);
+          });
+        });
+        return out;
+      }
 
       function setCloudBadge(text, status = 'ready') {
         const txt = document.getElementById('cloudSyncText');
@@ -1331,89 +1308,105 @@
           else if (status === 'error') dot.className = 'w-2 h-2 rounded-full bg-amber-400';
           else dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
         }
+        updateDiagnosticsUI();
       }
 
       function syncAuthStatusUI(authUser) {
         const badge = document.getElementById('authStatusBadge');
         const logoutBtn = document.getElementById('supabaseLogoutBtn');
+        syncDiagnostics.authUid = authUser ? authUser.id : null;
         if (authUser) {
-          if (badge) badge.textContent = `Terhubung: ${authUser.email || authUser.id}`;
+          if (badge) badge.textContent = `Login: ${authUser.email || authUser.id}`;
           if (logoutBtn) logoutBtn.classList.remove('hidden');
         } else {
-          if (badge) badge.textContent = 'Data Siap • Login untuk Simpan Cloud';
+          if (badge) badge.textContent = 'Belum Login • Data Lokal Aktif';
           if (logoutBtn) logoutBtn.classList.add('hidden');
         }
+        updateDiagnosticsUI();
       }
 
-      function applyRemoteSnapshot(profRow, dataRow) {
+      function applyAuthenticatedRemoteSnapshot(profRow, dataRow, authUser) {
         isHydratingFromCloud = true;
         try {
           const remotePayload = dataRow && dataRow.payload && typeof dataRow.payload === 'object'
             ? dataRow.payload
             : null;
 
-          if (profRow) {
+          const uidPrefix = authUser && authUser.id
+            ? `USR-${String(authUser.id).slice(0, 8).toUpperCase()}`
+            : appState.profile.userId;
+
+          const remoteUpdated = Math.max(
+            Number(remotePayload?.updatedAt) || 0,
+            dataRow?.updated_at ? Date.parse(dataRow.updated_at) || 0 : 0,
+            profRow?.updated_at ? Date.parse(profRow.updated_at) || 0 : 0
+          );
+          const localUpdated = Number(appState.updatedAt) || 0;
+          const remoteIsNewer = remoteUpdated >= localUpdated;
+
+          appState.deletedIds = mergeDeletedMaps(appState.deletedIds, remotePayload?.deletedIds);
+
+          if (profRow || remotePayload?.profile) {
+            const pSrc = remoteIsNewer
+              ? { ...(profRow || {}), ...(remotePayload?.profile || {}) }
+              : { ...(remotePayload?.profile || {}), ...(profRow || {}) };
             appState.profile = {
               ...appState.profile,
-              userId: profRow.user_id ? `USR-${String(profRow.user_id).slice(0, 8).toUpperCase()}` : appState.profile.userId,
-              authUid: profRow.user_id || appState.profile.authUid,
-              full_name: profRow.full_name || appState.profile.full_name,
-              email: profRow.email || appState.profile.email,
-              weight_kg: profRow.weight_kg != null ? Number(profRow.weight_kg) : appState.profile.weight_kg,
-              race_goal: profRow.race_goal || appState.profile.race_goal,
-              avatar_url: profRow.avatar_url || appState.profile.avatar_url
+              userId: uidPrefix,
+              authUid: authUser?.id || profRow?.user_id || null,
+              full_name: pSrc.full_name || appState.profile.full_name,
+              email: authUser?.email || pSrc.email || appState.profile.email,
+              weight_kg: pSrc.weight_kg != null ? Number(pSrc.weight_kg) : appState.profile.weight_kg,
+              race_goal: pSrc.race_goal || appState.profile.race_goal,
+              avatar_url: pSrc.avatar_url || appState.profile.avatar_url
             };
+          } else if (authUser) {
+            appState.profile.userId = uidPrefix;
+            appState.profile.authUid = authUser.id;
+            if (authUser.email) appState.profile.email = authUser.email;
           }
 
           if (remotePayload) {
-            if (remotePayload.profile && typeof remotePayload.profile === 'object') {
-              appState.profile = {
-                ...appState.profile,
-                ...remotePayload.profile,
-                authUid: profRow?.user_id || appState.profile.authUid
-              };
-            }
             if (Array.isArray(remotePayload.shoes) && remotePayload.shoes.length > 0) {
-              appState.shoes = remotePayload.shoes;
+              appState.shoes = mergeCollectionById(appState.shoes, remotePayload.shoes, appState.deletedIds.shoes);
             }
             if (Array.isArray(remotePayload.sessions) && remotePayload.sessions.length > 0) {
-              appState.sessions = [...remotePayload.sessions].sort((a, b) =>
+              const mergedSessions = mergeCollectionById(appState.sessions, remotePayload.sessions, appState.deletedIds.sessions);
+              appState.sessions = mergedSessions.sort((a, b) =>
                 String(b.date || '').localeCompare(String(a.date || ''))
               );
             }
-            if (Array.isArray(remotePayload.weeklyPlan) && remotePayload.weeklyPlan.length > 0) {
+            if (Array.isArray(remotePayload.weeklyPlan) && remotePayload.weeklyPlan.length > 0 && remoteIsNewer) {
               appState.weeklyPlan = remotePayload.weeklyPlan;
             }
-            if (remotePayload.planMeta && typeof remotePayload.planMeta === 'object') {
+            if (remotePayload.planMeta && typeof remotePayload.planMeta === 'object' && remoteIsNewer) {
               appState.planMeta = { ...appState.planMeta, ...remotePayload.planMeta };
             }
-            if (Array.isArray(remotePayload.friends) && remotePayload.friends.length > 0) {
-              appState.friends = remotePayload.friends;
-            } else if (Array.isArray(profRow?.friends) && profRow.friends.length > 0) {
-              appState.friends = profRow.friends;
+            const remoteFriends = Array.isArray(remotePayload.friends) && remotePayload.friends.length > 0
+              ? remotePayload.friends
+              : (Array.isArray(profRow?.friends) ? profRow.friends : []);
+            if (remoteFriends.length > 0) {
+              appState.friends = mergeCollectionById(appState.friends, remoteFriends, appState.deletedIds.friends);
             }
-            if (Array.isArray(remotePayload.likedActivityIds)) {
+            if (Array.isArray(remotePayload.likedActivityIds) && remoteIsNewer) {
               appState.likedActivityIds = remotePayload.likedActivityIds;
             }
-            if (remotePayload.telemetryBasemap) {
+            if (remotePayload.telemetryBasemap && remoteIsNewer) {
               appState.telemetryBasemap = sanitizeBasemapKey(remotePayload.telemetryBasemap);
             }
-            if (remotePayload.studioBasemap) {
+            if (remotePayload.studioBasemap && remoteIsNewer) {
               appState.studioBasemap = sanitizeBasemapKey(remotePayload.studioBasemap);
             }
-            if (remotePayload.telegram && typeof remotePayload.telegram === 'object') {
+            if (remotePayload.telegram && typeof remotePayload.telegram === 'object' && remoteIsNewer) {
               appState.telegram = { ...appState.telegram, ...remotePayload.telegram };
             }
-            if (typeof remotePayload.geminiApiKey === 'string') {
+            if (typeof remotePayload.geminiApiKey === 'string' && remoteIsNewer) {
               appState.geminiApiKey = remotePayload.geminiApiKey;
             }
-            if (remotePayload.activeSessionId && appState.sessions.some(s => s.id === remotePayload.activeSessionId)) {
+            if (remoteIsNewer && remotePayload.activeSessionId && appState.sessions.some(s => s.id === remotePayload.activeSessionId)) {
               appState.activeSessionId = remotePayload.activeSessionId;
-            } else if (appState.sessions.length > 0) {
+            } else if (!appState.sessions.some(s => s.id === appState.activeSessionId) && appState.sessions.length > 0) {
               appState.activeSessionId = appState.sessions[0].id;
-            }
-            if (typeof remotePayload.updatedAt === 'number') {
-              appState.updatedAt = remotePayload.updatedAt;
             }
           }
         } finally {
@@ -1430,71 +1423,63 @@
 
         setCloudBadge('Sinkronisasi...', 'syncing');
         try {
-          const { data: sessionRes } = await supabaseClient.auth.getSession();
+          const { data: sessionRes, error: sessErr } = await supabaseClient.auth.getSession();
+          if (sessErr) throw sessErr;
           const authUser = sessionRes && sessionRes.session ? sessionRes.session.user : null;
           syncAuthStatusUI(authUser);
 
-          let profRow = null;
-          let dataRow = null;
-
-          if (authUser) {
-            appState.profile.authUid = authUser.id;
-            if (authUser.email) appState.profile.email = authUser.email;
-
-            const [p1, d1] = await Promise.all([
-              supabaseClient.from('athlete_profiles').select('*').eq('user_id', authUser.id).maybeSingle(),
-              supabaseClient.from('athlete_data').select('*').eq('user_id', authUser.id).maybeSingle()
-            ]);
-            if (!p1.error) profRow = p1.data || null;
-            if (!d1.error) dataRow = d1.data || null;
-
-            if (!profRow && !dataRow) {
-              await persistAndPushCloud(true);
-              refreshAllUI();
-              setCloudBadge('Server Tersinkron', 'ready');
-              if (notify) showToast('Profil & data atlet berhasil disinkronkan ke Supabase!');
-              return true;
+          // Strictly require authenticated user for cross-device cloud sync; never leak public/other user rows
+          if (!authUser) {
+            syncDiagnostics.hasProfileRow = false;
+            syncDiagnostics.hasDataRow = false;
+            syncDiagnostics.lastMessage = 'Belum login Supabase — login dengan akun yang sama di semua device.';
+            refreshAllUI();
+            setCloudBadge('Perlu Login Cloud', 'ready');
+            if (notify) {
+              showToast('Silakan Login di menu Akun Atlet dengan akun Supabase yang sama antar-device.', 'info');
             }
-          } else {
-            const { data: pubData } = await supabaseClient
-              .from('athlete_data')
-              .select('*')
-              .order('updated_at', { ascending: false })
-              .limit(1)
-              .maybeSingle();
-            if (pubData) {
-              dataRow = pubData;
-              if (pubData.user_id) {
-                const { data: pubProf } = await supabaseClient
-                  .from('athlete_profiles')
-                  .select('*')
-                  .eq('user_id', pubData.user_id)
-                  .maybeSingle();
-                profRow = pubProf || null;
-              }
-            }
+            return false;
           }
 
-          if (profRow || dataRow) {
-            applyRemoteSnapshot(profRow, dataRow);
+          appState.profile.authUid = authUser.id;
+          if (authUser.email) appState.profile.email = authUser.email;
+
+          const [p1, d1] = await Promise.all([
+            supabaseClient.from('athlete_profiles').select('*').eq('user_id', authUser.id).maybeSingle(),
+            supabaseClient.from('athlete_data').select('*').eq('user_id', authUser.id).maybeSingle()
+          ]);
+
+          if (p1.error) throw new Error(`athlete_profiles: ${p1.error.message}`);
+          if (d1.error) throw new Error(`athlete_data: ${d1.error.message}`);
+
+          syncDiagnostics.hasProfileRow = Boolean(p1.data);
+          syncDiagnostics.hasDataRow = Boolean(d1.data);
+          syncDiagnostics.lastPullAt = new Date().toLocaleTimeString('id-ID');
+
+          if (!p1.data && !d1.data) {
+            syncDiagnostics.lastMessage = 'Baris user belum ada di cloud — pushing initial data...';
+            await persistAndPushCloud(true);
+            refreshAllUI();
+            setCloudBadge('Server Tersinkron', 'ready');
+            if (notify) showToast('Data awal berhasil diunggah ke akun Supabase Anda!');
+            return true;
           }
 
+          applyAuthenticatedRemoteSnapshot(p1.data || null, d1.data || null, authUser);
+          syncDiagnostics.lastMessage = 'Pull & merge sukses (auth.uid terverifikasi)';
           refreshAllUI();
-          setCloudBadge(authUser ? 'Server Tersinkron' : 'Data Siap', 'ready');
+          await persistAndPushCloud(true);
+          setCloudBadge('Server Tersinkron', 'ready');
           if (notify) {
-            showToast(
-              authUser
-                ? 'Data berhasil ditarik & disamakan dari Supabase!'
-                : 'Data atlet diperbarui. Login di menu Akun untuk menyimpan perubahan ke server.',
-              authUser ? 'success' : 'info'
-            );
+            showToast('Data berhasil disinkronkan dari Supabase untuk akun Anda!');
           }
           return true;
         } catch (err) {
-          console.warn('Supabase pull notice:', err);
+          console.warn('Supabase pull error:', err);
+          syncDiagnostics.lastMessage = err.message || String(err);
           refreshAllUI();
-          setCloudBadge('Data Siap', 'ready');
-          if (notify) showToast('Data aktif tetap aman ditampilkan.', 'info');
+          setCloudBadge('Cek RLS Supabase', 'error');
+          if (notify) showToast(`Sinkronisasi gagal: ${err.message || err}`, 'error');
           return false;
         }
       }
@@ -1505,7 +1490,7 @@
         refreshAllUI();
 
         if (!supabaseClient) {
-          setCloudBadge('Data Siap', 'ready');
+          setCloudBadge('Preview Lokal Aktif', 'ready');
           return false;
         }
 
@@ -1513,9 +1498,11 @@
           try {
             const { data: sessionRes } = await supabaseClient.auth.getSession();
             const authUser = sessionRes && sessionRes.session ? sessionRes.session.user : null;
+            syncAuthStatusUI(authUser);
 
             if (!authUser) {
-              setCloudBadge('Data Siap', 'ready');
+              syncDiagnostics.lastMessage = 'Login dulu agar perubahan tersimpan ke server Supabase.';
+              setCloudBadge('Perlu Login Cloud', 'ready');
               return false;
             }
 
@@ -1532,6 +1519,7 @@
               },
               sessions: appState.sessions,
               shoes: appState.shoes,
+              deletedIds: appState.deletedIds,
               activeSessionId: appState.activeSessionId,
               weeklyPlan: appState.weeklyPlan,
               planMeta: appState.planMeta,
@@ -1554,22 +1542,27 @@
                 avatar_url: appState.profile.avatar_url,
                 friends: appState.friends,
                 updated_at: tsIso
-              }),
+              }, { onConflict: 'user_id' }),
               supabaseClient.from('athlete_data').upsert({
                 user_id: authUser.id,
                 payload,
                 updated_at: tsIso
-              })
+              }, { onConflict: 'user_id' })
             ]);
 
-            if (profRes.error) throw profRes.error;
-            if (dataRes.error) throw dataRes.error;
+            if (profRes.error) throw new Error(`upsert athlete_profiles: ${profRes.error.message}`);
+            if (dataRes.error) throw new Error(`upsert athlete_data: ${dataRes.error.message}`);
 
+            syncDiagnostics.hasProfileRow = true;
+            syncDiagnostics.hasDataRow = true;
+            syncDiagnostics.lastPushAt = new Date().toLocaleTimeString('id-ID');
+            syncDiagnostics.lastMessage = 'Push ke Supabase berhasil';
             setCloudBadge('Server Tersinkron', 'ready');
             return true;
           } catch (err) {
-            console.warn('Supabase push notice:', err);
-            setCloudBadge('Data Siap', 'ready');
+            console.warn('Supabase push error:', err);
+            syncDiagnostics.lastMessage = err.message || String(err);
+            setCloudBadge('Cek RLS Supabase', 'error');
             return false;
           }
         };
@@ -2883,24 +2876,24 @@
             }
             if (data?.user) {
               appState.profile.authUid = data.user.id;
-              appState.profile.email = data.user.email || email;
-              document.getElementById('authStatusBadge').textContent = `Login: ${appState.profile.email}`;
-              document.getElementById('supabaseLogoutBtn').classList.remove('hidden');
-              await pullAndMergeFromSupabase(true);
-              await persistAndPushCloud();
-            }
+          document.getElementById('supabaseForcePushBtn')?.addEventListener('click', async () => {
+            const ok = await persistAndPushCloud(true);
+            if (ok) showToast('Data berhasil di-push ke Supabase!');
+            else showToast(syncDiagnostics.lastMessage || 'Gagal push ke Supabase.', 'error');
           });
-          document.getElementById('supabaseRegisterBtn')?.addEventListener('click', async () => {
-            if (!supabaseClient) return;
-            const email = document.getElementById('authEmailInput').value.trim();
-            const password = document.getElementById('authPasswordInput').value;
-            if (!email || !password) {
-              showToast('Masukkan email dan password baru.', 'error');
-              return;
-            }
-            const { error } = await supabaseClient.auth.signUp({ email, password });
-            if (error) showToast(`Registrasi: ${error.message}`, 'error');
-            else showToast('Registrasi berhasil! Silakan cek email atau klik Login.');
+          document.getElementById('copyRlsSqlBtn')?.addEventListener('click', () => {
+            try {
+              if (navigator.clipboard?.writeText) navigator.clipboard.writeText(SUPABASE_RLS_SQL);
+              else {
+                const ta = document.createElement('textarea');
+                ta.value = SUPABASE_RLS_SQL;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+              }
+            } catch (e) {}
+            showToast('SQL tabel & policy RLS disalin! Jalankan di Supabase SQL Editor.');
           });
           document.getElementById('supabaseLogoutBtn')?.addEventListener('click', async () => {
             if (supabaseClient) await supabaseClient.auth.signOut();
@@ -2943,10 +2936,11 @@
                 renderShoesGrid();
               }
             } else if (delId) {
-              appState.shoes = appState.shoes.filter(x => x.id !== delId);
-              persistAndPushCloud();
-              renderShoesGrid();
-            }
+            markItemDeleted('shoes', delId);
+            appState.shoes = appState.shoes.filter(x => x.id !== delId);
+            persistAndPushCloud();
+            renderShoesGrid();
+          }
           });
         } catch (err) { console.warn('Overview bind error:', err); }
 
@@ -2974,6 +2968,7 @@
                 showToast('Minimal harus ada 1 aktivitas tersisa.', 'info');
                 return;
               }
+              markItemDeleted('sessions', id);
               appState.sessions = appState.sessions.filter(s => s.id !== id);
               if (appState.activeSessionId === id) appState.activeSessionId = appState.sessions[0].id;
               persistAndPushCloud();
@@ -3001,6 +2996,7 @@
           document.getElementById('deleteActiveSessionBtn')?.addEventListener('click', () => {
             const cur = getCurrentTelemetrySession();
             if (!cur || appState.sessions.length <= 1) return;
+            markItemDeleted('sessions', cur.id);
             appState.sessions = appState.sessions.filter(s => s.id !== cur.id);
             appState.activeSessionId = appState.sessions[0].id;
             persistAndPushCloud();
