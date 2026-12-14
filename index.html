@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STRIDE//PLAN PRO — Cloud Telemetry &amp; Training Suite</title>
+  <title>STRIDE//PLAN PRO — Cloud Telemetry &amp; Telegram Bot Suite</title>
 
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,9 +33,9 @@
     }
   </script>
 
-  <!-- Leaflet Map CSS & JS (100% Free, Zero API Keys, Zero Watermarks) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Leaflet Map CSS & JS (100% Free, Zero API Keys, Esri ArcGIS Multi-Layer) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -70,9 +70,11 @@
       background: #061318 !important;
       font-family: 'Inter', sans-serif !important;
       z-index: 10 !important;
+      width: 100% !important;
+      height: 100% !important;
     }
-    .dark-osm-tiles {
-      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
+    .leaflet-tile-pane img {
+      max-width: none !important;
     }
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
@@ -196,6 +198,18 @@
         <div id="authFeedbackMsg" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-200 font-medium leading-relaxed"></div>
       </div>
 
+      <!-- Direct Telegram Bot Quick Link inside Auth Screen -->
+      <div class="rounded-2xl bg-sky-500/10 border border-sky-400/30 p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="text-[11px] font-mono font-bold text-sky-300">BOT NOTIFIKASI TELEGRAM AKTIF</div>
+          <div class="text-xs text-slate-300">Hubungkan <span class="font-mono text-white font-bold">@StridePlanProbot</span> untuk notifikasi otomatis</div>
+        </div>
+        <a href="https://t.me/StridePlanProbot?start=connect" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition inline-flex items-center gap-1.5">
+          <span>Buka @StridePlanProbot</span>
+          <span>&nearr;</span>
+        </a>
+      </div>
+
       <!-- Collapsible Project Config & SQL Setup -->
       <details class="rounded-2xl bg-[#08151A] border border-white/10 p-3.5 text-xs">
         <summary class="cursor-pointer font-mono text-emerald-300 font-bold select-none">
@@ -263,7 +277,7 @@ alter table public.athlete_data enable row level security;</pre>
             <span class="text-lg sm:text-xl font-black tracking-tight text-[#18D27C]">//PLAN PRO</span>
             <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">CLOUD SYNC</span>
           </div>
-          <p class="text-[11px] font-mono tracking-wider text-slate-400 uppercase">Zero-LocalStorage Telemetry &amp; AI Adaptive Coach</p>
+          <p class="text-[11px] font-mono tracking-wider text-slate-400 uppercase">Zero-LocalStorage Telemetry &amp; Telegram Bot Bridge</p>
         </div>
       </div>
 
@@ -275,11 +289,16 @@ alter table public.athlete_data enable row level security;</pre>
           <input id="gpxFileInput" type="file" accept=".gpx,.tcx,.xml" class="hidden" />
         </label>
 
+        <a href="https://t.me/StridePlanProbot?start=connect" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-xs font-bold text-sky-300 transition" title="Hubungkan langsung ke Bot Telegram @StridePlanProbot">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+          <span>@StridePlanProbot</span>
+        </a>
+
         <button type="button" data-action="sync-now" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition">
           Sync Sekarang
         </button>
 
-        <button type="button" data-action="purge-localstorage" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-bold text-rose-200 transition">
+        <button type="button" data-action="purge-localstorage" class="hidden md:inline-block px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-bold text-rose-200 transition">
           Hapus Local Storage (<span class="js-ls-bytes">0B</span>)
         </button>
 
@@ -314,8 +333,8 @@ alter table public.athlete_data enable row level security;</pre>
         <button type="button" data-tab="community" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 text-slate-300 hover:bg-white/10 transition">
           5. Komunitas &amp; Teman
         </button>
-        <button type="button" data-tab="telegram" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 text-slate-300 hover:bg-white/10 transition">
-          6. Telegram Bot Bridge
+        <button type="button" data-tab="telegram" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30 hover:bg-sky-500/25 transition">
+          6. Telegram Bot Bridge (@StridePlanProbot)
         </button>
         <button type="button" data-tab="cloudsync" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
           7. Profil &amp; Cloud Sync
@@ -342,7 +361,7 @@ alter table public.athlete_data enable row level security;</pre>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" id="btnPrevWeek" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold">&larr; Minggu Lalu</button>
           <div id="weekRangeLabel" class="px-4 py-2 rounded-xl bg-slate-900 border border-emerald-500/30 font-mono text-xs font-bold text-emerald-300">
-            07 Des – 13 Des 2026
+            14 Des – 20 Des 2026
           </div>
           <button type="button" id="btnNextWeek" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold">Minggu Depan &rarr;</button>
           <button type="button" id="btnOpenShareModalTop" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition">
@@ -468,12 +487,21 @@ alter table public.athlete_data enable row level security;</pre>
       <div class="glass-panel rounded-2xl p-5 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div>
-            <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">TELEMETRI GPS &amp; PETA OPENSTREETMAP (0 API KEY • 0 WATERMARK)</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">TELEMETRI GPS &amp; PETA MULTI-PROVIDER (0 API KEY • ANTI-BLOKIR)</span>
+              <span id="telMapProviderBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-mono text-emerald-300 font-bold">
+                Peta Aktif • Esri Dark Gray (0 API Key)
+              </span>
+            </div>
             <h2 id="activeActivityTitle" class="text-xl sm:text-2xl font-black text-white mt-0.5">Sesi Lari</h2>
             <p id="activeActivityMeta" class="text-xs font-mono text-slate-400 mt-0.5">-</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnRecenterTelemetry" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-xs font-semibold text-emerald-300 transition">
+              🎯 Fokus Rute
+            </button>
+
             <button type="button" id="btnLocateTelemetry" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-semibold text-sky-300 transition">
               📍 Lokasi Saya
             </button>
@@ -526,7 +554,7 @@ alter table public.athlete_data enable row level security;</pre>
           <div class="bg-[#08151A] rounded-xl p-3.5 border border-white/10 border-l-4 border-l-[#A855F7]">
             <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">RUNNING POWER</div>
             <div id="telPower" class="text-xl font-black font-mono text-purple-300 mt-1">0 W</div>
-            <div id="telWeight" class="text-[11px] font-mono text-slate-400 mt-0.5">Atlet: 69 kg</div>
+            <div id="telWeight" class="text-[11px] font-mono text-slate-400 mt-0.5">Atlet: 64 kg</div>
           </div>
 
           <div class="bg-[#08151A] rounded-xl p-3.5 border border-white/10 border-l-4 border-l-[#3B82F6]">
@@ -539,7 +567,7 @@ alter table public.athlete_data enable row level security;</pre>
         <!-- Leaflet Map & Elevation Profile + Splits -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-8 space-y-3">
-            <div id="telemetryMapWrapper" class="relative rounded-2xl overflow-hidden border border-white/10 h-[380px] sm:h-[430px] bg-[#061318]">
+            <div id="telemetryMapWrapper" class="relative rounded-2xl overflow-hidden border border-white/10 h-[390px] sm:h-[440px] bg-[#061318]">
               <div id="telemetryMap" class="w-full h-full"></div>
               <div id="heatmapLegend" class="absolute bottom-3 left-3 z-20 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-white/15 text-[11px] font-mono text-slate-200 flex items-center gap-2 pointer-events-none">
                 <span id="heatLegendTitle">Heatmap: Pace</span>
@@ -587,7 +615,7 @@ alter table public.athlete_data enable row level security;</pre>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="text-lg font-bold text-white">Riwayat Aktivitas &amp; Manajemen Sesi</h3>
-            <p class="text-xs text-slate-400">Tersimpan per akun pengguna di Supabase Cloud</p>
+            <p class="text-xs text-slate-400">Tersimpan per akun pengguna di Supabase Cloud &amp; otomatis mengirim notif ke Telegram jika aktif</p>
           </div>
           <button type="button" id="btnAddManualActivity" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition">
             + Tambah Aktivitas Manual
@@ -604,7 +632,12 @@ alter table public.athlete_data enable row level security;</pre>
       <div class="glass-panel rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">STRAVA GPX 1.1 ROUTE BUILDER</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">STRAVA GPX 1.1 ROUTE BUILDER</span>
+              <span id="studioMapProviderBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-mono text-emerald-300 font-bold">
+                Peta Aktif • Esri Dark Gray (0 API Key)
+              </span>
+            </div>
             <h2 class="text-xl font-bold text-white">GPX Studio — Snap to Road, Loop &amp; Elevation Contour</h2>
             <p class="text-xs text-slate-400">Klik di peta untuk menambah titik rute, aktifkan Snap-to-Road OSRM, buat Loop/Out &amp; Back, dan ekspor file `.GPX` 1.1 valid</p>
           </div>
@@ -626,7 +659,7 @@ alter table public.athlete_data enable row level security;</pre>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div id="studioMapWrapper" class="lg:col-span-9 rounded-2xl overflow-hidden border border-white/10 h-[390px] relative bg-[#061318]">
+          <div id="studioMapWrapper" class="lg:col-span-9 rounded-2xl overflow-hidden border border-white/10 h-[400px] relative bg-[#061318]">
             <div id="studioMap" class="w-full h-full"></div>
             <div class="absolute bottom-3 left-3 z-20 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 text-xs font-mono text-emerald-300 pointer-events-none">
               Jarak Rute: <span id="studioDistLabel" class="font-bold text-white">0.00 km</span> • Gain: <span id="studioGainLabel" class="font-bold text-white">+0 m</span>
@@ -854,49 +887,221 @@ alter table public.athlete_data enable row level security;</pre>
     </section>
 
     <!-- =================================================================== -->
-    <!-- TAB 6: TELEGRAM BOT BRIDGE                                          -->
+    <!-- TAB 6: TELEGRAM BOT BRIDGE (@StridePlanProbot) & CUSTOM SCHEDULER   -->
     <!-- =================================================================== -->
     <section id="sec-telegram" class="app-section hidden space-y-6">
-      <div class="glass-panel rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+        <!-- Header & Direct Deep-Link Banner -->
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
           <div>
-            <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400">TELEGRAM TELEMETRY &amp; GPX RELAY BRIDGE</span>
-            <h2 class="text-xl font-bold text-white">Integrasi Bot Telegram &amp; Pengingat Latihan Otomatis</h2>
-            <p class="text-xs text-slate-400">Kirim ringkasan telemetri sesi atau jadwalkan pengingat mingguan langsung ke akun Telegram Anda</p>
+            <span class="text-[11px] font-mono uppercase tracking-widest text-sky-400">TELEGRAM TELEMETRY &amp; DIRECT BOT AUTOMATION</span>
+            <h2 class="text-xl font-bold text-white mt-0.5">Integrasi Bot Telegram <span class="text-sky-400">@StridePlanProbot</span></h2>
+            <p class="text-xs text-slate-400 mt-0.5">Hubungkan sekali untuk menerima ringkasan telemetri otomatis saat upload GPX/TCX maupun pengingat jadwal kustom tanpa membuka aplikasi web</p>
           </div>
-          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-300 cursor-pointer">
-            <input id="chkAutoWeeklyReminder" type="checkbox" checked class="accent-emerald-500" />
-            <span>Pengingat Mingguan Aktif (Senin 06:00 WIB)</span>
-          </label>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="https://t.me/StridePlanProbot?start=connect" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-sky-500/25 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+              <span>Buka Bot &amp; Tekan START (t.me/StridePlanProbot)</span>
+            </a>
+            <button type="button" id="btnCopyTgDeepLink" class="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-slate-200 transition">
+              Salin Link Bot
+            </button>
+          </div>
         </div>
 
+        <!-- 3-Step Quick Connection Guide -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-400/25 space-y-1">
+            <div class="text-[11px] font-mono font-bold text-sky-300">LANGKAH 1 • BUKA BOT</div>
+            <p class="text-xs text-slate-200">Klik tombol <a href="https://t.me/StridePlanProbot?start=connect" target="_blank" rel="noopener noreferrer" class="underline font-bold text-sky-300">t.me/StridePlanProbot?start=connect</a> lalu tekan tombol <strong>START</strong> di aplikasi Telegram Anda.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 space-y-1">
+            <div class="text-[11px] font-mono font-bold text-emerald-300">LANGKAH 2 • DETEKSI CHAT ID</div>
+            <p class="text-xs text-slate-200">Klik <strong>"Ambil Chat ID Otomatis"</strong> di bawah agar sistem membaca Chat ID Telegram asli Anda (mencegah error <em>chat not found</em>).</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-purple-500/10 border border-purple-400/25 space-y-1">
+            <div class="text-[11px] font-mono font-bold text-purple-300">LANGKAH 3 • JADWAL &amp; AUTO-NOTIF</div>
+            <p class="text-xs text-slate-200">Atur jadwal kirim otomatis (setiap hari atau hari pilihan + jam &amp; zona waktu) serta notifikasi otomatis saat upload GPX/TCX.</p>
+          </div>
+        </div>
+
+        <!-- Main Configuration & Live Delivery Diagnostics Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-6 space-y-3 bg-[#08151A] p-4 rounded-2xl border border-white/10">
+          <!-- Left Column: Bot Credentials, Auto-Detect Chat ID & Custom Scheduler -->
+          <div class="lg:col-span-6 space-y-4 bg-[#08151A] p-4 sm:p-5 rounded-2xl border border-white/10">
             <div>
-              <label class="text-xs font-mono text-slate-400 block mb-1">Bot Token (@BotFather)</label>
-              <input id="tgBotToken" type="password" placeholder="123456789:AAHxxxxxxxxxxxxxxxxxxxx" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs font-mono text-white" />
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-mono text-slate-400">Bot Token (@StridePlanProbot)</label>
+                <button type="button" id="btnToggleTgToken" class="text-[11px] font-mono text-sky-300 hover:underline">Lihat / Sembunyikan Token</button>
+              </div>
+              <input id="tgBotToken" type="password" value="8697707026:AAEr9LhLluAVn2wOUujt2sVFG7P-5-MxnQw" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-sky-400" />
             </div>
+
             <div>
-              <label class="text-xs font-mono text-slate-400 block mb-1">Chat ID Tujuan</label>
-              <input id="tgChatId" type="text" value="849201942" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs font-mono text-white" />
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-mono text-slate-400">Chat ID Tujuan (Wajib dari akun Anda)</label>
+                <span id="tgChatOwnerBadge" class="text-[11px] font-mono text-emerald-400">Belum terdeteksi</span>
+              </div>
+              <div class="flex gap-2">
+                <input id="tgChatId" type="text" placeholder="Klik Ambil Chat ID Otomatis setelah /start bot" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-sky-400" />
+                <button type="button" id="btnAutoDetectTgChatId" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs shrink-0 transition">
+                  Ambil Chat ID Otomatis
+                </button>
+              </div>
             </div>
+
+            <!-- Auto-Upload Toggle -->
+            <div class="pt-1 border-t border-white/10">
+              <label class="flex items-center justify-between p-3 rounded-xl bg-slate-900/90 border border-white/5 cursor-pointer">
+                <div>
+                  <div class="text-xs font-bold text-white">Auto-Kirim Notifikasi Saat Upload GPX/TCX</div>
+                  <div class="text-[11px] text-slate-400">Langsung kirim telemetri ke @StridePlanProbot saat file diimpor</div>
+                </div>
+                <input id="chkAutoNotifyOnUpload" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+              </label>
+            </div>
+
+            <!-- Custom Telegram Schedule Settings (Daily vs Custom Days + Time + Timezone) -->
+            <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-sky-400/25 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-white">Penjadwalan Pengingat Telegram Otomatis</div>
+                  <div class="text-[11px] text-slate-400">Pilih jadwal setiap hari atau hari kustom sesuai zona waktu Anda</div>
+                </div>
+                <input id="chkTgScheduleEnabled" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+              </div>
+
+              <!-- Mode Selector: Daily vs Custom Days -->
+              <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950 border border-white/10">
+                <button type="button" id="btnSchedModeDaily" class="py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-xs transition">
+                  Setiap Hari (Daily)
+                </button>
+                <button type="button" id="btnSchedModeCustom" class="py-1.5 rounded-lg text-slate-300 hover:text-white font-bold text-xs transition">
+                  Pilih Hari Kustom
+                </button>
+              </div>
+
+              <!-- Custom Days Multi-Checkbox (Senin - Minggu) -->
+              <div id="tgCustomDaysWrap" class="space-y-1.5">
+                <div class="text-[11px] font-mono text-slate-400">CENTANG HARI PENGIRIMAN (MIS. SENIN, RABU, JUMAT, MINGGU):</div>
+                <div class="grid grid-cols-7 gap-1.5 text-center">
+                  <label class="cursor-pointer flex flex-col items-center justify-center p-1.5 rounded-lg bg-slate-950 border border-white/10 hover:border-emerald-400/50">
+                    <input type="checkbox" class="tg-day-chk accent-emerald-500 mb-1" value="1" checked />
+                    <span class="text-[11px] font-mono font-bold text-slate-200">Sen</span>
+                  </label>
+                  <label class="cursor-pointer flex flex-col items-center justify-center p-1.5 rounded-lg bg-slate-950 border border-white/10 hover:border-emerald-400/50">
+                    <input type="checkbox" class="tg-day-chk accent-emerald-500 mb-1" value="2" />
+                    <span class="text-[11px] font-mono font-bold text-slate-200">Sel</span>
+                  </label>
+                  <label class="cursor-pointer flex flex-col items-center justify-center p-1.5 rounded-lg bg-slate-950 border border-white/10 hover:border-emerald-400/50">
+                    <input type="checkbox" class="tg-day-chk accent-emerald-500 mb-1" value="3" checked />
+                    <span class="text-[11px] font-mono font-bold text-slate-200">Rab</span>
+                  </label>
+                  <label class="cursor-pointer flex flex-col items-center justify-center p-1.5 rounded-lg bg-slate-950 border border-white/10 hover:border-emerald-400/50">
+                    <input type="checkbox" class="tg-day-chk accent-emerald-500 mb-1" value="4" />
+                    <span class="text-[11px] font-mono font-bold text-slate-200">Kam</span>
+                  </label>
+                  <label class="cursor-pointer flex flex-col items-center justify-center p-1.5 rounded-lg bg-slate-950 border border-white/10 hover:border-emerald-400/50">
+                    <input type="checkbox" class="tg-day-chk accent-emerald-500 mb-1" value="5" checked />
+                    <span class="text-[11px] font-mono font-bold text-slate-200">Jum</span>
+                  </label>
+                  <label class="cursor-pointer flex flex-col items-center justify-center p-1.5 rounded-lg bg-slate-950 border border-white/10 hover:border-emerald-400/50">
+                    <input type="checkbox" class="tg-day-chk accent-emerald-500 mb-1" value="6" />
+                    <span class="text-[11px] font-mono font-bold text-slate-200">Sab</span>
+                  </label>
+                  <label class="cursor-pointer flex flex-col items-center justify-center p-1.5 rounded-lg bg-slate-950 border border-white/10 hover:border-emerald-400/50">
+                    <input type="checkbox" class="tg-day-chk accent-emerald-500 mb-1" value="0" checked />
+                    <span class="text-[11px] font-mono font-bold text-slate-200">Min</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Time & Location Timezone -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[11px] font-mono text-slate-400 block mb-1">Jam Kirim</label>
+                  <input id="tgScheduleTime" type="time" value="06:00" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-emerald-400" />
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="text-[11px] font-mono text-slate-400">Zona Waktu Lokasi</label>
+                    <button type="button" id="btnDetectLocalTz" class="text-[10px] font-mono text-sky-300 hover:underline">Deteksi Lokasi</button>
+                  </div>
+                  <select id="tgScheduleTimezone" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs font-mono text-white focus:outline-none focus:border-emerald-400">
+                    <option value="Asia/Jakarta">Asia/Jakarta (WIB / UTC+7)</option>
+                    <option value="Asia/Makassar">Asia/Makassar (WITA / UTC+8)</option>
+                    <option value="Asia/Jayapura">Asia/Jayapura (WIT / UTC+9)</option>
+                    <option value="Asia/Singapore">Asia/Singapore (SGT / UTC+8)</option>
+                    <option value="UTC">UTC (Universal Time)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Live Next Scheduled Run Display -->
+              <div class="px-3 py-2 rounded-xl bg-slate-950 border border-emerald-500/25 flex items-center justify-between text-[11px] font-mono">
+                <span class="text-slate-400">Jadwal Berikutnya:</span>
+                <span id="tgNextScheduleLabel" class="text-emerald-300 font-bold">Menghitung jadwal...</span>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
             <div class="flex flex-wrap gap-2 pt-1">
-              <button type="button" id="btnSendTgTelemetry" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">
-                Kirim Ringkasan Sesi ke Telegram
+              <button type="button" id="btnSaveTgConfig" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs transition">
+                Simpan Jadwal ke Cloud
               </button>
-              <button type="button" id="btnTestTgReminder" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200">
+              <button type="button" id="btnSendTgTelemetry" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition">
+                Kirim Ringkasan Sesi Sekarang
+              </button>
+              <button type="button" id="btnTestTgReminder" class="px-3.5 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-xs font-bold text-sky-300 transition">
                 Uji Pengingat Jadwal
               </button>
             </div>
           </div>
 
-          <div class="lg:col-span-6 bg-[#08151A] p-4 rounded-2xl border border-white/10 flex flex-col justify-between">
+          <!-- Right Column: Message Preview & Real Delivery Diagnostic Log -->
+          <div class="lg:col-span-6 bg-[#08151A] p-4 sm:p-5 rounded-2xl border border-white/10 flex flex-col justify-between space-y-4">
             <div>
-              <div class="text-xs font-mono uppercase tracking-wider text-emerald-400 mb-2">Pratinjau Pesan Telegram</div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Pratinjau Pesan Telegram</span>
+                <span class="text-[10px] font-mono text-slate-400">HTML / UTF-8 Telemetry</span>
+              </div>
               <pre id="tgMessagePreview" class="text-xs font-mono text-slate-200 bg-slate-950/90 p-3.5 rounded-xl border border-white/5 whitespace-pre-wrap leading-relaxed"></pre>
+            </div>
+
+            <!-- Real Delivery Diagnostic Status Box -->
+            <div id="tgDeliveryLog" class="p-3.5 rounded-xl bg-slate-950 border border-white/10 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-mono font-bold text-slate-300">STATUS &amp; LOG PENGIRIMAN TELEGRAM</span>
+                <span id="tgStatusPill" class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-mono text-slate-300">SIAP MENGIRIM</span>
+              </div>
+              <div id="tgDiagnosticText" class="text-xs text-slate-400 leading-relaxed">
+                Klik <a href="https://t.me/StridePlanProbot?start=connect" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline font-bold">@StridePlanProbot</a> lalu tekan <strong>START</strong> di Telegram, kemudian klik <strong>Ambil Chat ID Otomatis</strong> untuk verifikasi pengiriman nyata.
+              </div>
             </div>
           </div>
         </div>
+
+        <!-- Background Serverless Automation (Works Even When Web App Is Closed!) -->
+        <details class="rounded-2xl bg-[#08151A] border border-sky-400/30 p-4 text-xs" open>
+          <summary class="cursor-pointer font-mono text-sky-300 font-bold select-none flex items-center justify-between">
+            <span>OTOMASI SERVERLESS SAAT WEB APP DITUTUP — Supabase Edge Function + pg_cron Otomatis Sesuai Jam &amp; Zona Waktu</span>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-white/10 space-y-3">
+            <p class="text-slate-300 leading-relaxed">
+              Skrip di bawah otomatis menyesuaikan <strong>ekspresi Cron UTC</strong> berdasarkan pilihan hari, jam kirim, dan zona waktu lokasi Anda di atas agar pengingat tetap terkirim ke <code>@StridePlanProbot</code> meskipun browser/HP tertutup, sekaligus mendukung upload file <code>.gpx</code> langsung di chat Telegram:
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btnCopyEdgeFn" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 font-bold text-xs">
+                Salin Kode Edge Function &amp; pg_cron SQL
+              </button>
+              <a href="https://api.telegram.org/bot8697707026:AAEr9LhLluAVn2wOUujt2sVFG7P-5-MxnQw/getMe" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-mono text-[11px]">
+                Cek Status Bot API (getMe) &nearr;
+              </a>
+            </div>
+            <pre id="tgEdgeFunctionSnippet" class="text-[11px] font-mono text-slate-300 bg-slate-950 p-3.5 rounded-xl overflow-x-auto custom-scroll"></pre>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -938,7 +1143,7 @@ alter table public.athlete_data enable row level security;</pre>
               </div>
               <div>
                 <label class="text-xs text-slate-400 block mb-1">Berat Badan (kg)</label>
-                <input id="tabProfileWeightInput" type="number" value="69" min="35" max="150" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs font-mono text-white" />
+                <input id="tabProfileWeightInput" type="number" value="64" min="35" max="150" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs font-mono text-white" />
               </div>
               <div>
                 <label class="text-xs text-slate-400 block mb-1">Target 10K</label>
@@ -1106,17 +1311,20 @@ create policy "Data update own"
   </div>
 
   <!-- ===================================================================== -->
-  <!-- APPLICATION SCRIPT (ZERO LOCALSTORAGE, ISOLATED ACCOUNT CLOUD SYNC)   -->
+  <!-- APPLICATION SCRIPT (ZERO LOCALSTORAGE, ESRI ARCGIS MAPS, REAL TELEGRAM)-->
   <!-- ===================================================================== -->
   <script>
     (function () {
       'use strict';
 
       // =======================================================================
-      // 1. NEW DEFAULT SUPABASE CREDENTIALS & PURE RAM-ONLY STORAGE ADAPTER
+      // 1. SUPABASE & TELEGRAM BOT CONSTANTS + PURE RAM-ONLY STORAGE ADAPTER
       // =======================================================================
       const DEFAULT_SUPABASE_URL = 'https://umjxnidrpmzkrqcnohaf.supabase.co';
       const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_dGnF8S4R8eAVeMZrL00-6g_Y0vQxGSx';
+      const DEFAULT_TG_BOT_TOKEN = '8697707026:AAEr9LhLluAVn2wOUujt2sVFG7P-5-MxnQw';
+      const DEFAULT_TG_BOT_USERNAME = 'StridePlanProbot';
+      const DEFAULT_TG_DEEP_LINK = 'https://t.me/StridePlanProbot?start=connect';
 
       let activeSupabaseUrl = DEFAULT_SUPABASE_URL;
       let activeSupabaseKey = DEFAULT_SUPABASE_ANON_KEY;
@@ -1132,6 +1340,15 @@ create policy "Data update own"
           ramAuthMemory.delete(key);
         }
       };
+
+      function detectBrowserTimezone() {
+        try {
+          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          return tz || 'Asia/Jakarta';
+        } catch (e) {
+          return 'Asia/Jakarta';
+        }
+      }
 
       function purgeAllBrowserLocalStorage(silent) {
         try {
@@ -1176,7 +1393,6 @@ create policy "Data update own"
         return summary;
       }
 
-      // Immediately purge any stale localStorage from previous sessions/projects on page load
       purgeAllBrowserLocalStorage(true);
 
       // =======================================================================
@@ -1236,6 +1452,18 @@ create policy "Data update own"
             target10k: '10K Sub-1:15',
             avatar: `https://placehold.co/96x96/10B981/FFFFFF?text=${encodeURIComponent(initials)}`
           },
+          telegramConfig: {
+            botToken: DEFAULT_TG_BOT_TOKEN,
+            chatId: '',
+            chatTitle: '',
+            autoNotifyOnUpload: true,
+            scheduleEnabled: true,
+            scheduleMode: 'daily',
+            scheduleDays: [1, 3, 5, 0],
+            scheduleTime: '06:00',
+            scheduleTimezone: detectBrowserTimezone(),
+            lastAutoTriggeredKey: ''
+          },
           weekOffset: 0,
           activeActivityId: 'act-init-1',
           heatmapMetric: 'pace',
@@ -1269,7 +1497,7 @@ create policy "Data update own"
               userId: 'USR-SOL-4410',
               name: 'Nadia Kusuma',
               title: 'Morning Threshold — Manahan Loop',
-              date: '13 Des 2026',
+              date: '14 Des 2026',
               distanceKm: 10.04,
               paceSec: 282,
               elevGain: 74,
@@ -1293,12 +1521,12 @@ create policy "Data update own"
         const isErr = type === 'error';
         const borderClass = isErr ? 'border-rose-500 text-rose-200' : 'border-emerald-400 text-emerald-200';
         el.className = `pointer-events-auto px-4 py-3 rounded-xl bg-slate-950/95 border ${borderClass} shadow-xl text-xs font-semibold flex items-center gap-2 transition-all`;
-        el.innerHTML = `<span class="w-2 h-2 rounded-full ${isErr ? 'bg-rose-500' : 'bg-emerald-400'}"></span><span>${msg}</span>`;
+        el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${isErr ? 'bg-rose-500' : 'bg-emerald-400'}"></span><span>${msg}</span>`;
         container.appendChild(el);
         setTimeout(() => {
           el.style.opacity = '0';
           setTimeout(() => el.remove(), 300);
-        }, 3200);
+        }, 3800);
       }
 
       function formatPace(secPerKm) {
@@ -1318,6 +1546,21 @@ create policy "Data update own"
 
       function getActiveActivity() {
         return appState.activities.find((a) => a.id === appState.activeActivityId) || appState.activities[0];
+      }
+
+      function copyTextSafely(text, successMsg) {
+        const tempTa = document.createElement('textarea');
+        tempTa.value = text;
+        document.body.appendChild(tempTa);
+        tempTa.select();
+        tempTa.setSelectionRange(0, 99999);
+        try {
+          document.execCommand('copy');
+          showToast(successMsg || 'Teks berhasil disalin!');
+        } catch (err) {
+          showToast('Silakan blok dan salin teks secara manual', 'error');
+        }
+        tempTa.remove();
       }
 
       // =======================================================================
@@ -1464,7 +1707,6 @@ create policy "Data update own"
               appState.ownerEmail = currentSupabaseUser.email;
               appState.localUpdatedAt = latestCloudTs || Date.now();
             } else {
-              // Multi-device intelligent merge: gabungkan aktivitas & sepatu dari ke-3 device berdasarkan ID unik
               const mergedMap = new Map();
               (cloudData.payload.activities || []).forEach((a) => mergedMap.set(a.id, a));
               (appState.activities || []).forEach((a) => {
@@ -1489,6 +1731,27 @@ create policy "Data update own"
                 shoes: Array.from(mergedShoesMap.values()),
                 localUpdatedAt: Math.max(latestCloudTs, localTs, Date.now())
               };
+            }
+
+            if (!appState.telegramConfig) {
+              appState.telegramConfig = {
+                botToken: DEFAULT_TG_BOT_TOKEN,
+                chatId: '',
+                chatTitle: '',
+                autoNotifyOnUpload: true,
+                scheduleEnabled: true,
+                scheduleMode: 'daily',
+                scheduleDays: [1, 3, 5, 0],
+                scheduleTime: '06:00',
+                scheduleTimezone: detectBrowserTimezone(),
+                lastAutoTriggeredKey: ''
+              };
+            } else {
+              if (!appState.telegramConfig.botToken) appState.telegramConfig.botToken = DEFAULT_TG_BOT_TOKEN;
+              if (!appState.telegramConfig.scheduleMode) appState.telegramConfig.scheduleMode = 'daily';
+              if (!Array.isArray(appState.telegramConfig.scheduleDays)) appState.telegramConfig.scheduleDays = [1, 3, 5, 0];
+              if (!appState.telegramConfig.scheduleTime) appState.telegramConfig.scheduleTime = '06:00';
+              if (!appState.telegramConfig.scheduleTimezone) appState.telegramConfig.scheduleTimezone = detectBrowserTimezone();
             }
 
             if (cloudProfile) {
@@ -1532,7 +1795,6 @@ create policy "Data update own"
       async function pullOrInitStateFromSupabase(defaultAthleteName) {
         if (!supabaseClient || !currentSupabaseUser) return;
 
-        // Reset in-memory state cleanly so no data leaks from another account
         appState = createFreshAccountState(
           currentSupabaseUser.email,
           defaultAthleteName,
@@ -1545,7 +1807,6 @@ create policy "Data update own"
         startHttpsCloudSyncPolling();
       }
 
-      // Use HTTPS REST polling instead of WebSocket Realtime to avoid sandboxed Canvas SecurityError
       function startHttpsCloudSyncPolling() {
         if (cloudPollingInterval) {
           clearInterval(cloudPollingInterval);
@@ -1567,7 +1828,502 @@ create policy "Data update own"
       }
 
       // =======================================================================
-      // 5. GPX & TCX PARSER
+      // 5. REAL TELEGRAM BOT DELIVERY ENGINE, CUSTOM SCHEDULER & DIAGNOSTICS
+      // =======================================================================
+      const DAY_NAMES_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+      function getTimezoneOffsetHours(tzName) {
+        if (tzName === 'Asia/Jakarta') return 7;
+        if (tzName === 'Asia/Makassar' || tzName === 'Asia/Singapore') return 8;
+        if (tzName === 'Asia/Jayapura') return 9;
+        if (tzName === 'UTC') return 0;
+        try {
+          const now = new Date();
+          const tzDate = new Date(now.toLocaleString('en-US', { timeZone: tzName }));
+          const utcDate = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));
+          return Math.round((tzDate.getTime() - utcDate.getTime()) / 3600000);
+        } catch (e) {
+          return 7;
+        }
+      }
+
+      function getCurrentPartsInTimezone(tzName) {
+        const now = new Date();
+        try {
+          const fmt = new Intl.DateTimeFormat('en-GB', {
+            timeZone: tzName,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            weekday: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          });
+          const parts = fmt.formatToParts(now);
+          const map = {};
+          parts.forEach((p) => {
+            map[p.type] = p.value;
+          });
+          const wdMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+          const dayIdx = wdMap[map.weekday] !== undefined ? wdMap[map.weekday] : now.getDay();
+          const hh = String(map.hour === '24' ? '00' : map.hour).padStart(2, '0');
+          const mm = String(map.minute).padStart(2, '0');
+          return {
+            dateKey: `${map.year}-${map.month}-${map.day}`,
+            dayIdx,
+            timeStr: `${hh}:${mm}`,
+            hourNum: parseInt(hh, 10),
+            minNum: parseInt(mm, 10)
+          };
+        } catch (e) {
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          return {
+            dateKey: now.toISOString().slice(0, 10),
+            dayIdx: now.getDay(),
+            timeStr: `${hh}:${mm}`,
+            hourNum: now.getHours(),
+            minNum: now.getMinutes()
+          };
+        }
+      }
+
+      function computeNextScheduleAndCron() {
+        const cfg = appState.telegramConfig || {};
+        const enabled = cfg.scheduleEnabled !== false;
+        const mode = cfg.scheduleMode || 'daily';
+        const days = Array.isArray(cfg.scheduleDays) && cfg.scheduleDays.length > 0 ? cfg.scheduleDays : [1, 3, 5, 0];
+        const timeVal = cfg.scheduleTime || '06:00';
+        const tz = cfg.scheduleTimezone || detectBrowserTimezone();
+        const [targetH, targetM] = timeVal.split(':').map((n) => parseInt(n, 10) || 0);
+
+        const nextLabelEl = document.getElementById('tgNextScheduleLabel');
+        if (!enabled) {
+          if (nextLabelEl) nextLabelEl.textContent = 'Penjadwalan Nonaktif';
+        } else {
+          const nowParts = getCurrentPartsInTimezone(tz);
+          const nowTotalMins = nowParts.hourNum * 60 + nowParts.minNum;
+          const targetTotalMins = targetH * 60 + targetM;
+
+          let foundOffset = 0;
+          let foundDay = nowParts.dayIdx;
+          for (let offset = 0; offset <= 7; offset++) {
+            const candidateDay = (nowParts.dayIdx + offset) % 7;
+            const isAllowedDay = mode === 'daily' || days.includes(candidateDay);
+            if (!isAllowedDay) continue;
+            if (offset === 0 && targetTotalMins <= nowTotalMins) continue;
+            foundOffset = offset;
+            foundDay = candidateDay;
+            break;
+          }
+
+          const dayPrefix = foundOffset === 0 ? 'Hari Ini' : foundOffset === 1 ? 'Besok' : DAY_NAMES_ID[foundDay];
+          if (nextLabelEl) {
+            nextLabelEl.textContent = `${dayPrefix} (${DAY_NAMES_ID[foundDay]}), ${timeVal} (${tz})`;
+          }
+        }
+
+        // Update Serverless Edge Function + pg_cron SQL dynamically
+        const offsetH = getTimezoneOffsetHours(tz);
+        let utcHour = (targetH - offsetH) % 24;
+        let dayShift = 0;
+        if (utcHour < 0) {
+          utcHour += 24;
+          dayShift = -1;
+        }
+        const cronDaysField =
+          mode === 'daily'
+            ? '*'
+            : days
+                .map((d) => (d + dayShift + 7) % 7)
+                .sort((a, b) => a - b)
+                .join(',');
+        const cronExpr = `${targetM} ${utcHour} * * ${cronDaysField}`;
+
+        const snippetEl = document.getElementById('tgEdgeFunctionSnippet');
+        if (snippetEl) {
+          const activeChatId = cfg.chatId || 'ISI_CHAT_ID_ANDA';
+          snippetEl.textContent = `// 1. Supabase Edge Function: supabase/functions/telegram-stride-bot/index.ts
+// Mendukung upload file .GPX langsung di chat @StridePlanProbot & pengiriman terjadwal otomatis!
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const BOT_TOKEN = "${cfg.botToken || DEFAULT_TG_BOT_TOKEN}";
+
+serve(async (req) => {
+  const url = new URL(req.url);
+
+  // A. Endpoint Trigger Pengingat Terjadwal (dipanggil otomatis oleh pg_cron)
+  if (url.searchParams.get("action") === "scheduled_reminder") {
+    const chatId = url.searchParams.get("chat_id") || "${activeChatId}";
+    await fetch(\`https://api.telegram.org/bot\${BOT_TOKEN}/sendMessage\`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: "⏰ PENGINGAT JADWAL LARI STRIDE//PLAN PRO\\nHalo ${appState.athlete.name}! Waktunya sesi latihan terjadwal (${timeVal} ${tz}). Tetap konsisten menuju Sub-1:15 10K! 🏃‍♂️💨"
+      })
+    });
+    return new Response(JSON.stringify({ ok: true, mode: "scheduled_reminder" }));
+  }
+
+  // B. Webhook Telegram (saat user kirim /start atau file .GPX langsung di Telegram)
+  const update = await req.json();
+  const msg = update.message;
+  if (!msg) return new Response("OK");
+
+  const chatId = msg.chat.id;
+  const text = msg.text || "";
+
+  if (text.startsWith("/start")) {
+    await fetch(\`https://api.telegram.org/bot\${BOT_TOKEN}/sendMessage\`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: \`✅ Terhubung dengan STRIDE//PLAN PRO!\\nChat ID Anda: \${chatId}\\n\\nKirim file .GPX langsung ke chat ini kapan saja untuk analisis telemetri instan tanpa membuka browser!\`
+      })
+    });
+  }
+
+  if (msg.document && msg.document.file_name?.toLowerCase().endsWith(".gpx")) {
+    const fileRes = await fetch(\`https://api.telegram.org/bot\${BOT_TOKEN}/getFile?file_id=\${msg.document.file_id}\`);
+    const fileJson = await fileRes.json();
+    const gpxUrl = \`https://api.telegram.org/file/bot\${BOT_TOKEN}/\${fileJson.result.file_path}\`;
+    const gpxText = await (await fetch(gpxUrl)).text();
+    const trkptCount = (gpxText.match(/<trkpt/g) || []).length;
+
+    await fetch(\`https://api.telegram.org/bot\${BOT_TOKEN}/sendMessage\`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: \`🏃‍♂️ GPX Diterima di Cloud (\${msg.document.file_name})!\\n📍 Titik GPS: \${trkptCount} trkpt\\n☁️ Data siap disinkronkan ke STRIDE//PLAN PRO.\`
+      })
+    });
+  }
+
+  return new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } });
+});
+
+-- 2. SQL pg_cron di Supabase SQL Editor (Otomatis sesuai pilihan ${mode.toUpperCase()} jam ${timeVal} ${tz}):
+select cron.schedule(
+  'stride-plan-pro-telegram-reminder',
+  '${cronExpr}',
+  $$
+    select net.http_post(
+      url := '${activeSupabaseUrl}/functions/v1/telegram-stride-bot?action=scheduled_reminder&chat_id=${activeChatId}',
+      headers := '{"Authorization": "Bearer ${activeSupabaseKey}"}'::jsonb
+    );
+  $$
+);`;
+        }
+      }
+
+      function buildScheduledReminderText() {
+        const weekNum = document.getElementById('trainingWeekSelect')?.value || '1';
+        const sessions = eightWeekSub75Plan[weekNum] || eightWeekSub75Plan[1];
+        const scheduleLines = sessions.map((s) => `• ${s.day}: ${s.title} (${s.zone})`).join('\n');
+        const cfg = appState.telegramConfig || {};
+        return `⏰ PENGINGAT LATIHAN STRIDE//PLAN PRO (${cfg.scheduleTime || '06:00'} ${cfg.scheduleTimezone || 'Asia/Jakarta'})\nHalo ${appState.athlete.name}! Berikut jadwal Minggu ${weekNum} Program Sub-1:15 10K Anda:\n\n${scheduleLines}\n\nSemangat berlatih! 🏃‍♂️💨`;
+      }
+
+      function startTelegramScheduleWatcher() {
+        setInterval(async () => {
+          const cfg = appState.telegramConfig;
+          if (!cfg || cfg.scheduleEnabled === false || !cfg.chatId) return;
+
+          const tz = cfg.scheduleTimezone || detectBrowserTimezone();
+          const nowParts = getCurrentPartsInTimezone(tz);
+          const targetTime = cfg.scheduleTime || '06:00';
+          const mode = cfg.scheduleMode || 'daily';
+          const allowedDays = Array.isArray(cfg.scheduleDays) ? cfg.scheduleDays : [1, 3, 5, 0];
+
+          const isDayMatch = mode === 'daily' || allowedDays.includes(nowParts.dayIdx);
+          const isTimeMatch = nowParts.timeStr === targetTime;
+          const triggerKey = `${nowParts.dateKey}_${targetTime}_${tz}`;
+
+          if (isDayMatch && isTimeMatch && cfg.lastAutoTriggeredKey !== triggerKey) {
+            cfg.lastAutoTriggeredKey = triggerKey;
+            pushStateToSupabase(true);
+            const reminderText = buildScheduledReminderText();
+            await sendTelegramMessageReal(reminderText, `Jadwal Otomatis (${targetTime} ${tz})`);
+            computeNextScheduleAndCron();
+          }
+        }, 15000);
+      }
+
+      function updateTelegramDiagnosticUI(statusType, pillText, messageHtml) {
+        const pill = document.getElementById('tgStatusPill');
+        const textBox = document.getElementById('tgDiagnosticText');
+        const box = document.getElementById('tgDeliveryLog');
+        if (!pill || !textBox || !box) return;
+
+        pill.textContent = pillText;
+        textBox.innerHTML = messageHtml;
+
+        if (statusType === 'success') {
+          pill.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-mono font-bold text-emerald-300';
+          box.className = 'p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/35 space-y-1.5';
+        } else if (statusType === 'error') {
+          pill.className = 'px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-[10px] font-mono font-bold text-rose-300';
+          box.className = 'p-3.5 rounded-xl bg-rose-950/30 border border-rose-500/40 space-y-1.5';
+        } else {
+          pill.className = 'px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-[10px] font-mono font-bold text-sky-300';
+          box.className = 'p-3.5 rounded-xl bg-slate-950 border border-sky-500/30 space-y-1.5';
+        }
+      }
+
+      function syncTelegramConfigToDOM() {
+        const cfg = appState.telegramConfig || {
+          botToken: DEFAULT_TG_BOT_TOKEN,
+          chatId: '',
+          chatTitle: '',
+          autoNotifyOnUpload: true,
+          scheduleEnabled: true,
+          scheduleMode: 'daily',
+          scheduleDays: [1, 3, 5, 0],
+          scheduleTime: '06:00',
+          scheduleTimezone: detectBrowserTimezone()
+        };
+        const tokenInp = document.getElementById('tgBotToken');
+        const chatInp = document.getElementById('tgChatId');
+        const chkUpload = document.getElementById('chkAutoNotifyOnUpload');
+        const chkSchedEnabled = document.getElementById('chkTgScheduleEnabled');
+        const btnDaily = document.getElementById('btnSchedModeDaily');
+        const btnCustom = document.getElementById('btnSchedModeCustom');
+        const customDaysWrap = document.getElementById('tgCustomDaysWrap');
+        const timeInp = document.getElementById('tgScheduleTime');
+        const tzSelect = document.getElementById('tgScheduleTimezone');
+        const ownerBadge = document.getElementById('tgChatOwnerBadge');
+
+        if (tokenInp) tokenInp.value = cfg.botToken || DEFAULT_TG_BOT_TOKEN;
+        if (chatInp) chatInp.value = cfg.chatId || '';
+        if (chkUpload) chkUpload.checked = cfg.autoNotifyOnUpload !== false;
+        if (chkSchedEnabled) chkSchedEnabled.checked = cfg.scheduleEnabled !== false;
+
+        const isDaily = (cfg.scheduleMode || 'daily') === 'daily';
+        if (btnDaily && btnCustom) {
+          if (isDaily) {
+            btnDaily.className = 'py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-xs transition';
+            btnCustom.className = 'py-1.5 rounded-lg text-slate-300 hover:text-white font-bold text-xs transition';
+          } else {
+            btnCustom.className = 'py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-xs transition';
+            btnDaily.className = 'py-1.5 rounded-lg text-slate-300 hover:text-white font-bold text-xs transition';
+          }
+        }
+        if (customDaysWrap) {
+          if (isDaily) customDaysWrap.classList.add('opacity-50', 'pointer-events-none');
+          else customDaysWrap.classList.remove('opacity-50', 'pointer-events-none');
+        }
+
+        const activeDays = Array.isArray(cfg.scheduleDays) ? cfg.scheduleDays : [1, 3, 5, 0];
+        document.querySelectorAll('.tg-day-chk').forEach((chk) => {
+          chk.checked = activeDays.includes(parseInt(chk.value, 10));
+        });
+
+        if (timeInp) timeInp.value = cfg.scheduleTime || '06:00';
+        if (tzSelect) {
+          const targetTz = cfg.scheduleTimezone || detectBrowserTimezone();
+          const hasOpt = Array.from(tzSelect.options).some((o) => o.value === targetTz);
+          if (!hasOpt && targetTz) {
+            const opt = document.createElement('option');
+            opt.value = targetTz;
+            opt.textContent = `${targetTz} (Auto Lokasi)`;
+            tzSelect.appendChild(opt);
+          }
+          tzSelect.value = targetTz;
+        }
+
+        if (ownerBadge) {
+          if (cfg.chatId) {
+            ownerBadge.textContent = cfg.chatTitle ? `Terhubung: ${cfg.chatTitle} (${cfg.chatId})` : `Chat ID: ${cfg.chatId}`;
+            ownerBadge.className = 'text-[11px] font-mono text-emerald-400 font-bold';
+          } else {
+            ownerBadge.textContent = 'Belum terhubung — klik @StridePlanProbot';
+            ownerBadge.className = 'text-[11px] font-mono text-amber-300';
+          }
+        }
+
+        computeNextScheduleAndCron();
+      }
+
+      function saveTelegramConfigFromDOM(silent) {
+        const token = document.getElementById('tgBotToken').value.trim() || DEFAULT_TG_BOT_TOKEN;
+        const chatId = document.getElementById('tgChatId').value.trim();
+        const autoNotifyOnUpload = document.getElementById('chkAutoNotifyOnUpload').checked;
+        const scheduleEnabled = document.getElementById('chkTgScheduleEnabled').checked;
+        const scheduleTime = document.getElementById('tgScheduleTime').value || '06:00';
+        const scheduleTimezone = document.getElementById('tgScheduleTimezone').value || detectBrowserTimezone();
+        const selectedDays = Array.from(document.querySelectorAll('.tg-day-chk'))
+          .filter((c) => c.checked)
+          .map((c) => parseInt(c.value, 10));
+
+        appState.telegramConfig = {
+          ...(appState.telegramConfig || {}),
+          botToken: token,
+          chatId,
+          autoNotifyOnUpload,
+          scheduleEnabled,
+          scheduleMode: (appState.telegramConfig && appState.telegramConfig.scheduleMode) || 'daily',
+          scheduleDays: selectedDays.length > 0 ? selectedDays : [1, 3, 5, 0],
+          scheduleTime,
+          scheduleTimezone
+        };
+        syncTelegramConfigToDOM();
+        pushStateToSupabase(true);
+        if (!silent) {
+          showToast('Konfigurasi & jadwal Telegram disimpan ke Supabase!');
+        }
+      }
+
+      async function autoDetectTelegramChatId() {
+        const token = document.getElementById('tgBotToken').value.trim() || DEFAULT_TG_BOT_TOKEN;
+        updateTelegramDiagnosticUI('pending', 'MEMERIKSA GETUPDATES...', 'Menghubungi server Telegram Bot API untuk mencari pesan /start terbaru Anda...');
+
+        try {
+          const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates?limit=25`);
+          const data = await res.json();
+
+          if (!res.ok || !data.ok) {
+            const errDesc = data.description || `HTTP ${res.status}`;
+            updateTelegramDiagnosticUI(
+              'error',
+              `ERROR ${data.error_code || res.status}`,
+              `Gagal membaca getUpdates dari Telegram: <strong>${errDesc}</strong>. Pastikan Bot Token valid.`
+            );
+            showToast(`Telegram Error: ${errDesc}`, 'error');
+            return;
+          }
+
+          const updates = data.result || [];
+          let foundChat = null;
+          for (let i = updates.length - 1; i >= 0; i--) {
+            const u = updates[i];
+            const msg = u.message || u.edited_message || u.my_chat_member;
+            if (msg && msg.chat && msg.chat.id) {
+              foundChat = msg.chat;
+              break;
+            }
+          }
+
+          if (!foundChat) {
+            updateTelegramDiagnosticUI(
+              'error',
+              'BELUM ADA CHAT MASUK',
+              `Bot <strong>@${DEFAULT_TG_BOT_USERNAME}</strong> belum menerima pesan <code>/start</code> dari Anda.<br/>1. Klik <a href="${DEFAULT_TG_DEEP_LINK}" target="_blank" rel="noopener noreferrer" class="underline text-sky-300 font-bold">${DEFAULT_TG_DEEP_LINK}</a><br/>2. Tekan tombol <strong>START</strong> di Telegram<br/>3. Klik kembali <strong>Ambil Chat ID Otomatis</strong>.`
+            );
+            showToast('Silakan buka @StridePlanProbot dan tekan START terlebih dahulu!', 'error');
+            return;
+          }
+
+          const detectedId = String(foundChat.id);
+          const displayUser = foundChat.username
+            ? `@${foundChat.username}`
+            : [foundChat.first_name, foundChat.last_name].filter(Boolean).join(' ') || detectedId;
+
+          document.getElementById('tgChatId').value = detectedId;
+          appState.telegramConfig = {
+            ...(appState.telegramConfig || {}),
+            botToken: token,
+            chatId: detectedId,
+            chatTitle: displayUser
+          };
+          saveTelegramConfigFromDOM(true);
+
+          updateTelegramDiagnosticUI(
+            'success',
+            'CHAT ID TERDETEKSI',
+            `Berhasil menemukan akun Telegram <strong>${displayUser}</strong> dengan Chat ID <code>${detectedId}</code>! Sekarang silakan uji kirim pesan.`
+          );
+          showToast(`Chat ID Telegram terdeteksi: ${detectedId} (${displayUser})`);
+        } catch (err) {
+          updateTelegramDiagnosticUI(
+            'error',
+            'NETWORK / CORS ERROR',
+            `Gagal terhubung ke <code>api.telegram.org</code>: <strong>${err.message}</strong>. Periksa koneksi internet Anda.`
+          );
+          showToast(`Gagal menghubungi Telegram: ${err.message}`, 'error');
+        }
+      }
+
+      async function sendTelegramMessageReal(customText, sourceLabel) {
+        const tokenEl = document.getElementById('tgBotToken');
+        const chatEl = document.getElementById('tgChatId');
+        const token = (tokenEl && tokenEl.value.trim()) || (appState.telegramConfig && appState.telegramConfig.botToken) || DEFAULT_TG_BOT_TOKEN;
+        const chatId = (chatEl && chatEl.value.trim()) || (appState.telegramConfig && appState.telegramConfig.chatId) || '';
+        const text = customText || document.getElementById('tgMessagePreview').textContent;
+
+        if (!chatId) {
+          const msg = `Chat ID belum diisi! Klik <a href="${DEFAULT_TG_DEEP_LINK}" target="_blank" rel="noopener noreferrer" class="underline text-sky-300 font-bold">t.me/${DEFAULT_TG_BOT_USERNAME}?start=connect</a>, tekan <strong>START</strong>, lalu klik <strong>Ambil Chat ID Otomatis</strong>.`;
+          updateTelegramDiagnosticUI('error', 'CHAT ID KOSONG', msg);
+          showToast('Chat ID Telegram belum diisi! Hubungkan @StridePlanProbot dulu.', 'error');
+          return false;
+        }
+
+        updateTelegramDiagnosticUI('pending', 'MENGIRIM...', `Mengirim pesan (${sourceLabel || 'Manual'}) ke Chat ID <code>${chatId}</code> via @${DEFAULT_TG_BOT_USERNAME}...`);
+
+        try {
+          const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text,
+              disable_web_page_preview: true
+            })
+          });
+
+          const data = await res.json();
+
+          if (res.ok && data.ok) {
+            const msgId = data.result && data.result.message_id ? data.result.message_id : '-';
+            const recipient =
+              data.result && data.result.chat
+                ? data.result.chat.username
+                  ? `@${data.result.chat.username}`
+                  : data.result.chat.first_name || chatId
+                : chatId;
+
+            updateTelegramDiagnosticUI(
+              'success',
+              `TERKIRIM • MSG #${msgId}`,
+              `Pesan (${sourceLabel || 'Telemetri'}) <strong>benar-benar sampai</strong> ke Telegram <strong>${recipient}</strong> (Chat ID: <code>${chatId}</code>, <code>message_id: ${msgId}</code>) pada ${new Date().toLocaleTimeString('id-ID')} WIB.`
+            );
+            showToast(`Telemetri berhasil terkirim ke Telegram (${recipient})!`);
+            return true;
+          } else {
+            const errCode = data.error_code || res.status;
+            const errDesc = data.description || 'Unknown Telegram Error';
+            let solutionHint = '';
+
+            if (errDesc.toLowerCase().includes('chat not found') || errDesc.toLowerCase().includes('bot was blocked')) {
+              solutionHint = `<br/><strong>Penyebab &amp; Solusi:</strong> Telegram melarang bot mengirim pesan pertama kali sebelum pengguna menekan START. Buka <a href="${DEFAULT_TG_DEEP_LINK}" target="_blank" rel="noopener noreferrer" class="underline text-sky-300 font-bold">${DEFAULT_TG_DEEP_LINK}</a>, tekan <strong>START</strong>, lalu klik <strong>Ambil Chat ID Otomatis</strong>.`;
+            } else if (errCode === 401) {
+              solutionHint = `<br/><strong>Penyebab &amp; Solusi:</strong> Bot Token tidak valid atau telah di-revoke di @BotFather.`;
+            }
+
+            updateTelegramDiagnosticUI(
+              'error',
+              `GAGAL • ERROR ${errCode}`,
+              `Telegram menolak pengiriman: <strong>${errDesc}</strong>${solutionHint}`
+            );
+            showToast(`Gagal kirim Telegram (${errCode}: ${errDesc})`, 'error');
+            return false;
+          }
+        } catch (err) {
+          updateTelegramDiagnosticUI(
+            'error',
+            'GAGAL KONEKSI',
+            `Request ke <code>api.telegram.org</code> terputus: <strong>${err.message}</strong>. Pastikan jaringan mengizinkan akses ke api.telegram.org.`
+          );
+          showToast(`Error jaringan Telegram: ${err.message}`, 'error');
+          return false;
+        }
+      }
+
+      // =======================================================================
+      // 6. GPX & TCX PARSER
       // =======================================================================
       function parseGpxOrTcx(xmlText, fileName) {
         const parser = new DOMParser();
@@ -1654,7 +2410,7 @@ create policy "Data update own"
           }
           const hrVal = pt.hr || Math.round(154 + 12 * Math.sin(idx * 0.1));
           const cadVal = pt.cadence || 174;
-          const pwrVal = pt.power || Math.round((appState.athlete.weightKg || 69) * 4.2);
+          const pwrVal = pt.power || Math.round((appState.athlete.weightKg || 64) * 4.2);
           hrSum += hrVal;
           if (hrVal > maxHr) maxHr = hrVal;
           cadSum += cadVal;
@@ -1713,8 +2469,12 @@ create policy "Data update own"
         };
       }
 
+      function buildTelegramActivityMessage(act, eventHeader) {
+        return `${eventHeader || '🏃‍♂️ STRIDE//PLAN PRO TELEMETRY'}\nAtlet: ${appState.athlete.name}\nSesi: ${act.title}\n📅 Tanggal: ${act.date}\n📏 Jarak: ${act.distanceKm.toFixed(2)} km\n⏱ Pace: ${formatPace(act.avgPaceSec)} /km (${formatDuration(act.durationSec)})\n❤️ Avg HR: ${act.avgHr} bpm (Max ${act.maxHr})\n⚡ Power: ${act.power} W | Cadence: ${act.cadence} spm\n⛰ Elevasi: +${act.elevGain} m / -${act.elevLoss} m\n🔗 Buka Web App: STRIDE//PLAN PRO`;
+      }
+
       // =======================================================================
-      // 6. INSTAGRAM 16:9 (1920x1080) CANVAS GENERATOR
+      // 7. INSTAGRAM 16:9 (1920x1080) CANVAS GENERATOR
       // =======================================================================
       function renderInstagramShareCardDataUrl(activity, isTransparent) {
         const W = 1920;
@@ -2105,7 +2865,7 @@ create policy "Data update own"
       }
 
       // =======================================================================
-      // 7. CHARTS & WATERMARK-FREE OPENSTREETMAP + ESRI MAPS
+      // 8. CHARTS & ESRI ARCGIS 4-LAYER LEAFLET MAP ENGINE (0 API KEY, NO 403)
       // =======================================================================
       let fitnessChartInstance = null;
       let mileageChartInstance = null;
@@ -2182,34 +2942,52 @@ create policy "Data update own"
         }
       }
 
-      function createWatermarkFreeTileLayers() {
-        const darkMatter = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: '&copy; OpenStreetMap &copy; CARTO',
-          subdomains: 'abcd',
-          maxZoom: 20
-        });
-        const voyagerClean = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-          attribution: '&copy; OpenStreetMap &copy; CARTO',
-          subdomains: 'abcd',
-          maxZoom: 20
-        });
-        const positronLight = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-          attribution: '&copy; OpenStreetMap &copy; CARTO',
-          subdomains: 'abcd',
-          maxZoom: 20
-        });
-        const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-          attribution: 'Tiles &copy; Esri',
-          maxZoom: 18
-        });
+      // 4 Esri ArcGIS Tile Layers — 0 API Key, No Referrer Block, Zero 403 Error
+      function createWatermarkFreeTileLayers(badgeElementId) {
+        const esriDarkGray = L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 18
+          }
+        );
+
+        const esriWorldStreet = L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+          {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+          }
+        );
+
+        const esriWorldTopo = L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+          {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+          }
+        );
+
+        const esriWorldImagery = L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 18
+          }
+        );
+
+        const badge = document.getElementById(badgeElementId);
+        if (badge) {
+          badge.textContent = 'Peta Aktif • Esri Dark Gray (0 API Key)';
+        }
 
         return {
-          defaultLayer: darkMatter,
+          defaultLayer: esriDarkGray,
           baseMaps: {
-            'Dark Telemetry (CartoDB Dark)': darkMatter,
-            'Street Map (CartoDB Voyager)': voyagerClean,
-            'Light Minimal (CartoDB Positron)': positronLight,
-            'Satellite (Esri World Imagery)': esriSatellite
+            'Dark Telemetry (Esri Dark Gray)': esriDarkGray,
+            'Street Map (Esri World Street)': esriWorldStreet,
+            'Topo & Elevation (Esri World Topo)': esriWorldTopo,
+            'Satellite (Esri World Imagery)': esriWorldImagery
           }
         };
       }
@@ -2217,14 +2995,28 @@ create policy "Data update own"
       function initMaps() {
         if (!window.L) return;
         try {
-          const telTiles = createWatermarkFreeTileLayers();
-          telemetryMap = L.map('telemetryMap', { zoomControl: true, layers: [telTiles.defaultLayer] }).setView([-7.8145, 110.9255], 14);
+          const telTiles = createWatermarkFreeTileLayers('telMapProviderBadge');
+          telemetryMap = L.map('telemetryMap', {
+            zoomControl: true,
+            layers: [telTiles.defaultLayer]
+          }).setView([-7.8145, 110.9255], 14);
           L.control.layers(telTiles.baseMaps, null, { position: 'topright' }).addTo(telemetryMap);
+          telemetryMap.on('baselayerchange', (ev) => {
+            const badge = document.getElementById('telMapProviderBadge');
+            if (badge) badge.textContent = `Peta Aktif • ${ev.name} (0 API Key)`;
+          });
           telemetryLayerGroup = L.layerGroup().addTo(telemetryMap);
 
-          const stuTiles = createWatermarkFreeTileLayers();
-          studioMap = L.map('studioMap', { zoomControl: true, layers: [stuTiles.defaultLayer] }).setView([-7.8145, 110.9255], 14);
+          const stuTiles = createWatermarkFreeTileLayers('studioMapProviderBadge');
+          studioMap = L.map('studioMap', {
+            zoomControl: true,
+            layers: [stuTiles.defaultLayer]
+          }).setView([-7.8145, 110.9255], 14);
           L.control.layers(stuTiles.baseMaps, null, { position: 'topright' }).addTo(studioMap);
+          studioMap.on('baselayerchange', (ev) => {
+            const badge = document.getElementById('studioMapProviderBadge');
+            if (badge) badge.textContent = `Peta Aktif • ${ev.name} (0 API Key)`;
+          });
           studioLayerGroup = L.layerGroup().addTo(studioMap);
 
           studioMap.on('click', async (e) => {
@@ -2233,8 +3025,8 @@ create policy "Data update own"
 
           if (window.ResizeObserver) {
             const ro = new ResizeObserver(() => {
-              if (telemetryMap) telemetryMap.invalidateSize();
-              if (studioMap) studioMap.invalidateSize();
+              if (telemetryMap) telemetryMap.invalidateSize(true);
+              if (studioMap) studioMap.invalidateSize(true);
             });
             const telWrap = document.getElementById('telemetryMapWrapper');
             const stuWrap = document.getElementById('studioMapWrapper');
@@ -2254,6 +3046,7 @@ create policy "Data update own"
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             const { latitude, longitude } = pos.coords;
+            targetMap.invalidateSize(true);
             targetMap.setView([latitude, longitude], 15);
             if (layerGrp && window.L) {
               L.circleMarker([latitude, longitude], {
@@ -2275,10 +3068,11 @@ create policy "Data update own"
       }
 
       // =======================================================================
-      // 8. RENDERING FUNCTIONS
+      // 9. RENDERING FUNCTIONS
       // =======================================================================
       function refreshAllViews() {
         syncProfileDOM();
+        syncTelegramConfigToDOM();
         renderOverviewAndKpis();
         renderTelemetryView();
         renderActivitiesList();
@@ -2288,7 +3082,7 @@ create policy "Data update own"
 
       function syncProfileDOM() {
         const name = appState.athlete.name || 'Atlet Cloud';
-        const weight = appState.athlete.weightKg || 69;
+        const weight = appState.athlete.weightKg || 64;
         const target10k = appState.athlete.target10k || '1:14:30';
         const avatar = appState.athlete.avatar || 'https://placehold.co/96x96/10B981/FFFFFF?text=AT';
 
@@ -2390,8 +3184,12 @@ create policy "Data update own"
             .addTo(telemetryLayerGroup);
 
           const bounds = L.latLngBounds(track.map((p) => [p.lat, p.lng]));
-          telemetryMap.fitBounds(bounds, { padding: [30, 30] });
-          setTimeout(() => telemetryMap.invalidateSize(), 60);
+          telemetryMap.invalidateSize(true);
+          telemetryMap.fitBounds(bounds, { padding: [32, 32] });
+          setTimeout(() => {
+            telemetryMap.invalidateSize(true);
+            telemetryMap.fitBounds(bounds, { padding: [32, 32] });
+          }, 120);
         }
 
         if (elevationChartInstance) {
@@ -2427,7 +3225,7 @@ create policy "Data update own"
       }
 
       function renderOverviewAndKpis() {
-        const now = new Date(2026, 11, 13);
+        const now = new Date(2026, 11, 14);
         now.setDate(now.getDate() + appState.weekOffset * 7);
         const dayOfWeek = (now.getDay() + 6) % 7;
         const monday = new Date(now);
@@ -2590,7 +3388,7 @@ create policy "Data update own"
       function renderAiCoachAndPlan() {
         const weekNum = parseInt(document.getElementById('trainingWeekSelect').value, 10) || 1;
         const act = getActiveActivity();
-        const weight = appState.athlete.weightKg || 69;
+        const weight = appState.athlete.weightKg || 64;
         const dailyCarb = Math.round(weight * 5.5);
         const dailyProtein = Math.round(weight * 1.6);
 
@@ -2655,13 +3453,13 @@ create policy "Data update own"
       function updateTelegramPreview() {
         const act = getActiveActivity();
         if (!act) return;
-        const msg = `🏃‍♂️ STRIDE//PLAN PRO TELEMETRY\nAtlet: ${appState.athlete.name}\nSesi: ${act.title}\n📅 Tanggal: ${act.date}\n📏 Jarak: ${act.distanceKm.toFixed(2)} km\n⏱ Pace: ${formatPace(act.avgPaceSec)} /km (${formatDuration(act.durationSec)})\n❤️ Avg HR: ${act.avgHr} bpm (Max ${act.maxHr})\n⚡ Power: ${act.power} W | Cadence: ${act.cadence} spm\n⛰ Elevasi: +${act.elevGain} m / -${act.elevLoss} m`;
+        const msg = buildTelegramActivityMessage(act, '🏃‍♂️ STRIDE//PLAN PRO TELEMETRY');
         const el = document.getElementById('tgMessagePreview');
         if (el) el.textContent = msg;
       }
 
       // =======================================================================
-      // 9. GPX STUDIO FUNCTIONS
+      // 10. GPX STUDIO FUNCTIONS
       // =======================================================================
       async function addStudioWaypoint(lat, lng) {
         studioWaypoints.push({ lat, lng });
@@ -2729,7 +3527,7 @@ create policy "Data update own"
             paceSec: targetPace,
             hr: 158,
             cadence: 175,
-            power: Math.round((appState.athlete.weightKg || 69) * 4.2)
+            power: Math.round((appState.athlete.weightKg || 64) * 4.2)
           };
         });
 
@@ -2765,7 +3563,7 @@ ${trkpts}
       }
 
       // =======================================================================
-      // 10. TAB SWITCHING & CENTRALIZED EVENT DELEGATION
+      // 11. TAB SWITCHING & CENTRALIZED EVENT DELEGATION
       // =======================================================================
       function switchTab(target) {
         const tabButtons = document.querySelectorAll('.tab-btn');
@@ -2782,11 +3580,15 @@ ${trkpts}
         tabButtons.forEach((b) => {
           const isMatch = b.dataset.tab === target;
           if (isMatch) {
-            b.classList.remove('bg-white/5', 'text-slate-300', 'font-semibold', 'bg-emerald-500/15', 'text-emerald-300', 'border', 'border-emerald-500/30');
+            b.classList.remove('bg-white/5', 'text-slate-300', 'font-semibold', 'bg-emerald-500/15', 'text-emerald-300', 'border', 'border-emerald-500/30', 'bg-sky-500/15', 'text-sky-300', 'border-sky-400/30');
             b.classList.add('bg-emerald-500', 'text-slate-950', 'font-bold');
           } else {
             b.classList.remove('bg-emerald-500', 'text-slate-950', 'font-bold');
-            b.classList.add('bg-white/5', 'text-slate-300', 'font-semibold');
+            if (b.dataset.tab === 'telegram') {
+              b.classList.add('bg-sky-500/15', 'text-sky-300', 'border', 'border-sky-400/30', 'font-semibold');
+            } else {
+              b.classList.add('bg-white/5', 'text-slate-300', 'font-semibold');
+            }
           }
         });
 
@@ -2796,25 +3598,16 @@ ${trkpts}
           else sec.classList.add('hidden');
         });
 
+        // Force Leaflet map recalculation after hidden tab becomes visible
         setTimeout(() => {
-          if (telemetryMap) telemetryMap.invalidateSize();
-          if (studioMap) studioMap.invalidateSize();
-        }, 80);
-      }
-
-      function copySqlScriptToClipboard() {
-        const sqlText = document.getElementById('supabaseSqlSnippet').textContent;
-        const tempTa = document.createElement('textarea');
-        tempTa.value = sqlText;
-        document.body.appendChild(tempTa);
-        tempTa.select();
-        try {
-          document.execCommand('copy');
-          showToast('SQL Setup Script berhasil disalin! Jalankan di SQL Editor Supabase.');
-        } catch (err) {
-          showToast('Silakan blok dan salin teks SQL secara manual', 'error');
-        }
-        tempTa.remove();
+          if (telemetryMap) {
+            telemetryMap.invalidateSize(true);
+            if (target === 'telemetry') renderTelemetryView();
+          }
+          if (studioMap) {
+            studioMap.invalidateSize(true);
+          }
+        }, 100);
       }
 
       document.addEventListener('click', async (e) => {
@@ -2839,7 +3632,8 @@ ${trkpts}
           }
           await syncWithCloudByTimestamp({ forcePull: false, silent: false });
         } else if (action === 'copy-sql') {
-          copySqlScriptToClipboard();
+          const sqlText = document.getElementById('supabaseSqlSnippet').textContent;
+          copyTextSafely(sqlText, 'SQL Setup Script berhasil disalin! Jalankan di SQL Editor Supabase.');
         } else if (action === 'select-activity') {
           appState.activeActivityId = id;
           pushStateToSupabase(true);
@@ -2916,7 +3710,7 @@ ${trkpts}
       });
 
       // =======================================================================
-      // 11. BOOTSTRAP ON DOM READY
+      // 12. BOOTSTRAP ON DOM READY
       // =======================================================================
       function bootstrapApp() {
         runZeroLocalStorageAudit();
@@ -2930,6 +3724,7 @@ ${trkpts}
         initMaps();
         refreshAllViews();
         updateFuelingCalc();
+        startTelegramScheduleWatcher();
 
         // Auth Overlay Mode Switcher (Sign In vs Sign Up)
         let isRegisterMode = false;
@@ -2997,7 +3792,6 @@ ${trkpts}
             } else {
               const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
               if (error) {
-                // Jika email belum ada di server Supabase pemilik, otomatis daftarkan ke server ini
                 if (error.message && error.message.toLowerCase().includes('invalid login credentials')) {
                   const signUpRes = await supabaseClient.auth.signUp({ email, password });
                   if (signUpRes.error) throw error;
@@ -3039,7 +3833,11 @@ ${trkpts}
           btn.addEventListener('click', () => switchTab(btn.dataset.tab));
         });
 
-        // Geolocation Buttons
+        // Map Center & Geolocation Buttons
+        document.getElementById('btnRecenterTelemetry').addEventListener('click', () => {
+          renderTelemetryView();
+          showToast('Peta difokuskan kembali ke rute sesi aktif');
+        });
         document.getElementById('btnLocateTelemetry').addEventListener('click', () => locateUserOnMap(telemetryMap, telemetryLayerGroup));
         document.getElementById('btnLocateStudio').addEventListener('click', () => locateUserOnMap(studioMap, studioLayerGroup));
 
@@ -3117,22 +3915,15 @@ ${trkpts}
 
         document.getElementById('btnCopyIgCaption').addEventListener('click', () => {
           const ta = document.getElementById('igCaptionTextarea');
-          ta.select();
-          ta.setSelectionRange(0, 99999);
-          try {
-            document.execCommand('copy');
-            showToast('Caption Instagram berhasil disalin!');
-          } catch (err) {
-            showToast('Gagal menyalin caption', 'error');
-          }
+          copyTextSafely(ta.value, 'Caption Instagram berhasil disalin!');
         });
 
-        // Import GPX/TCX File
+        // Import GPX/TCX File + Automatic Telegram Push Notification
         document.getElementById('gpxFileInput').addEventListener('change', (e) => {
           const file = e.target.files[0];
           if (!file) return;
           const reader = new FileReader();
-          reader.onload = (ev) => {
+          reader.onload = async (ev) => {
             try {
               const newAct = parseGpxOrTcx(ev.target.result, file.name);
               appState.activities.unshift(newAct);
@@ -3143,6 +3934,14 @@ ${trkpts}
               renderActivitiesList();
               switchTab('telemetry');
               showToast(`Berhasil mengimpor ${file.name} (${newAct.distanceKm.toFixed(2)} km) & sync ke Supabase!`);
+
+              // Automatic Telegram Notification on Upload
+              const autoUpload = document.getElementById('chkAutoNotifyOnUpload')?.checked;
+              const tgChat = (document.getElementById('tgChatId')?.value || appState.telegramConfig?.chatId || '').trim();
+              if (autoUpload && tgChat) {
+                const msg = buildTelegramActivityMessage(newAct, '📤 UPLOAD GPX/TCX BARU — STRIDE//PLAN PRO');
+                await sendTelegramMessageReal(msg, `Auto-Upload ${file.name}`);
+              }
             } catch (err) {
               showToast(err.message || 'Gagal membaca file GPX/TCX', 'error');
             }
@@ -3195,7 +3994,7 @@ ${trkpts}
             avgHr: 154,
             maxHr: 170,
             cadence: 174,
-            power: Math.round((appState.athlete.weightKg || 69) * 4.2),
+            power: Math.round((appState.athlete.weightKg || 64) * 4.2),
             elevGain: 76,
             elevLoss: 74,
             shoe: appState.shoes[0]?.name || 'ASICS Superblast 2',
@@ -3326,31 +4125,68 @@ ${trkpts}
           showToast('Progres jarak Anda tersinkron ke December 120K Club!');
         });
 
-        // Telegram Bridge
-        document.getElementById('btnSendTgTelemetry').addEventListener('click', async () => {
-          const token = document.getElementById('tgBotToken').value.trim();
-          const chatId = document.getElementById('tgChatId').value.trim();
-          const text = document.getElementById('tgMessagePreview').textContent;
-          if (token && chatId) {
-            try {
-              const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ chat_id: chatId, text })
-              });
-              if (res.ok) {
-                showToast('Telemetri berhasil dikirim ke Telegram!');
-                return;
-              }
-            } catch (e) {
-              // Fallback
-            }
-          }
-          showToast(`Simulasi pengiriman ke Chat ID ${chatId} berhasil!`);
+        // Telegram Bridge & Custom Scheduler Controls
+        document.getElementById('btnCopyTgDeepLink').addEventListener('click', () => {
+          copyTextSafely(DEFAULT_TG_DEEP_LINK, `Tautan bot disalin: ${DEFAULT_TG_DEEP_LINK}`);
         });
 
-        document.getElementById('btnTestTgReminder').addEventListener('click', () => {
-          showToast('Pengingat mingguan terjadwal untuk Senin 06:00 WIB!');
+        document.getElementById('btnToggleTgToken').addEventListener('click', () => {
+          const inp = document.getElementById('tgBotToken');
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+        });
+
+        document.getElementById('btnSchedModeDaily').addEventListener('click', () => {
+          if (!appState.telegramConfig) appState.telegramConfig = {};
+          appState.telegramConfig.scheduleMode = 'daily';
+          syncTelegramConfigToDOM();
+          pushStateToSupabase(true);
+        });
+
+        document.getElementById('btnSchedModeCustom').addEventListener('click', () => {
+          if (!appState.telegramConfig) appState.telegramConfig = {};
+          appState.telegramConfig.scheduleMode = 'custom';
+          syncTelegramConfigToDOM();
+          pushStateToSupabase(true);
+        });
+
+        document.getElementById('chkTgScheduleEnabled').addEventListener('change', () => saveTelegramConfigFromDOM(true));
+        document.getElementById('tgScheduleTime').addEventListener('change', () => saveTelegramConfigFromDOM(true));
+        document.getElementById('tgScheduleTimezone').addEventListener('change', () => saveTelegramConfigFromDOM(true));
+        document.querySelectorAll('.tg-day-chk').forEach((chk) => {
+          chk.addEventListener('change', () => saveTelegramConfigFromDOM(true));
+        });
+
+        document.getElementById('btnDetectLocalTz').addEventListener('click', () => {
+          const detectedTz = detectBrowserTimezone();
+          if (!appState.telegramConfig) appState.telegramConfig = {};
+          appState.telegramConfig.scheduleTimezone = detectedTz;
+          syncTelegramConfigToDOM();
+          pushStateToSupabase(true);
+          showToast(`Zona waktu lokasi terdeteksi: ${detectedTz}`);
+        });
+
+        document.getElementById('btnAutoDetectTgChatId').addEventListener('click', async () => {
+          await autoDetectTelegramChatId();
+        });
+
+        document.getElementById('btnSaveTgConfig').addEventListener('click', () => {
+          saveTelegramConfigFromDOM(false);
+        });
+
+        document.getElementById('btnSendTgTelemetry').addEventListener('click', async () => {
+          saveTelegramConfigFromDOM(true);
+          await sendTelegramMessageReal(null, 'Ringkasan Sesi Manual');
+        });
+
+        document.getElementById('btnTestTgReminder').addEventListener('click', async () => {
+          saveTelegramConfigFromDOM(true);
+          const reminderText = buildScheduledReminderText();
+          await sendTelegramMessageReal(reminderText, 'Uji Pengingat Jadwal');
+        });
+
+        document.getElementById('btnCopyEdgeFn').addEventListener('click', () => {
+          const code = document.getElementById('tgEdgeFunctionSnippet').textContent;
+          copyTextSafely(code, 'Kode Supabase Edge Function & pg_cron Telegram berhasil disalin!');
         });
 
         // Tab 7: Profile & Supabase Cloud Sync Controls
