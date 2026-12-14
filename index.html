@@ -188,6 +188,9 @@
           <button type="submit" id="btnSubmitSupabaseAuth" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 transition">
             Masuk &amp; Muat Data dari Supabase Cloud
           </button>
+          <p class="text-[11px] text-slate-400 text-center leading-relaxed">
+            Belum terdaftar di server ini? Aplikasi akan otomatis mendaftarkan email &amp; password Anda ke database server Supabase milik pemilik aplikasi.
+          </p>
         </form>
 
         <div id="authFeedbackMsg" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-200 font-medium leading-relaxed"></div>
@@ -215,17 +218,22 @@
               Copy SQL Setup Script
             </button>
           </div>
-          <pre class="text-[10px] font-mono text-slate-400 bg-slate-950 p-2.5 rounded-lg overflow-x-auto custom-scroll">create table if not exists public.user_stride_data (
+          <pre class="text-[10px] font-mono text-slate-400 bg-slate-950 p-2.5 rounded-lg overflow-x-auto custom-scroll">-- Menggunakan tabel existing: public.athlete_profiles &amp; public.athlete_data
+create table if not exists public.athlete_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  email text,
-  payload jsonb not null,
-  updated_at timestamptz default now()
+  email text not null,
+  full_name text not null default 'Athlete',
+  weight_kg numeric not null default 64,
+  race_goal text not null default '10K Sub-1:15',
+  updated_at timestamptz not null default now()
 );
-alter table public.user_stride_data enable row level security;
-create policy "Owner select own stride data" on public.user_stride_data for select using (auth.uid() = user_id);
-create policy "Owner insert own stride data" on public.user_stride_data for insert with check (auth.uid() = user_id);
-create policy "Owner update own stride data" on public.user_stride_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "Owner delete own stride data" on public.user_stride_data for delete using (auth.uid() = user_id);</pre>
+create table if not exists public.athlete_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.athlete_profiles enable row level security;
+alter table public.athlete_data enable row level security;</pre>
         </div>
       </details>
     </div>
@@ -979,22 +987,66 @@ create policy "Owner delete own stride data" on public.user_stride_data for dele
         <!-- SQL Setup Script -->
         <div class="p-4 rounded-2xl bg-[#08151A] border border-white/10 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-mono text-slate-300 font-bold">3. SQL Setup Tabel Supabase (Jalankan 1× di SQL Editor Proyek umjxnidrpmzkrqcnohaf)</span>
+            <span class="text-xs font-mono text-slate-300 font-bold">3. Skema Aktif Supabase (public.athlete_profiles &amp; public.athlete_data)</span>
             <button type="button" data-action="copy-sql" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
               Salin SQL Setup Script
             </button>
           </div>
-          <pre id="supabaseSqlSnippet" class="text-xs font-mono text-slate-400 bg-slate-950 p-3 rounded-xl overflow-x-auto custom-scroll select-all">create table if not exists public.user_stride_data (
+          <pre id="supabaseSqlSnippet" class="text-xs font-mono text-slate-400 bg-slate-950 p-3 rounded-xl overflow-x-auto custom-scroll select-all">-- 1. Tabel profil atlet
+create table if not exists public.athlete_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  email text,
-  payload jsonb not null,
-  updated_at timestamptz default now()
+  email text not null,
+  full_name text not null default 'Athlete',
+  weight_kg numeric not null default 64,
+  race_goal text not null default '10K Sub-1:15',
+  updated_at timestamptz not null default now()
 );
-alter table public.user_stride_data enable row level security;
-create policy "Owner select own stride data" on public.user_stride_data for select using (auth.uid() = user_id);
-create policy "Owner insert own stride data" on public.user_stride_data for insert with check (auth.uid() = user_id);
-create policy "Owner update own stride data" on public.user_stride_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "Owner delete own stride data" on public.user_stride_data for delete using (auth.uid() = user_id);</pre>
+
+-- 2. Tabel data aktivitas GPX/TCX, sepatu, rencana latihan, &amp; konfigurasi user
+create table if not exists public.athlete_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+-- 3. Aktifkan Row Level Security (RLS)
+alter table public.athlete_profiles enable row level security;
+alter table public.athlete_data enable row level security;
+
+-- 4. Policy ketat: user hanya boleh mengakses baris miliknya sendiri
+drop policy if exists "Profiles select own" on public.athlete_profiles;
+drop policy if exists "Profiles insert own" on public.athlete_profiles;
+drop policy if exists "Profiles update own" on public.athlete_profiles;
+
+create policy "Profiles select own"
+  on public.athlete_profiles for select
+  using (auth.uid() = user_id);
+
+create policy "Profiles insert own"
+  on public.athlete_profiles for insert
+  with check (auth.uid() = user_id);
+
+create policy "Profiles update own"
+  on public.athlete_profiles for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Data select own" on public.athlete_data;
+drop policy if exists "Data insert own" on public.athlete_data;
+drop policy if exists "Data update own" on public.athlete_data;
+
+create policy "Data select own"
+  on public.athlete_data for select
+  using (auth.uid() = user_id);
+
+create policy "Data insert own"
+  on public.athlete_data for insert
+  with check (auth.uid() = user_id);
+
+create policy "Data update own"
+  on public.athlete_data for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);</pre>
         </div>
       </div>
     </section>
@@ -1176,11 +1228,12 @@ create policy "Owner delete own stride data" on public.user_stride_data for dele
 
         return {
           ownerEmail: userEmail || '',
+          localUpdatedAt: 0,
           athlete: {
             name: cleanName,
             userId: shortId,
-            weightKg: 69,
-            target10k: '1:14:30',
+            weightKg: 64,
+            target10k: '10K Sub-1:15',
             avatar: `https://placehold.co/96x96/10B981/FFFFFF?text=${encodeURIComponent(initials)}`
           },
           weekOffset: 0,
@@ -1245,7 +1298,7 @@ create policy "Owner delete own stride data" on public.user_stride_data for dele
         setTimeout(() => {
           el.style.opacity = '0';
           setTimeout(() => el.remove(), 300);
-        }, 3400);
+        }, 3200);
       }
 
       function formatPace(secPerKm) {
@@ -1268,12 +1321,13 @@ create policy "Owner delete own stride data" on public.user_stride_data for dele
       }
 
       // =======================================================================
-      // 4. SUPABASE CLOUD ENGINE (ISOLATED PER USER_ID + PULL & PUSH SYNC)
+      // 4. SUPABASE CLOUD ENGINE (athlete_profiles & athlete_data + TIMESTAMP)
       // =======================================================================
       let supabaseClient = null;
       let currentSupabaseUser = null;
-      let realtimeChannel = null;
+      let cloudPollingInterval = null;
       let syncDebounceTimer = null;
+      let isSyncingNow = false;
 
       function createSupabaseInstance() {
         if (!window.supabase) return null;
@@ -1284,6 +1338,17 @@ create policy "Owner delete own stride data" on public.user_stride_data for dele
               persistSession: false,
               autoRefreshToken: true,
               detectSessionInUrl: false
+            },
+            realtime: {
+              params: {
+                eventsPerSecond: 1
+              }
+            }
+          });
+          supabaseClient.auth.onAuthStateChange((event, session) => {
+            if ((event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') && session && session.user) {
+              currentSupabaseUser = session.user;
+              updateCloudStatusUI();
             }
           });
           return supabaseClient;
@@ -1303,7 +1368,12 @@ create policy "Owner delete own stride data" on public.user_stride_data for dele
           if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
           if (tabEmail) tabEmail.textContent = `Akun Login: ${currentSupabaseUser.email}`;
           if (tabUuid) tabUuid.textContent = `User UUID: ${currentSupabaseUser.id}`;
-          if (tabSync) tabSync.textContent = `Sinkronisasi terakhir: ${new Date().toLocaleTimeString('id-ID')} WIB`;
+          if (tabSync) {
+            const tsLabel = appState.localUpdatedAt
+              ? new Date(appState.localUpdatedAt).toLocaleTimeString('id-ID')
+              : new Date().toLocaleTimeString('id-ID');
+            tabSync.textContent = `Sinkronisasi terakhir: ${tsLabel} WIB (athlete_profiles & athlete_data)`;
+          }
         } else {
           if (tabEmail) tabEmail.textContent = 'Akun: Belum Login';
           if (tabUuid) tabUuid.textContent = 'User UUID: -';
@@ -1313,23 +1383,38 @@ create policy "Owner delete own stride data" on public.user_stride_data for dele
 
       async function pushStateToSupabase(debounced) {
         if (!supabaseClient || !currentSupabaseUser) return;
+        const nowIso = new Date().toISOString();
+        appState.localUpdatedAt = Date.parse(nowIso);
+        appState.ownerEmail = currentSupabaseUser.email;
+
         const doUpsert = async () => {
           try {
-            appState.ownerEmail = currentSupabaseUser.email;
-            const { error } = await supabaseClient.from('user_stride_data').upsert(
-              {
-                user_id: currentSupabaseUser.id,
-                email: currentSupabaseUser.email,
-                payload: appState,
-                updated_at: new Date().toISOString()
-              },
-              { onConflict: 'user_id' }
-            );
-            if (error) throw error;
+            const profileRow = {
+              user_id: currentSupabaseUser.id,
+              email: currentSupabaseUser.email,
+              full_name: appState.athlete.name || 'Athlete',
+              weight_kg: Number(appState.athlete.weightKg) || 64,
+              race_goal: appState.athlete.target10k || '10K Sub-1:15',
+              updated_at: nowIso
+            };
+
+            const dataRow = {
+              user_id: currentSupabaseUser.id,
+              payload: appState,
+              updated_at: nowIso
+            };
+
+            const [profRes, dataRes] = await Promise.all([
+              supabaseClient.from('athlete_profiles').upsert(profileRow, { onConflict: 'user_id' }),
+              supabaseClient.from('athlete_data').upsert(dataRow, { onConflict: 'user_id' })
+            ]);
+
+            if (profRes.error) throw profRes.error;
+            if (dataRes.error) throw dataRes.error;
             updateCloudStatusUI();
           } catch (err) {
             showToast(
-              `Gagal menyimpan ke Supabase (${err.message || 'cek tabel user_stride_data'}). Salin SQL Setup Script di Tab 7.`,
+              `Gagal menyimpan ke Supabase (${err.message || 'cek tabel athlete_profiles / athlete_data'}).`,
               'error'
             );
           }
@@ -1337,76 +1422,148 @@ create policy "Owner delete own stride data" on public.user_stride_data for dele
 
         if (debounced) {
           clearTimeout(syncDebounceTimer);
-          syncDebounceTimer = setTimeout(doUpsert, 500);
+          syncDebounceTimer = setTimeout(doUpsert, 450);
         } else {
           await doUpsert();
+        }
+      }
+
+      async function syncWithCloudByTimestamp(options) {
+        const opts = options || {};
+        if (!supabaseClient || !currentSupabaseUser || isSyncingNow) return;
+        isSyncingNow = true;
+
+        try {
+          const [profRes, dataRes] = await Promise.all([
+            supabaseClient
+              .from('athlete_profiles')
+              .select('user_id, email, full_name, weight_kg, race_goal, updated_at')
+              .eq('user_id', currentSupabaseUser.id)
+              .maybeSingle(),
+            supabaseClient
+              .from('athlete_data')
+              .select('user_id, payload, updated_at')
+              .eq('user_id', currentSupabaseUser.id)
+              .maybeSingle()
+          ]);
+
+          if (profRes.error) throw profRes.error;
+          if (dataRes.error) throw dataRes.error;
+
+          const cloudProfile = profRes.data;
+          const cloudData = dataRes.data;
+
+          const cloudDataTs = cloudData && cloudData.updated_at ? Date.parse(cloudData.updated_at) : 0;
+          const cloudProfTs = cloudProfile && cloudProfile.updated_at ? Date.parse(cloudProfile.updated_at) : 0;
+          const latestCloudTs = Math.max(cloudDataTs, cloudProfTs);
+          const localTs = appState.localUpdatedAt || 0;
+
+          if (cloudData && cloudData.payload && Array.isArray(cloudData.payload.activities)) {
+            if (opts.forcePull) {
+              appState = cloudData.payload;
+              appState.ownerEmail = currentSupabaseUser.email;
+              appState.localUpdatedAt = latestCloudTs || Date.now();
+            } else {
+              // Multi-device intelligent merge: gabungkan aktivitas & sepatu dari ke-3 device berdasarkan ID unik
+              const mergedMap = new Map();
+              (cloudData.payload.activities || []).forEach((a) => mergedMap.set(a.id, a));
+              (appState.activities || []).forEach((a) => {
+                if (!mergedMap.has(a.id) || localTs >= latestCloudTs) {
+                  mergedMap.set(a.id, a);
+                }
+              });
+
+              const mergedShoesMap = new Map();
+              (cloudData.payload.shoes || []).forEach((s) => mergedShoesMap.set(s.id, s));
+              (appState.shoes || []).forEach((s) => {
+                if (!mergedShoesMap.has(s.id) || localTs >= latestCloudTs) {
+                  mergedShoesMap.set(s.id, s);
+                }
+              });
+
+              const baseState = latestCloudTs >= localTs ? cloudData.payload : appState;
+              appState = {
+                ...baseState,
+                ownerEmail: currentSupabaseUser.email,
+                activities: Array.from(mergedMap.values()),
+                shoes: Array.from(mergedShoesMap.values()),
+                localUpdatedAt: Math.max(latestCloudTs, localTs, Date.now())
+              };
+            }
+
+            if (cloudProfile) {
+              appState.athlete.name = cloudProfile.full_name || appState.athlete.name;
+              appState.athlete.weightKg = Number(cloudProfile.weight_kg) || appState.athlete.weightKg;
+              appState.athlete.target10k = cloudProfile.race_goal || appState.athlete.target10k;
+            }
+
+            if (localTs > latestCloudTs && !opts.forcePull) {
+              await pushStateToSupabase(false);
+            }
+            if (!opts.silent) {
+              showToast(`Data multi-device akun ${currentSupabaseUser.email} berhasil digabung & tersinkron!`);
+            }
+          } else {
+            if (cloudProfile) {
+              appState.athlete.name = cloudProfile.full_name || appState.athlete.name;
+              appState.athlete.weightKg = Number(cloudProfile.weight_kg) || appState.athlete.weightKg;
+              appState.athlete.target10k = cloudProfile.race_goal || appState.athlete.target10k;
+            }
+            await pushStateToSupabase(false);
+            if (!opts.silent) {
+              showToast(`Profil & data awal disimpan ke Supabase untuk ${currentSupabaseUser.email}!`);
+            }
+          }
+
+          updateCloudStatusUI();
+          refreshAllViews();
+        } catch (err) {
+          if (!opts.silent) {
+            showToast(
+              `Gagal sinkronisasi Supabase (${err.message || 'cek RLS athlete_profiles & athlete_data'}).`,
+              'error'
+            );
+          }
+        } finally {
+          isSyncingNow = false;
         }
       }
 
       async function pullOrInitStateFromSupabase(defaultAthleteName) {
         if (!supabaseClient || !currentSupabaseUser) return;
 
-        // 1. Reset in-memory state first so NO data ever leaks from a previous account
+        // Reset in-memory state cleanly so no data leaks from another account
         appState = createFreshAccountState(
           currentSupabaseUser.email,
           defaultAthleteName,
           currentSupabaseUser.id
         );
+        appState.localUpdatedAt = 0;
         refreshAllViews();
 
-        try {
-          const { data, error } = await supabaseClient
-            .from('user_stride_data')
-            .select('payload, updated_at')
-            .eq('user_id', currentSupabaseUser.id)
-            .maybeSingle();
-
-          if (error) throw error;
-
-          if (data && data.payload && Array.isArray(data.payload.activities)) {
-            appState = data.payload;
-            appState.ownerEmail = currentSupabaseUser.email;
-            showToast(`Data akun ${currentSupabaseUser.email} berhasil dimuat dari Supabase!`);
-          } else {
-            await pushStateToSupabase(false);
-            showToast(`Profil cloud baru dibuat untuk ${currentSupabaseUser.email}!`);
-          }
-
-          updateCloudStatusUI();
-          refreshAllViews();
-          subscribeRealtimeSync();
-        } catch (err) {
-          showToast(
-            `Tabel user_stride_data belum siap di proyek Supabase baru (${err.message || ''}). Buka Tab 7 & jalankan SQL Setup Script.`,
-            'error'
-          );
-        }
+        await syncWithCloudByTimestamp({ forcePull: true, silent: false });
+        startHttpsCloudSyncPolling();
       }
 
-      function subscribeRealtimeSync() {
-        if (!supabaseClient || !currentSupabaseUser) return;
-        if (realtimeChannel) {
-          supabaseClient.removeChannel(realtimeChannel);
+      // Use HTTPS REST polling instead of WebSocket Realtime to avoid sandboxed Canvas SecurityError
+      function startHttpsCloudSyncPolling() {
+        if (cloudPollingInterval) {
+          clearInterval(cloudPollingInterval);
+          cloudPollingInterval = null;
         }
-        realtimeChannel = supabaseClient
-          .channel(`stride-user-${currentSupabaseUser.id}`)
-          .on(
-            'postgres_changes',
-            {
-              event: '*',
-              schema: 'public',
-              table: 'user_stride_data',
-              filter: `user_id=eq.${currentSupabaseUser.id}`
-            },
-            (payload) => {
-              if (payload.new && payload.new.payload) {
-                appState = payload.new.payload;
-                refreshAllViews();
-                updateCloudStatusUI();
-              }
-            }
-          )
-          .subscribe();
+        if (!supabaseClient || !currentSupabaseUser) return;
+        cloudPollingInterval = setInterval(() => {
+          if (currentSupabaseUser && document.visibilityState === 'visible') {
+            syncWithCloudByTimestamp({ forcePull: false, silent: true });
+          }
+        }, 12000);
+      }
+
+      function stopHttpsCloudSyncPolling() {
+        if (cloudPollingInterval) {
+          clearInterval(cloudPollingInterval);
+          cloudPollingInterval = null;
+        }
       }
 
       // =======================================================================
@@ -2026,31 +2183,33 @@ create policy "Owner delete own stride data" on public.user_stride_data for dele
       }
 
       function createWatermarkFreeTileLayers() {
-        const darkOsm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap contributors',
-          className: 'dark-osm-tiles',
-          maxZoom: 19
+        const darkMatter = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 20
         });
-        const lightOsm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap contributors',
-          maxZoom: 19
+        const voyagerClean = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 20
+        });
+        const positronLight = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 20
         });
         const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
           attribution: 'Tiles &copy; Esri',
           maxZoom: 18
         });
-        const openTopo = L.tileLayer('https://tile.opentopomap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap &copy; OpenTopoMap',
-          maxZoom: 17
-        });
 
         return {
-          defaultLayer: darkOsm,
+          defaultLayer: darkMatter,
           baseMaps: {
-            'Dark Telemetry (OpenStreetMap)': darkOsm,
-            'OpenStreetMap Standard (Light)': lightOsm,
-            'Satellite (Esri World Imagery)': esriSatellite,
-            'Topografi / Kontur (OpenTopoMap)': openTopo
+            'Dark Telemetry (CartoDB Dark)': darkMatter,
+            'Street Map (CartoDB Voyager)': voyagerClean,
+            'Light Minimal (CartoDB Positron)': positronLight,
+            'Satellite (Esri World Imagery)': esriSatellite
           }
         };
       }
@@ -2678,8 +2837,7 @@ ${trkpts}
             showToast('Silakan login ke akun Supabase terlebih dahulu', 'error');
             return;
           }
-          await pushStateToSupabase(false);
-          await pullOrInitStateFromSupabase(appState.athlete.name);
+          await syncWithCloudByTimestamp({ forcePull: false, silent: false });
         } else if (action === 'copy-sql') {
           copySqlScriptToClipboard();
         } else if (action === 'select-activity') {
@@ -2838,7 +2996,26 @@ ${trkpts}
               await pullOrInitStateFromSupabase(athleteName || email.split('@')[0]);
             } else {
               const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-              if (error) throw error;
+              if (error) {
+                // Jika email belum ada di server Supabase pemilik, otomatis daftarkan ke server ini
+                if (error.message && error.message.toLowerCase().includes('invalid login credentials')) {
+                  const signUpRes = await supabaseClient.auth.signUp({ email, password });
+                  if (signUpRes.error) throw error;
+                  if (signUpRes.data && signUpRes.data.user && signUpRes.data.session) {
+                    currentSupabaseUser = signUpRes.data.user;
+                    document.getElementById('authOverlay').classList.add('hidden');
+                    updateCloudStatusUI();
+                    await pullOrInitStateFromSupabase(athleteName || email.split('@')[0]);
+                    showToast('Akun baru otomatis dibuat & disimpan ke server Supabase!');
+                    return;
+                  } else if (signUpRes.data && signUpRes.data.user && !signUpRes.data.session) {
+                    throw new Error(
+                      'Akun berhasil dibuat di server Supabase, tetapi Supabase meminta verifikasi email. Matikan "Confirm email" di Supabase Dashboard -> Authentication -> Providers -> Email agar bisa langsung login dari HP/PC lain.'
+                    );
+                  }
+                }
+                throw error;
+              }
               currentSupabaseUser = data.user;
               document.getElementById('authOverlay').classList.add('hidden');
               updateCloudStatusUI();
@@ -2847,7 +3024,7 @@ ${trkpts}
           } catch (err) {
             authFeedback.textContent =
               err.message ||
-              'Gagal terhubung ke Supabase. Pastikan akun sudah terdaftar di proyek umjxnidrpmzkrqcnohaf.supabase.co dan Email/Password sesuai.';
+              'Gagal terhubung ke Supabase. Pastikan password benar atau matikan "Confirm Email" di pengaturan Auth Supabase Anda.';
             authFeedback.classList.remove('hidden');
           } finally {
             btnSubmitAuth.disabled = false;
@@ -3192,13 +3369,13 @@ ${trkpts}
 
         document.getElementById('btnTabSaveProfile').addEventListener('click', () => {
           appState.athlete.name = document.getElementById('tabProfileNameInput').value.trim() || 'Atlet Cloud';
-          appState.athlete.weightKg = parseInt(document.getElementById('tabProfileWeightInput').value, 10) || 69;
-          appState.athlete.target10k = document.getElementById('tabProfileTarget10kInput').value.trim() || '1:14:30';
+          appState.athlete.weightKg = parseFloat(document.getElementById('tabProfileWeightInput').value) || 64;
+          appState.athlete.target10k = document.getElementById('tabProfileTarget10kInput').value.trim() || '10K Sub-1:15';
           syncProfileDOM();
           pushStateToSupabase(false);
           renderTelemetryView();
           renderAiCoachAndPlan();
-          showToast('Profil atlet tersimpan langsung ke Supabase Cloud!');
+          showToast('Profil atlet tersimpan langsung ke athlete_profiles & athlete_data!');
         });
 
         document.getElementById('btnTabReconnectSupabase').addEventListener('click', () => {
@@ -3207,11 +3384,15 @@ ${trkpts}
           document.getElementById('authCfgUrl').value = activeSupabaseUrl;
           document.getElementById('authCfgKey').value = activeSupabaseKey;
           if (createSupabaseInstance()) {
-            showToast('Kredensial Supabase diperbarui!');
+            showToast('Kredensial Supabase berhasil diperbarui!');
+            if (currentSupabaseUser) {
+              syncWithCloudByTimestamp({ forcePull: false, silent: false });
+            }
           }
         });
 
         document.getElementById('btnTabSignOut').addEventListener('click', async () => {
+          stopHttpsCloudSyncPolling();
           if (supabaseClient) await supabaseClient.auth.signOut();
           currentSupabaseUser = null;
           ramAuthMemory.clear();
@@ -3221,6 +3402,18 @@ ${trkpts}
           refreshAllViews();
           document.getElementById('authOverlay').classList.remove('hidden');
           showToast('Logout berhasil & cache lokal dibersihkan');
+        });
+
+        // Auto-sync when returning to tab or browser window across devices
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && currentSupabaseUser) {
+            syncWithCloudByTimestamp({ forcePull: false, silent: true });
+          }
+        });
+        window.addEventListener('focus', () => {
+          if (currentSupabaseUser) {
+            syncWithCloudByTimestamp({ forcePull: false, silent: true });
+          }
         });
 
         // Start on Tab 1
@@ -3236,4 +3429,3 @@ ${trkpts}
   </script>
 </body>
 </html>
-```
